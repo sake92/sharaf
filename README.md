@@ -141,7 +141,7 @@ val formData = Request.current.bodyForm[(firstName: String) | (lastName: String)
 ### Handling JSON Data
 
 ```scala
-// raw map of JSON data: JValue
+// raw JSON syntax tree: ba.sake.tupson.Json
 val jsonData = Request.current.bodyJsonRaw
 
 // JSON parsed into a case class

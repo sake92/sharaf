@@ -8,7 +8,6 @@ import ba.sake.formson.*
 import ba.sake.querson.*
 import ba.sake.validson.*
 import ba.sake.sharaf.exceptions.*
-import org.typelevel.jawn.ast.JValue
 
 trait Request {
 
@@ -52,7 +51,7 @@ trait Request {
 
   def bodyString: String = decodedBodyString
 
-  def bodyJsonRaw: JValue = bodyJson[JValue]
+  def bodyJsonRaw: Json = bodyJson[Json]
 
   final def bodyJson[T: JsonRW]: T =
     try bodyString.parseJson[T]

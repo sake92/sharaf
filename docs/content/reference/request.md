@@ -16,7 +16,7 @@ Route handlers have a contextual `Request`; `Request.current` retrieves it.
 | `queryParams[T]` | Parsed value; requires `QueryStringRW[T]` |
 | `queryParamsValidated[T]` | Parsed and validated value; also requires `Validator[T]` |
 | `bodyString` | Request body as a string |
-| `bodyJsonRaw` | JSON syntax tree (`JValue`) |
+| `bodyJsonRaw` | JSON syntax tree (`ba.sake.tupson.Json`) |
 | `bodyJson[T]` | Parsed JSON; requires `JsonRW[T]` |
 | `bodyJsonValidated[T]` | Parsed and validated JSON; also requires `Validator[T]` |
 | `bodyFormRaw` | Raw form data map |

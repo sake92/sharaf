@@ -11,14 +11,13 @@ optional fields, JSON cannot distinguish an omitted key (leave the existing valu
 nullable value with no value). Model whether the field was sent separately from its nullability so a PATCH endpoint can
 preserve that intent.
 
-Import `ba.sake.sharaf.Patch` from core. Its JSON codec defaults a missing key to
+Import `ba.sake.tupson.Patch` from Tupson. Its JSON codec defaults a missing key to
 `Keep`; every present key becomes `Set(value)`. Use
 `Patch[String]` for a required field and `Patch[Option[String]]` for a nullable field, so JSON `null` becomes
 `Set(None)`. Your request model can derive `JsonRW` as usual:
 
 ```scala
-import ba.sake.sharaf.Patch
-import ba.sake.tupson.JsonRW
+import ba.sake.tupson.{JsonRW, Patch}
 
 case class UserPatch(name: Patch[String], address: Patch[Option[String]]) derives JsonRW
 ```

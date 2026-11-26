@@ -5,7 +5,7 @@ import java.nio.file.Path
 import java.io.{FileInputStream, InputStream, OutputStream}
 import scala.util.Using
 import sttp.model.HeaderNames
-import ba.sake.tupson.{JsonRW, writeJsonTo}
+import ba.sake.tupson.{JsonRW, writeJson}
 import java.util.concurrent.TimeUnit
 
 private val ContentTypeHttpString = HttpString(HeaderNames.ContentType)
@@ -68,7 +68,7 @@ object ResponseWritable extends LowPriResponseWritableInstances {
 
   given [T: JsonRW]: ResponseWritable[T] with {
     override def write(value: T, outputStream: OutputStream): Unit =
-      value.writeJsonTo(outputStream, sort = false, spaces = 0)
+      value.writeJson(outputStream)
     override def headers(value: T): Seq[(HttpString, Seq[String])] = Seq(
       ContentTypeHttpString -> Seq("application/json; charset=utf-8")
     )

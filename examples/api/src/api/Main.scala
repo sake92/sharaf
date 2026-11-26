@@ -39,7 +39,7 @@ class JsonApiModule(port: Int) {
     case GET -> Path("products.json") =>
       val tmpFile = Files.createTempFile("product", ".json")
       tmpFile.toFile.deleteOnExit()
-      Files.writeString(tmpFile, db.toJson)
+      Files.writeString(tmpFile, db.toJson())
       Response.withBody(tmpFile)
 
   val server = UndertowSharafServer(routes, "localhost", port, exceptionMapper = ExceptionMapper.json)

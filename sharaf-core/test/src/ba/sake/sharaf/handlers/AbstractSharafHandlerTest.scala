@@ -108,7 +108,7 @@ abstract class AbstractSharafHandlerTest extends munit.FunSuite with ServerFixtu
   test("JSON request bodies and responses retain Unicode") {
     withServer(routes, ExceptionMapper.json) { base =>
       val greeting = Greeting("Hello Scala! čćž")
-      val response = request.post(uri"$base/json").body(greeting.toJson).send(httpBackend)
+      val response = request.post(uri"$base/json").body(greeting.toJson()).send(httpBackend)
       assertEquals(response.code, StatusCode.Ok)
       assertEquals(response.body.parseJson[Greeting], greeting)
       assertEquals(response.header("Content-Type"), Some("application/json; charset=utf-8"))

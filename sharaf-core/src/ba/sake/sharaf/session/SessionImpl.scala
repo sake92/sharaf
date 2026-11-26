@@ -27,7 +27,7 @@ final class SessionImpl(
     _data.get(key).map(_.parseJson[T])
 
   override def set[T: JsonRW](key: String, value: T): Unit =
-    _data = _data + (key -> value.toJson)
+    _data = _data + (key -> value.toJson())
 
   override def remove(key: String): Unit =
     _data = _data - key
@@ -47,4 +47,3 @@ final class SessionImpl(
 
   override def isRegenerated: Boolean = _regenerated
 }
- 

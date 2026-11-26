@@ -42,7 +42,7 @@ class JsonApiSuite extends munit.FunSuite {
       val res =
         quickRequest
           .post(uri"$baseUrl/products")
-          .body(reqBody.toJson)
+          .body(reqBody.toJson())
           .headers(Map("Content-Type" -> "application/json; charset=utf-8"))
           .send()
       assertEquals(res.code, StatusCode.Ok)
@@ -57,7 +57,7 @@ class JsonApiSuite extends munit.FunSuite {
     // add second one
     quickRequest
       .post(uri"$baseUrl/products")
-      .body(CreateProductReq.of("Milk", 7).toJson)
+      .body(CreateProductReq.of("Milk", 7).toJson())
       .headers(Map("Content-Type" -> "application/json; charset=utf-8"))
       .send()
 
