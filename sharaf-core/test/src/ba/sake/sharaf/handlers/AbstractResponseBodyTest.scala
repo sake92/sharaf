@@ -9,11 +9,12 @@ import ba.sake.sharaf.*
 
 abstract class AbstractResponseBodyTest extends munit.FunSuite with ServerFixture {
 
-  for kind <- Seq("inputstream", "geny") do {
+  for kind <- Seq("bytes", "inputstream", "geny") do {
     test(s"$kind response writes its bytes and content type") {
       val text = "response bytes čćž"
       val routes = Routes { case GET -> Path() =>
-        if kind == "inputstream" then Response.withBody(new ByteArrayInputStream(text.getBytes(UTF_8)))
+        if kind == "bytes" then Response.withBody(text.getBytes(UTF_8))
+        else if kind == "inputstream" then Response.withBody(new ByteArrayInputStream(text.getBytes(UTF_8)))
         else {
           val writable: geny.Writable = text.getBytes(UTF_8)
           Response.withBody(writable)

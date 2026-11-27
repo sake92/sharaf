@@ -30,6 +30,16 @@ object ResponseWritable extends LowPriResponseWritableInstances {
     )
   }
 
+  given ResponseWritable[Array[Byte]] with {
+    override def write(value: Array[Byte], outputStream: OutputStream): Unit =
+      outputStream.write(value)
+
+    // application/octet-stream says "it can be anything"
+    override def headers(value: Array[Byte]): Seq[(HttpString, Seq[String])] = Seq(
+      ContentTypeHttpString -> Seq("application/octet-stream")
+    )
+  }
+
   given ResponseWritable[InputStream] with {
     override def write(value: InputStream, outputStream: OutputStream): Unit =
       Using.resource(value) { is =>

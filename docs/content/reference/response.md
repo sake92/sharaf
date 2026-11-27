@@ -24,7 +24,7 @@ Responses include `X-Content-Type-Options: nosniff` by default. Override it with
 | `.withBody(value)` | Replaces the body |
 | `Response.redirect(location)` | `301 Moved Permanently` with a `Location` header |
 
-`ResponseWritable[T]` defines `write(value: T, outputStream: OutputStream): Unit` and `headers(value: T): Seq[(HttpString, Seq[String])]`. Instances include strings, JSON-serializable types, streams, file paths, and server-sent events. See [custom response bodies](/howtos/response-body.html).
+`ResponseWritable[T]` defines `write(value: T, outputStream: OutputStream): Unit` and `headers(value: T): Seq[(HttpString, Seq[String])]`. Instances include strings, byte arrays, JSON-serializable types, streams, file paths, and server-sent events. See [custom response bodies](/howtos/response-body.html).
 
 Body-generated headers are applied before explicit header updates. Header names are case-insensitive;
 updates run in builder order, with the last set or removal taking effect. Setting a sequence replaces
