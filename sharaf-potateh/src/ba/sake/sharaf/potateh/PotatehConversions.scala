@@ -5,6 +5,8 @@ import ba.sake.sharaf.*
 import ba.sake.sharaf.exceptions.UnsupportedMethodException
 
 private[potateh] object PotatehConversions {
+  import ManagedHeader.*
+
   def parseMethod(value: String): HttpMethod = value match {
     case "GET"     => HttpMethod.GET
     case "POST"    => HttpMethod.POST
@@ -35,14 +37,14 @@ private[potateh] object PotatehConversions {
     resolved.foreach {
       case HeaderUpdate.Set(name, headerValues) =>
         val headerName = name.toString
-        managedKind(headerName) match {
+        ManagedHeader.of(headerName) match {
           case Unmanaged         => headerValues.foreach(value => forwarded += ((name = headerName, value = value)))
           case Connection        => connection = headerValues
           case KeepAlive         => ()
           case Trailer           => trailer = headerValues
           case ContentLength     => lengths = headerValues
           case TransferEncoding  => transferEncoding = headerValues
-          case _ /* Upgrade */ =>
+          case Upgrade =>
             upgrade = headerValues
             // 426 responses must name the protocol to upgrade to.
             if status == 426 then headerValues.foreach(value => forwarded += ((name = headerName, value = value)))
@@ -105,17 +107,17 @@ private[potateh] object PotatehConversions {
     ba.sake.potateh.Response(response.status.code, headers, body)
   }
 
-  // Connection and framing headers that Potateh manages itself.
-  private inline val Unmanaged = 0
-  private inline val Connection = 1
-  private inline val KeepAlive = 2
-  private inline val Upgrade = 3
-  private inline val Trailer = 4
-  private inline val ContentLength = 5
-  private inline val TransferEncoding = 6
+}
+
+/** Connection and framing headers that Potateh manages itself; every other header is `Unmanaged`. */
+private enum ManagedHeader {
+  case Unmanaged, Connection, KeepAlive, Upgrade, Trailer, ContentLength, TransferEncoding
+}
+
+private object ManagedHeader {
 
   /** Classifies a header name by length first, so most headers need no string comparison. */
-  private def managedKind(name: String): Int = name.length match {
+  def of(name: String): ManagedHeader = name.length match {
     case 7 =>
       if name.equalsIgnoreCase("Upgrade") then Upgrade
       else if name.equalsIgnoreCase("Trailer") then Trailer
@@ -128,5 +130,4 @@ private[potateh] object PotatehConversions {
     case 17 => if name.equalsIgnoreCase("Transfer-Encoding") then TransferEncoding else Unmanaged
     case _  => Unmanaged
   }
-
 }
