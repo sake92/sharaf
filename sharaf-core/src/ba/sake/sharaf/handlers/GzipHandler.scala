@@ -2,7 +2,6 @@ package ba.sake.sharaf.handlers
 
 import java.io.OutputStream
 import java.util.Locale
-import java.util.zip.GZIPOutputStream
 
 import sttp.model.HeaderNames
 
@@ -15,6 +14,7 @@ final class GzipHandler(settings: GzipSettings, next: SharafHandler) extends Sha
   private val contentLengthHeader = HttpString(HeaderNames.ContentLength)
   private val contentTypeHeader = HttpString(HeaderNames.ContentType)
   private val varyHeader = HttpString(HeaderNames.Vary)
+  private val encoders = new GzipEncoderPool(settings.level, settings.bufferSize, GzipEncoderPool.defaultCapacity)
 
   override def handle(context: RequestContext): Response[?] = {
     val response = next.handle(context)
@@ -34,11 +34,18 @@ final class GzipHandler(settings: GzipSettings, next: SharafHandler) extends Sha
           val gzipBody: GzipBody = (
             headers = bodyHeaders,
             writeTo = output => {
-              val gzip = new LevelGzipOutputStream(output, settings.bufferSize, settings.level)
+              val encoder = encoders.borrow()
+              var gzip: GzipEncoderOutputStream = null
+              var completed = false
               try {
+                gzip = new GzipEncoderOutputStream(output, encoder)
                 writer.write(value, gzip)
                 gzip.finish()
-              } finally gzip.endDeflater()
+                completed = true
+              } finally {
+                if gzip != null then gzip.detach()
+                encoders.release(encoder, reusable = completed)
+              }
             }
           )
           gzipBody
@@ -125,11 +132,4 @@ private given ResponseWritable[GzipBody] with {
 
   override def headers(value: GzipBody): Seq[(HttpString, Seq[String])] =
     value.headers
-}
-
-private final class LevelGzipOutputStream(outputStream: OutputStream, bufferSize: Int, level: Int)
-    extends GZIPOutputStream(outputStream, bufferSize) {
-  `def`.setLevel(level)
-
-  def endDeflater(): Unit = `def`.end()
 }
