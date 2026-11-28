@@ -20,6 +20,7 @@ class ToResponseBenchmark {
 
   private var response: Response[?] = null
   private val output = new ByteArrayOutputStream(4096)
+  private val wire = new PotatehWire
 
   @Setup def prepare(): Unit =
     response = shape match {
@@ -41,7 +42,7 @@ class ToResponseBenchmark {
 
   @Benchmark def toResponseAndWrite(): Int = {
     output.reset()
-    PotatehWire.write(PotatehConversions.toResponse(response, "GET"), "GET", output)
+    wire.write(PotatehConversions.toResponse(response, "GET"), "GET", output)
     output.size()
   }
 }
