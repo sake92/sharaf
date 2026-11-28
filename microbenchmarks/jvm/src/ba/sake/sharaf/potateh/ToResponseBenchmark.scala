@@ -1,24 +1,34 @@
 package ba.sake.sharaf.potateh
 
+import java.io.ByteArrayOutputStream
+import java.nio.charset.StandardCharsets.UTF_8
+
 import org.openjdk.jmh.annotations.*
 
+import ba.sake.potateh.PotatehWire
 import ba.sake.sharaf.*
 
-/** Measures Sharaf-to-Potateh response conversion, including Potateh's `Headers.from` validation.
-  * It is in this package because `PotatehConversions` is `private[potateh]`.
+/** Measures Sharaf-to-Potateh response conversion, including Potateh's `Headers.from` validation. `toResponse` stops
+  * there; `toResponseAndWrite` also writes the head and body as a Potateh connection would, which includes any body
+  * encoding that conversion defers. It is in this package because `PotatehConversions` is `private[potateh]`.
   */
 @State(Scope.Thread)
 class ToResponseBenchmark {
 
-  @Param(Array("text", "json_with_headers"))
+  @Param(Array("text", "text_1k", "json_with_headers", "bytes", "set_cookie"))
   var shape: String = ""
 
-  private var response: Response[String] = null
+  private var response: Response[?] = null
+  private val output = new ByteArrayOutputStream(4096)
 
   @Setup def prepare(): Unit =
     response = shape match {
-      case "text" => Response.withBody("3")
-      case _      =>
+      case "text"    => Response.withBody("Hello, World!")
+      case "text_1k" => Response.withBody("abcdefghij" * 100 + "čćžšđ" * 5)
+      case "bytes"   => Response.withBody("Hello, World!".getBytes(UTF_8))
+      case "set_cookie" =>
+        Response.withBody("Hello, World!").settingCookie(Cookie("session", "abc-123", path = Some("/")))
+      case _ =>
         Response
           .withBody("""{"ok":true}""")
           .settingHeader("Content-Type", "application/json")
@@ -28,4 +38,10 @@ class ToResponseBenchmark {
     }
 
   @Benchmark def toResponse(): ba.sake.potateh.Response = PotatehConversions.toResponse(response, "GET")
+
+  @Benchmark def toResponseAndWrite(): Int = {
+    output.reset()
+    PotatehWire.write(PotatehConversions.toResponse(response, "GET"), "GET", output)
+    output.size()
+  }
 }

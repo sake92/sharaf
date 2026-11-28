@@ -1,5 +1,6 @@
 package ba.sake.sharaf.potateh
 
+import java.nio.charset.StandardCharsets
 import ba.sake.potateh.{Headers, ResponseBody}
 import ba.sake.sharaf.*
 import ba.sake.sharaf.exceptions.UnsupportedMethodException
@@ -67,11 +68,18 @@ private[potateh] object PotatehConversions {
       text.toLongOption.getOrElse(throw new IllegalArgumentException("Response Content-Length overflow"))
     }
     require(length.isEmpty || transferEncoding.isEmpty, "Conflicting response framing")
-    val knownBodyLength = response.body.flatMap(KnownBodyLength.of)
+    // Encode built-in String bodies once, up front, which also gives their length; byte arrays already have one.
+    // A custom serializer for these types may encode differently, so it keeps the deferred path.
+    val encoded: Array[Byte] = response.body match {
+      case Some(text: String) if response.rw eq StringWritable      => text.getBytes(StandardCharsets.UTF_8)
+      case Some(bytes: Array[Byte]) if response.rw eq BytesWritable => bytes
+      case _                                                        => null
+    }
+    val knownBodyLength = if encoded == null then -1L else encoded.length.toLong
     val bodyIsSuppressed =
       requestMethod == "HEAD" || status == 204 || status == 205 || status == 304
     require(
-      bodyIsSuppressed || length.isEmpty || knownBodyLength.isEmpty || length == knownBodyLength,
+      bodyIsSuppressed || length.isEmpty || knownBodyLength < 0 || length.get == knownBodyLength,
       "Response Content-Length does not match body length"
     )
 
@@ -91,10 +99,10 @@ private[potateh] object PotatehConversions {
     }
     val headers = Headers.from(fields.result())
 
-    // Defer body serialization until Potateh writes the response.
+    // -1 means unknown: Potateh then chooses chunked or close-delimited framing.
     val bodyLength =
-      if length.nonEmpty then length
-      else if transferEncoding.nonEmpty then None
+      if length.nonEmpty then length.get
+      else if transferEncoding.nonEmpty then -1L
       else knownBodyLength
     val body = response.body match {
       case None if length.nonEmpty && (requestMethod == "HEAD" || status == 304) =>
@@ -102,10 +110,19 @@ private[potateh] object PotatehConversions {
       case None =>
         require(length.forall(_ == 0), "Nonzero Content-Length without a body")
         ResponseBody.Empty
-      case Some(value) => ResponseBody.Writer(bodyLength) { output => response.rw.write(value, output) }
+      // A writer, not ResponseBody.bytes, which would copy the array.
+      case Some(_) if encoded != null => ResponseBody.Writer(optionalLength(bodyLength))(_.write(encoded))
+      // Defer other serialization until Potateh writes the response.
+      case Some(value) =>
+        ResponseBody.Writer(optionalLength(bodyLength)) { output => response.rw.write(value, output) }
     }
     ba.sake.potateh.Response(response.status.code, headers, body)
   }
+
+  private val StringWritable = ResponseWritable[String]
+  private val BytesWritable = ResponseWritable[Array[Byte]]
+
+  private def optionalLength(length: Long): Option[Long] = if length < 0 then None else Some(length)
 
 }
 

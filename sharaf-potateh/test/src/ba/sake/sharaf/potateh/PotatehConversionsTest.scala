@@ -1,7 +1,9 @@
 package ba.sake.sharaf.potateh
 
+import java.io.OutputStream
+import java.nio.charset.StandardCharsets.UTF_8
 import sttp.model.StatusCode
-import ba.sake.potateh.ResponseBody
+import ba.sake.potateh.{PotatehBodyAccess, ResponseBody}
 import ba.sake.sharaf.*
 
 class PotatehConversionsTest extends munit.FunSuite {
@@ -10,11 +12,7 @@ class PotatehConversionsTest extends munit.FunSuite {
     PotatehConversions.toResponse(response, method).headers.fields.map(f => f.name -> f.value)
 
   private def bodyLength(response: Response[?], method: String = "GET"): Option[Long] =
-    PotatehConversions.toResponse(response, method).body match {
-      case writer: ResponseBody.Writer => writer.length
-      case ResponseBody.Empty          => Some(0L)
-      case other                       => fail(s"unexpected body $other")
-    }
+    PotatehBodyAccess.length(PotatehConversions.toResponse(response, method).body)
 
   private def rejects(response: => Response[?], message: String)(using munit.Location): Unit = {
     val error = intercept[IllegalArgumentException](PotatehConversions.toResponse(response, "GET"))
@@ -99,6 +97,45 @@ class PotatehConversionsTest extends munit.FunSuite {
       bodyLength(Response.withStatus(StatusCode.NotModified).settingHeader("Content-Length", "10")),
       Some(10L)
     )
+  }
+
+  test("built-in String and byte-array bodies have their encoded length") {
+    val highSurrogate = "a" + 0xd800.toChar + "b"
+    val lowSurrogate = "a" + 0xdc00.toChar + "b"
+    Seq("", "ok", "café", "€", "😀", highSurrogate, lowSurrogate).foreach { text =>
+      assertEquals(bodyLength(Response.withBody(text)), Some(text.getBytes(UTF_8).length.toLong), text)
+    }
+    assertEquals(bodyLength(Response.withBody(Array[Byte](1, 2, 3))), Some(3L))
+    rejects(Response.withBody("ć").settingHeader("Content-Length", "1"), "does not match body length")
+  }
+
+  test("String and byte-array bodies are written as one encoded array") {
+    def writtenArray(response: Response[?]): Array[Byte] =
+      PotatehConversions.toResponse(response, "GET").body match {
+        case writer: ResponseBody.Writer =>
+          var written: Array[Byte] = null
+          writer.write(new OutputStream {
+            override def write(b: Int): Unit = fail("expected one array write")
+            override def write(b: Array[Byte], off: Int, len: Int): Unit = {
+              assert(written == null && off == 0 && len == b.length, "expected one whole-array write")
+              written = b
+            }
+          })
+          written
+        case other => fail(s"unexpected body $other")
+      }
+    assertEquals(new String(writtenArray(Response.withBody("čćž")), UTF_8), "čćž")
+    val bytes = Array[Byte](1, 2, 3)
+    assert(writtenArray(Response.withBody(bytes)) eq bytes, "byte-array bodies are not copied")
+  }
+
+  test("a custom String serializer keeps the deferred writer with an unknown length") {
+    given ResponseWritable[String] with {
+      override def write(value: String, outputStream: OutputStream): Unit =
+        outputStream.write(value.getBytes(java.nio.charset.StandardCharsets.UTF_16))
+      override def headers(value: String): Seq[(HttpString, Seq[String])] = Nil
+    }
+    assertEquals(bodyLength(Response.withBody("ok")), None)
   }
 
   test("removed headers are not forwarded") {
