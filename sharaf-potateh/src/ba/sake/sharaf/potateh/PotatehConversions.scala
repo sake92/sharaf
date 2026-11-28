@@ -97,7 +97,9 @@ private[potateh] object PotatehConversions {
     response.cookieUpdates.updates.foreach { cookie =>
       fields += ((name = "Set-Cookie", value = CookieHeaders.render(cookie)))
     }
-    val headers = Headers.from(fields.result())
+    // Potateh validates every field while it serializes the head, before anything is committed, and answers an
+    // invalid one with a 500; checking them here as well would be a second pass per response.
+    val headers = Headers.unchecked(fields.result())
 
     // -1 means unknown: Potateh then chooses chunked or close-delimited framing.
     val bodyLength =
