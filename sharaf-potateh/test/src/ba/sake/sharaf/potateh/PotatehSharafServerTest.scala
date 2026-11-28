@@ -33,6 +33,9 @@ class PotatehSharafServerTest extends munit.FunSuite {
         .settingHeader("Transfer-Encoding", "chunked")
     case GET -> Path("close")      => Response.withBody("ok").settingHeader("Connection", "close")
     case GET -> Path("bad-length") => Response.withBody("ok").settingHeader("Content-Length", "-2")
+    case GET -> Path("bad-header-name")  => Response.withBody("ok").settingHeader("Bad Name", "x")
+    case GET -> Path("bad-header-value") => Response.withBody("ok").settingHeader("X-Bad", "a\r\nX-Injected: 1")
+    case GET -> Path("bad-cookie")       => Response.withBody("ok").settingCookie(Cookie("c", "a\r\nX-Injected: 1"))
     case GET -> Path("upgrade-required") =>
       Response.withStatus(StatusCode.UpgradeRequired).settingHeader("Upgrade", "websocket")
     case GET -> Path("hop") =>
@@ -205,6 +208,20 @@ class PotatehSharafServerTest extends munit.FunSuite {
           assert(!response.headers.contains("transfer-encoding"))
         }
         assertEquals(connection.request("GET", "/ok").body, "ok")
+      }
+    }
+  }
+
+  test("invalid header names, values and cookies fail with 500 before anything is written") {
+    withServer() { server =>
+      for (path <- Seq("/bad-header-name", "/bad-header-value", "/bad-cookie")) {
+        Using.resource(new HttpConnection(new InetSocketAddress("127.0.0.1", server.port))) { connection =>
+          val response = connection.request("GET", path)
+          assertEquals(response.status, 500, path)
+          assert(!response.headers.contains("x-injected"), path)
+          assert(!response.headers.contains("x-bad") && !response.headers.contains("set-cookie"), path)
+          assertNotEquals(response.body, "ok", path)
+        }
       }
     }
   }
