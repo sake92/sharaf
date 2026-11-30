@@ -60,6 +60,8 @@ local const baseTemplate: ScalaModule = new {
   pomSettings = new {
     artifactId = "dummy"
     name = "dummy"
+    // Uncomment to publish a local build: deder exec -t publishLocal
+    // version = "0.24.1-LOCAL-SNAPSHOT"
     groupId = "ba.sake"
     url = "https://github.com/sake92/sharaf"
     licenses {
