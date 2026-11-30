@@ -84,7 +84,7 @@ deder exec -t publishLocal                 # publish jars to local ~/.ivy2
 
 - Scala CLI examples use published Sharaf releases; use only APIs available in their declared dependency version, and update them for new APIs after release.
 - Tag-based release: `./scripts/release.sh <version>` — commits, tags, and pushes
-- On tag push, CI runs tests then publishes non-example modules to Sonatype
+- On tag push, CI runs tests then publishes non-example modules to Sonatype; `sharaf-http4s` and `sharaf-snunit` publish only snapshots
 
 ## Docs
 

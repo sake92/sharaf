@@ -13,6 +13,9 @@ description: Sharaf server modules and platform support
 | `sharaf-http4s` | http4s | JVM, Scala Native |
 | `sharaf-snunit` | snunit | Scala Native |
 
+`sharaf-http4s` and `sharaf-snunit` are published only as snapshots, from the
+`https://central.sonatype.com/repository/maven-snapshots/` repository; releases after 0.24.0 do not include them.
+
 `sharaf-core` supports JVM and Scala Native. The companion libraries `formson`, `querson`, and `validson` also support Scala.js.
 
 Native executable examples cover these deployment paths:
