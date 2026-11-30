@@ -129,24 +129,39 @@ class PotatehConversionsTest extends munit.FunSuite {
     rejects(Response.withBody("ć").settingHeader("Content-Length", "1"), "does not match body length")
   }
 
-  test("String and byte-array bodies are written as one encoded array") {
-    def writtenArray(response: Response[?]): Array[Byte] =
-      PotatehConversions.toResponse(response, "GET").body match {
-        case writer: ResponseBody.Writer =>
-          var written: Array[Byte] = null
-          writer.write(new OutputStream {
-            override def write(b: Int): Unit = fail("expected one array write")
-            override def write(b: Array[Byte], off: Int, len: Int): Unit = {
-              assert(written == null && off == 0 && len == b.length, "expected one whole-array write")
-              written = b
-            }
-          })
-          written
-        case other => fail(s"unexpected body $other")
+  private def writtenArray(response: Response[?]): Array[Byte] = {
+    var written: Array[Byte] = null
+    val output = new OutputStream {
+      override def write(b: Int): Unit = fail("expected one array write")
+      override def write(b: Array[Byte], off: Int, len: Int): Unit = {
+        assert(written == null && off == 0 && len == b.length, "expected one whole-array write")
+        written = b
       }
-    assertEquals(new String(writtenArray(Response.withBody("čćž")), UTF_8), "čćž")
+    }
+    PotatehConversions.toResponse(response, "GET").body match {
+      case writer: ResponseBody.Writer => writer.write(output)
+      case other                      => fail(s"expected a writer, got $other")
+    }
+    written
+  }
+
+  test("String and byte-array bodies are passed to Potateh as one uncopied array") {
+    def bodyArray(response: Response[?]): Array[Byte] =
+      PotatehConversions.toResponse(response, "GET").body match {
+        case bytes: ResponseBody.Bytes => PotatehBodyAccess.bytes(bytes)
+        case other                     => fail(s"expected a bytes body, got $other")
+      }
+    assertEquals(new String(bodyArray(Response.withBody("čćž")), UTF_8), "čćž")
     val bytes = Array[Byte](1, 2, 3)
-    assert(writtenArray(Response.withBody(bytes)) eq bytes, "byte-array bodies are not copied")
+    assert(bodyArray(Response.withBody(bytes)) eq bytes, "byte-array bodies are not copied")
+    assert(bodyArray(Response.withBody(bytes).settingHeader("Content-Length", "3")) eq bytes)
+  }
+
+  test("an encoded body with Transfer-Encoding stays a writer of unknown length") {
+    val bytes = Array[Byte](1, 2, 3)
+    val response = Response.withBody(bytes).settingHeader("Transfer-Encoding", "chunked")
+    assertEquals(bodyLength(response), None)
+    assert(writtenArray(response) eq bytes, "the writer writes the encoded array as it is")
   }
 
   test("a custom String serializer keeps the deferred writer with an unknown length") {

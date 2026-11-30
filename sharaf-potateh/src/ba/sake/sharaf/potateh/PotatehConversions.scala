@@ -114,7 +114,10 @@ private[potateh] object PotatehConversions {
       case None =>
         require(length.forall(_ == 0), "Nonzero Content-Length without a body")
         ResponseBody.Empty
-      // A writer, not ResponseBody.bytes, which would copy the array.
+      // Potateh does not copy the array, and `encoded` can be the handler's own Array[Byte] body: it must not be
+      // modified after the handler returns. Nothing in Sharaf touches the response after this point.
+      case Some(_) if encoded != null && bodyLength == encoded.length => ResponseBody.bytes(encoded)
+      // A user-set Transfer-Encoding (-1) keeps chunked framing, and a mismatched Content-Length is still rejected.
       case Some(_) if encoded != null => ResponseBody.Writer(optionalLength(bodyLength))(_.write(encoded))
       // Defer other serialization until Potateh writes the response.
       case Some(value) =>
