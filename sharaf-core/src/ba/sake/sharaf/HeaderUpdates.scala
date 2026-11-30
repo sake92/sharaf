@@ -1,5 +1,7 @@
 package ba.sake.sharaf
 
+import scala.collection.immutable.ArraySeq
+
 /** Headers represented as a series of immutable transformations. This is handy when you dynamically remove header(s),
   * maybe set by a previous Undertow handler.
   *
@@ -26,16 +28,41 @@ private[sharaf] final case class HeaderUpdates(updates: Seq[HeaderUpdate]) {
     effectiveValues
   }
 
-  /** Body headers precede explicit updates. Keep removals so adapters can clear headers from earlier handlers. */
+  /** Body headers precede explicit updates. Keep removals so adapters can clear headers from earlier handlers.
+    *
+    * One update per header name, in the order names first appear; the last update for a name wins. A `Set` without
+    * values is a removal.
+    */
   def resolve(bodyHeaders: Seq[(HttpString, Seq[String])]): Seq[HeaderUpdate] = {
-    val initial = bodyHeaders.map { case (name, values) => HeaderUpdate.Set(name, values) }
-    val resolved = (initial ++ updates).foldLeft(Map.empty[HttpString, HeaderUpdate]) {
-      case (headers, HeaderUpdate.Set(name, values)) =>
-        val update = if (values.isEmpty) HeaderUpdate.Remove(name) else HeaderUpdate.Set(name, values)
-        headers.updated(name, update)
-      case (headers, update @ HeaderUpdate.Remove(name)) => headers.updated(name, update)
+    // A response has a few header names, so a linear scan of one array beats building a map.
+    val resolved = new Array[HeaderUpdate](bodyHeaders.size + updates.size)
+    var count = 0
+
+    def put(name: HttpString, update: HeaderUpdate): Unit = {
+      var index = 0
+      while index < count && !sameName(resolved(index), name) do index += 1
+      resolved(index) = update
+      if index == count then count += 1
     }
-    resolved.values.toSeq
+
+    bodyHeaders.foreach { (name, values) =>
+      put(name, if values.isEmpty then HeaderUpdate.Remove(name) else HeaderUpdate.Set(name, values))
+    }
+    updates.foreach {
+      case update @ HeaderUpdate.Set(name, values) =>
+        put(name, if values.isEmpty then HeaderUpdate.Remove(name) else update)
+      case update @ HeaderUpdate.Remove(name) => put(name, update)
+    }
+    ArraySeq.unsafeWrapArray(if count == resolved.length then resolved else java.util.Arrays.copyOf(resolved, count))
+  }
+
+  private def sameName(update: HeaderUpdate, name: HttpString): Boolean = {
+    val existing = update match {
+      case HeaderUpdate.Set(n, _) => n
+      case HeaderUpdate.Remove(n) => n
+    }
+    // HttpString caches its case-insensitive hash, which rules out most names without comparing characters.
+    existing.hashCode == name.hashCode && existing == name
   }
 
   def setting(name: HttpString, values: Seq[String]): HeaderUpdates =
