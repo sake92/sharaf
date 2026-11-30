@@ -12,8 +12,19 @@ import ba.sake.sharaf.exceptions.{BadRequestException, PayloadTooLargeException}
 private[sharaf] object UrlEncoded {
   val maxFormBytes: Int = 1024 * 1024
 
-  def isForm(contentType: String): Boolean =
-    contentType.takeWhile(_ != ';').trim.equalsIgnoreCase("application/x-www-form-urlencoded")
+  private val FormMediaType = "application/x-www-form-urlencoded"
+
+  /** Whether the media type before any `;` parameters is urlencoded form data, trimmed as `String.trim` does and
+    * ignoring case. Runs on every request body read, so it compares in place without substrings.
+    */
+  def isForm(contentType: String): Boolean = {
+    var end = contentType.indexOf(';')
+    if end < 0 then end = contentType.length
+    var start = 0
+    while start < end && contentType.charAt(start) <= ' ' do start += 1
+    while end > start && contentType.charAt(end - 1) <= ' ' do end -= 1
+    end - start == FormMediaType.length && contentType.regionMatches(true, start, FormMediaType, 0, end - start)
+  }
 
   def readFormBody(input: InputStream): String = {
     val output = new ByteArrayOutputStream()

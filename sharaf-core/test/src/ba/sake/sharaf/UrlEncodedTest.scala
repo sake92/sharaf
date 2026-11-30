@@ -75,4 +75,25 @@ class UrlEncodedTest extends munit.FunSuite {
     assertEquals(UrlEncoded.query("x=é+%FF%2B%C4%87+%C4"), Map("x" -> Seq("é �+ć �")))
   }
 
+
+  test("isForm matches the trimmed, case-insensitive media type before any parameters") {
+    def original(contentType: String): Boolean =
+      contentType.takeWhile(_ != ';').trim.equalsIgnoreCase("application/x-www-form-urlencoded")
+    val samples = Seq(
+      "application/x-www-form-urlencoded",
+      "Application/X-WWW-Form-URLEncoded",
+      "application/x-www-form-urlencoded; charset=UTF-8",
+      "  application/x-www-form-urlencoded\t;charset=UTF-8",
+      "application/x-www-form-urlencoded ;",
+      "application/x-www-form-urlencoded2",
+      "application/x-www-form-urlencode",
+      "application/x-www-form-urlencoded charset",
+      "text/plain",
+      "",
+      ";",
+      " ",
+      "multipart/form-data; boundary=x"
+    )
+    samples.foreach(contentType => assertEquals(UrlEncoded.isForm(contentType), original(contentType), contentType))
+  }
 }
