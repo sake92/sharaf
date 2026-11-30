@@ -10,7 +10,7 @@ final class PotatehWire {
   private val head = new internal.ResponseHeadWriter.HeadBuffer()
 
   def write(response: Response, method: String, output: OutputStream): Unit = {
-    val plan = internal.ResponseHeadWriter.prepareInto(method, "HTTP/1.1", response, false, head)
+    val plan = internal.ResponseHeadWriter.prepareInto(method, HttpVersion.Http11, response, false, head)
     head.writeTo(output)
     internal.ResponseHeadWriter.writeBody(output, response.body, plan.framing, deferFixedLengthFlush = !plan.closes)
   }

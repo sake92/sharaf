@@ -1,4 +1,4 @@
-amends "https://sake92.github.io/deder/config/v0.23.0/DederProject.pkl"
+amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
 
 import
   "https://sake92.github.io/deder-plugins/config/deder-web-dashboard/v0.6.0/WebDashboardPlugin.pkl"
@@ -10,15 +10,15 @@ import "examples.pkl" as Examples
 local const versions = new {
   scala = "3.9.0"
   scalaJs = "1.22.0"
-  scalaNative = "0.5.12"
+  scalaNative = "0.5.13"
   fastparse = "3.1.1"
   sourcecode = "0.4.4"
   scalaJavaTime = "2.7.0"
   munit = "1.3.6"
   // Override to test an unreleased Tupson, e.g. TUPSON_VERSION=0.32.2-LOCAL-SNAPSHOT from ~/.m2.
-  tupson = read?("env:TUPSON_VERSION") ?? "0.32.1"
+  tupson = read?("env:TUPSON_VERSION") ?? "0.32.2-SNAPSHOT"
   // Override to test an unreleased Potateh, e.g. POTATEH_VERSION=0.6.1-LOCAL-SNAPSHOT from ~/.m2.
-  potateh = read?("env:POTATEH_VERSION") ?? "0.6.0"
+  potateh = read?("env:POTATEH_VERSION") ?? "0.6.1-SNAPSHOT"
   sttp = "4.0.27"
   twirl = "2.1.0-M9"
   undertow = "2.4.3.Final"

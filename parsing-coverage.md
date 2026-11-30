@@ -21,7 +21,7 @@ Source review, 2026-11-11. Sharaf HEAD 0b442007daf815121f065c9b000cfcc325168fb9;
 
 ## Platforms and gaps
 
-- Undertow is JVM-only; Potateh is configured for JVM and Scala Native 0.5.12. Shared parser and integration test sources are configured across relevant targets, but test execution for this inventory was not performed.
+- Undertow is JVM-only; Potateh is configured for JVM and Scala Native 0.5.13. Shared parser and integration test sources are configured across relevant targets, but test execution for this inventory was not performed.
 - Existing tests give useful targeted coverage, not coverage against an external corpus. Catalog malformed request targets and raw-header/framing cases at both server boundaries; compare content-type parameters, charset handling, duplicate/ambiguous fields, multipart variants, limits and cleanup through real servers. Client libraries can normalize inputs, so cases requiring exact bytes need raw HTTP.
 - Snapshot resolution and the exact Potateh server revision need recording before making version-specific claims. Undertow parser settings and effective limits also need recording. Other adapters, proxies and platforms have not been mapped here.
 - External suite selection, execution and security review are subsequent work and have not been performed.
