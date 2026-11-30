@@ -66,27 +66,14 @@ private[potateh] object PotatehConversions {
     require(status == 426 || upgrade.isEmpty, "Potateh does not support protocol upgrades")
     require(trailer.isEmpty, "Potateh does not support response trailers")
 
-    // Validate the requested framing before handing control to Potateh.
-    val length = lengths.headOption.map { text =>
-      require(
-        lengths.size == 1 && text.nonEmpty && text.forall(c => c >= '0' && c <= '9'),
-        "Invalid response Content-Length"
-      )
-      text.toLongOption.getOrElse(throw new IllegalArgumentException("Response Content-Length overflow"))
-    }
-    require(length.isEmpty || transferEncoding.isEmpty, "Conflicting response framing")
-    // Encode built-in String bodies once, up front, which also gives their length; byte arrays already have one.
-    // A custom serializer for these types may encode differently, so it keeps the deferred path.
-    val encoded: Array[Byte] = response.body match {
-      case Some(text: String) if response.rw eq StringWritable      => text.getBytes(StandardCharsets.UTF_8)
-      case Some(bytes: Array[Byte]) if response.rw eq BytesWritable => bytes
-      case _                                                        => null
-    }
+    // Validate the requested framing before handing control to Potateh. -1 means no length.
+    val length = contentLength(lengths)
+    require(length < 0 || transferEncoding.isEmpty, "Conflicting response framing")
+    val encoded = encodedBody(response)
     val knownBodyLength = if encoded == null then -1L else encoded.length.toLong
-    val bodyIsSuppressed =
-      requestMethod == "HEAD" || status == 204 || status == 205 || status == 304
+    val bodyIsSuppressed = requestMethod == "HEAD" || status == 204 || status == 205 || status == 304
     require(
-      bodyIsSuppressed || length.isEmpty || knownBodyLength < 0 || length.get == knownBodyLength,
+      bodyIsSuppressed || length < 0 || knownBodyLength < 0 || length == knownBodyLength,
       "Response Content-Length does not match body length"
     )
 
@@ -105,31 +92,49 @@ private[potateh] object PotatehConversions {
 
     // -1 means unknown: Potateh then chooses chunked or close-delimited framing.
     val bodyLength =
-      if length.nonEmpty then length.get
+      if length >= 0 then length
       else if transferEncoding.nonEmpty then -1L
       else knownBodyLength
     val body = response.body match {
-      case None if length.nonEmpty && (requestMethod == "HEAD" || status == 304) =>
-        ResponseBody.Writer(length)(_ => ())
+      case None if length >= 0 && (requestMethod == "HEAD" || status == 304) =>
+        ResponseBody.Writer(Some(length))(_ => ())
       case None =>
-        require(length.forall(_ == 0), "Nonzero Content-Length without a body")
+        require(length <= 0, "Nonzero Content-Length without a body")
         ResponseBody.Empty
       // Potateh does not copy the array, and `encoded` can be the handler's own Array[Byte] body: it must not be
       // modified after the handler returns. Nothing in Sharaf touches the response after this point.
       case Some(_) if encoded != null && bodyLength == encoded.length => ResponseBody.bytes(encoded)
-      // A user-set Transfer-Encoding (-1) keeps chunked framing, and a mismatched Content-Length is still rejected.
-      case Some(_) if encoded != null => ResponseBody.Writer(optionalLength(bodyLength))(_.write(encoded))
-      // Defer other serialization until Potateh writes the response.
+      // Everything else, including a user-set Transfer-Encoding, is serialized when Potateh writes the response.
       case Some(value) =>
-        ResponseBody.Writer(optionalLength(bodyLength)) { output => response.rw.write(value, output) }
+        val writerLength = if bodyLength < 0 then None else Some(bodyLength)
+        ResponseBody.Writer(writerLength) { output => response.rw.write(value, output) }
     }
-    ba.sake.potateh.Response(response.status.code, headers, body)
+    ba.sake.potateh.Response(status, headers, body)
+  }
+
+  /** The single requested Content-Length, or -1 when there is none. */
+  private def contentLength(values: Seq[String]): Long =
+    if values.isEmpty then -1L
+    else {
+      val text = values.head
+      require(
+        values.size == 1 && text.nonEmpty && text.forall(c => c >= '0' && c <= '9'),
+        "Invalid response Content-Length"
+      )
+      text.toLongOption.getOrElse(throw new IllegalArgumentException("Response Content-Length overflow"))
+    }
+
+  /** Encodes built-in String bodies once, up front, which also gives their length; byte arrays already have one. A
+    * custom serializer for these types may encode differently, so it keeps the deferred path (null).
+    */
+  private def encodedBody(response: Response[?]): Array[Byte] = response.body match {
+    case Some(text: String) if response.rw eq StringWritable      => text.getBytes(StandardCharsets.UTF_8)
+    case Some(bytes: Array[Byte]) if response.rw eq BytesWritable => bytes
+    case _                                                        => null
   }
 
   private val StringWritable = ResponseWritable[String]
   private val BytesWritable = ResponseWritable[Array[Byte]]
-
-  private def optionalLength(length: Long): Option[Long] = if length < 0 then None else Some(length)
 
 }
 

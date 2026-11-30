@@ -10,19 +10,9 @@ final class PotatehSharafRequest(val underlying: ba.sake.potateh.Request) extend
     underlying.headers.fields.groupMap { case (name, _) => HttpString(name) } { case (_, value) => value }
 
   private[sharaf] override def headerValues(name: HttpString): Option[Seq[String]] = {
-    val fields = underlying.headers.fields
-    var index = 0
-    var found = false
-    val values = Vector.newBuilder[String]
-    while index < fields.length do {
-      val field = fields(index)
-      if name.value.equalsIgnoreCase(field.name) then {
-        found = true
-        values += field.value
-      }
-      index += 1
-    }
-    if found then Some(values.result()) else None
+    // Allocates nothing without a match, and a one-element Vector for the usual single value.
+    val values = underlying.headers.all(name.value)
+    if values.isEmpty then None else Some(values)
   }
 
   override lazy val queryParamsRaw: QueryStringMap =

@@ -8,9 +8,9 @@ import org.openjdk.jmh.annotations.*
 import ba.sake.potateh.PotatehWire
 import ba.sake.sharaf.*
 
-/** Measures Sharaf-to-Potateh response conversion, including Potateh's `Headers.from` validation. `toResponse` stops
-  * there; `toResponseAndWrite` also writes the head and body as a Potateh connection would, which includes any body
-  * encoding that conversion defers. It is in this package because `PotatehConversions` is `private[potateh]`.
+/** Measures Sharaf-to-Potateh response conversion. `toResponse` stops at the Potateh response; `toResponseAndWrite`
+  * also writes the head and body as a Potateh connection would, which includes any body encoding that conversion
+  * defers. It is in this package because `PotatehConversions` is `private[potateh]`.
   */
 @State(Scope.Thread)
 class ToResponseBenchmark {
