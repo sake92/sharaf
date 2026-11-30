@@ -62,9 +62,6 @@ jobs:
             echo "snapshot=false" >> "$GITHUB_OUTPUT"
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "SHARAF_VERSION=$version" >> "$GITHUB_ENV"
-          # Restart Deder so the following tasks inherit the locked version.
-          deder shutdown
       - name: Compile
         run: deder exec -t compile
       - name: Test
@@ -91,7 +88,6 @@ jobs:
       contents: read
     env:
       DEDER_PUBLISH_SNAPSHOT: ${{ needs.test.outputs.snapshot }}
-      SHARAF_VERSION: ${{ needs.test.outputs.version }}
       DEDER_SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
       DEDER_SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
     steps:
