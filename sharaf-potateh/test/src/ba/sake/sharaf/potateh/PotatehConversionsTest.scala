@@ -55,6 +55,26 @@ class PotatehConversionsTest extends munit.FunSuite {
     }
   }
 
+  test("forwards every field in order, also beyond 32 fields and after Connection filtering") {
+    val many = (1 to 40).foldLeft(Response.withBody("ok"))((res, i) => res.settingHeader(s"X-H$i", Seq(s"$i", s"$i-b")))
+    val forwarded = fields(many).filter(_._1.startsWith("X-H"))
+    assertEquals(forwarded.size, 80)
+    assertEquals(forwarded.map(_._1).distinct.sortBy(_.drop(3).toInt), (1 to 40).map(i => s"X-H$i"))
+    assert(forwarded.containsSlice(Seq("X-H7" -> "7", "X-H7" -> "7-b")), forwarded.toString)
+
+    val filtered = Response
+      .withBody("ok")
+      .settingHeader("X-A", "1")
+      .settingHeader("X-Hop", "2")
+      .settingHeader("X-B", Seq("3", "4"))
+      .settingHeader("Connection", "X-Hop")
+      .settingCookie(Cookie("c", "v"))
+    val result = fields(filtered).filter((name, _) => Set("X-A", "X-Hop", "X-B", "Set-Cookie")(name))
+    assertEquals(result.filter(_._1 != "Set-Cookie").map(_._2).sorted, Seq("1", "3", "4"))
+    assert(result.containsSlice(Seq("X-B" -> "3", "X-B" -> "4")), result.toString)
+    assertEquals(result.last._1, "Set-Cookie")
+  }
+
   test("keeps cookies even when Connection names Set-Cookie") {
     val response = Response.withBody("ok").settingHeader("Connection", "Set-Cookie").settingCookie(Cookie("a", "b"))
     assert(fields(response).exists(_._1 == "Set-Cookie"))

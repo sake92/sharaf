@@ -1,6 +1,7 @@
 package ba.sake.sharaf.potateh
 
 import java.nio.charset.StandardCharsets
+import scala.collection.immutable.ArraySeq
 import ba.sake.potateh.{Headers, ResponseBody}
 import ba.sake.sharaf.*
 import ba.sake.sharaf.exceptions.UnsupportedMethodException
@@ -34,12 +35,18 @@ private[potateh] object PotatehConversions {
     var trailer: Seq[String] = Nil
     var lengths: Seq[String] = Nil
     var transferEncoding: Seq[String] = Nil
-    val forwarded = Vector.newBuilder[(name: String, value: String)]
+    // Forwarded fields never outnumber the resolved values plus one per cookie, so one array holds them.
+    var capacity = response.cookieUpdates.updates.size
+    resolved.foreach {
+      case HeaderUpdate.Set(_, headerValues) => capacity += headerValues.size
+      case _                                 => ()
+    }
+    val fields = new FieldArray(capacity)
     resolved.foreach {
       case HeaderUpdate.Set(name, headerValues) =>
         val headerName = name.toString
         ManagedHeader.of(headerName) match {
-          case Unmanaged         => headerValues.foreach(value => forwarded += ((name = headerName, value = value)))
+          case Unmanaged         => headerValues.foreach(fields.add(headerName, _))
           case Connection        => connection = headerValues
           case KeepAlive         => ()
           case Trailer           => trailer = headerValues
@@ -48,7 +55,7 @@ private[potateh] object PotatehConversions {
           case Upgrade =>
             upgrade = headerValues
             // 426 responses must name the protocol to upgrade to.
-            if status == 426 then headerValues.foreach(value => forwarded += ((name = headerName, value = value)))
+            if status == 426 then headerValues.foreach(fields.add(headerName, _))
         }
       case _ => ()
     }
@@ -84,18 +91,13 @@ private[potateh] object PotatehConversions {
     )
 
     // Headers named by Connection are hop-by-hop; Potateh manages the connection. Cookies are always sent.
-    val fields =
-      if connectionFields.isEmpty then forwarded
-      else {
-        val kept = Vector.newBuilder[(name: String, value: String)]
-        forwarded.result().foreach { field =>
-          val requiredUpgrade = status == 426 && field.name.equalsIgnoreCase("Upgrade")
-          if requiredUpgrade || !connectionFields.exists(field.name.equalsIgnoreCase) then kept += field
-        }
-        kept
+    if connectionFields.nonEmpty then
+      fields.retain { name =>
+        val requiredUpgrade = status == 426 && name.equalsIgnoreCase("Upgrade")
+        requiredUpgrade || !connectionFields.exists(name.equalsIgnoreCase)
       }
     response.cookieUpdates.updates.foreach { cookie =>
-      fields += ((name = "Set-Cookie", value = CookieHeaders.render(cookie)))
+      fields.add("Set-Cookie", CookieHeaders.render(cookie))
     }
     // Potateh validates every field while it serializes the head, before anything is committed, and answers an
     // invalid one with a 500; checking them here as well would be a second pass per response.
@@ -126,6 +128,42 @@ private[potateh] object PotatehConversions {
 
   private def optionalLength(length: Long): Option[Long] = if length < 0 then None else Some(length)
 
+}
+
+/** Response fields in order, in one array of a known maximum size. `result` hands Potateh a `Vector` over that array,
+  * or over an exact copy when fewer fields were added, instead of a builder's 32-slot array copied again.
+  */
+private final class FieldArray(capacity: Int) {
+  private val fields = new Array[AnyRef](capacity)
+  private var size = 0
+
+  def add(name: String, value: String): Unit = {
+    // A named tuple is not statically an AnyRef, though at runtime it is a Tuple2.
+    fields(size) = (name = name, value = value).asInstanceOf[AnyRef]
+    size += 1
+  }
+
+  /** Keeps the fields whose name passes, in order. */
+  def retain(keep: String => Boolean): Unit = {
+    var kept = 0
+    var index = 0
+    while index < size do {
+      val field = fields(index).asInstanceOf[(name: String, value: String)]
+      if keep(field.name) then {
+        fields(kept) = fields(index)
+        kept += 1
+      }
+      index += 1
+    }
+    java.util.Arrays.fill(fields, kept, size, null)
+    size = kept
+  }
+
+  def result(): Vector[(name: String, value: String)] = {
+    val exact = if size == fields.length then fields else java.util.Arrays.copyOf(fields, size)
+    // Vector.from reuses an Array[AnyRef] of up to 32 elements wrapped in an ArraySeq.
+    Vector.from(ArraySeq.unsafeWrapArray(exact)).asInstanceOf[Vector[(name: String, value: String)]]
+  }
 }
 
 /** Connection and framing headers that Potateh manages itself; every other header is `Unmanaged`. */

@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.{CharacterCodingException, CodingErrorAction}
 import java.nio.charset.StandardCharsets.UTF_8
+import scala.collection.immutable.ArraySeq
 import ba.sake.sharaf.exceptions.BadRequestException
 import ba.sake.sharaf.routing.Path
 
@@ -14,18 +15,27 @@ private[sharaf] object RequestDecoding {
     while end > start && raw.charAt(end - 1) == '/' do end -= 1
     if end == start then Path()
     else {
-      val segments = Vector.newBuilder[String]
-      var segmentStart = start
+      // Count first so the segments fill one exact array: request paths have only a few.
+      var count = 1
       var index = start
       while index < end do {
+        if raw.charAt(index) == '/' then count += 1
+        index += 1
+      }
+      val segments = new Array[String](count)
+      var segment = 0
+      var segmentStart = start
+      index = start
+      while index < end do {
         if raw.charAt(index) == '/' then {
-          segments += pathComponent(raw.substring(segmentStart, index))
+          segments(segment) = pathComponent(raw.substring(segmentStart, index))
+          segment += 1
           segmentStart = index + 1
         }
         index += 1
       }
-      segments += pathComponent(raw.substring(segmentStart, end))
-      Path(segments.result()*)
+      segments(segment) = pathComponent(raw.substring(segmentStart, end))
+      Path(ArraySeq.unsafeWrapArray(segments)*)
     }
   }
 
