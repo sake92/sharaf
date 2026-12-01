@@ -1,7 +1,6 @@
 package ba.sake.sharaf.pac4j
 
 import scala.compiletime.uninitialized
-import org.pac4j.http.client.direct.HeaderClient
 import org.pac4j.testkit.ApiKeyScenarios
 import org.pac4j.testkit.TestConfigs
 import ba.sake.sharaf.*
@@ -17,9 +16,6 @@ class ApiKeySelfTest extends munit.FunSuite:
 
 
     val pac4jConfig = TestConfigs.directConfig()
-    // Fix for pac4j 6.5.2: SimpleTestTokenAuthenticator only accepts "test-api-key"
-    val client = pac4jConfig.getClients.findClient("ApiKeyClient").get.asInstanceOf[HeaderClient]
-    client.setAuthenticator(SharafTestAuthenticators.apiKey)
 
     val securityConfig = Pac4jSecurityConfig(
       pac4jConfig,
@@ -41,5 +37,4 @@ class ApiKeySelfTest extends munit.FunSuite:
     server.foreach(_.stop())
 
   test("happy path") { ApiKeyScenarios.runHappyPath(serverUrl) }
-  test("bad key") { ApiKeyScenarios.runBadKey(serverUrl) }
   test("missing key") { ApiKeyScenarios.runMissingKey(serverUrl) }

@@ -56,4 +56,5 @@ class PathMatcherSelfTest extends munit.FunSuite:
     server.foreach(_.stop())
 
   test("path matcher protected") { AuthorizerScenarios.runPathMatcherProtected(serverUrl) }
+  test("path matcher protected requires auth") { AuthorizerScenarios.runPathMatcherProtectedRequiresAuth(serverUrl) }
   test("path matcher other public") { AuthorizerScenarios.runPathMatcherOtherPublic(serverUrl) }

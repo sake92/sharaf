@@ -1,9 +1,7 @@
 package ba.sake.sharaf.pac4j
 
 import scala.compiletime.uninitialized
-import org.pac4j.core.client.Clients
-import org.pac4j.http.client.direct.DirectBasicAuthClient
-import org.pac4j.testkit.BasicAuthScenarios
+import org.pac4j.testkit.{BasicAuthScenarios, TestConfigs}
 import ba.sake.sharaf.*
 import ba.sake.sharaf.undertow.UndertowSharafServer
 
@@ -16,12 +14,7 @@ class BasicSelfTest extends munit.FunSuite:
     this.getClass.getClassLoader.setDefaultAssertionStatus(true)
 
 
-    // Don't use TestConfigs.basicConfig() — it creates IndirectBasicAuthClient which works
-    // differently in pac4j 6.5.2. Create our own config with DirectBasicAuthClient.
-    val client = new DirectBasicAuthClient(SharafTestAuthenticators.usernamePassword)
-    client.setName("DirectBasicAuthClient")
-    val clients = new Clients("/callback", client)
-    val pac4jConfig = new org.pac4j.core.config.Config(clients)
+    val pac4jConfig = TestConfigs.basicAuthConfig()
 
     val securityConfig = Pac4jSecurityConfig(
       pac4jConfig,

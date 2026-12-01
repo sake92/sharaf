@@ -32,13 +32,13 @@ class OidcSelfTest extends munit.FunSuite:
       callbackPath = Some("/callback"),
       logoutPath = Some("/logout"),
       defaultLogoutUrl = "/",
+      centralLogout = true,
+      secureSessionCookie = false, // tests run over plain http
     )
 
-    val handler = SharafHandler.sessions(
-      Pac4jSecurityHandler(secConfig, SharafHandler.routes(Routes {
-        case GET -> Path("protected") => Response.withBody("OK")
-      }))
-    )
+    val handler = Pac4jSecurityHandler(secConfig, SharafHandler.routes(Routes {
+      case GET -> Path("protected") => Response.withBody("OK")
+    }))
 
     val s = UndertowSharafServer(handler, "localhost", 0, None)
     s.start()
@@ -58,14 +58,10 @@ class OidcSelfTest extends munit.FunSuite:
     OidcScenarios.runCallbackError(serverUrl)
   }
 
-  // TODO(pac4j-testkit): OidcScenarios builds DefaultOAuth2TokenCallback(issuer, subject, "test-client-id", audience, ...)
-  // against the old mock-oauth2-server signature. Since 5.x the 3rd parameter is typeHeader, so ID tokens get
-  // typ=test-client-id and nimbus rejects them. It should pass "JWT" there. Not fixable here: enqueueCallback is final.
-  test("logout".ignore) {
-    OidcScenarios.runLogout(serverUrl, mockOAuthServer.get)
+  test("rp-initiated logout") {
+    OidcScenarios.runRpInitiatedLogout(serverUrl, mockOAuthServer.get)
   }
 
-  // TODO(pac4j-testkit): same JWT typ issue as above.
-  test("authorization code flow".ignore) {
+  test("authorization code flow") {
     OidcScenarios.runAuthorizationCodeFlow(serverUrl, mockOAuthServer.get)
   }

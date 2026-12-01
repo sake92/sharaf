@@ -41,7 +41,7 @@ def IndexPage(userOpt: Option[String]) =
             <a href="/protected">Protected page</a>
         </div>
         <div>
-            <a href="/logout">Logout</a>
+            <form action="/logout" method="post"><button type="submit">Logout</button></form>
         </div>
         </body>
         </html>

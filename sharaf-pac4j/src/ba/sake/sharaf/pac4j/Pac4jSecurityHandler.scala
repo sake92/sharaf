@@ -6,7 +6,7 @@ import org.pac4j.core.context.WebContext
 import org.pac4j.core.context.session.SessionStore as Pac4jSessionStore
 import org.pac4j.core.engine.SecurityGrantedAccessAdapter
 import org.pac4j.core.profile.UserProfile
-import ba.sake.sharaf.{Cookie, RequestContext, Response, SharafHandler}
+import ba.sake.sharaf.{Cookie, HttpMethod, RequestContext, Response, SharafHandler}
 import ba.sake.sharaf.session.{NoOpSessionStore, SessionConfig, SessionHolder}
 
 object Pac4jSecurityHandler:
@@ -35,7 +35,8 @@ final class Pac4jSecurityHandler(
       val path = params.webContext.getPath()
       val result =
         if securityConfig.callbackPath.contains(path) then callbackHandler.perform(params)
-        else if securityConfig.logoutPath.contains(path) then logoutHandler.perform(params)
+        else if securityConfig.logoutPath.contains(path) && params.method == HttpMethod.POST then
+          logoutHandler.perform(params)
         else performSecurity(context, params)
       saveSession(params.webContext.toResponse(result, Response.default))
     finally

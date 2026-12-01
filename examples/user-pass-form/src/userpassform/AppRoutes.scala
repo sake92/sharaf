@@ -28,7 +28,7 @@ object views:
         <div>
           Hello ${user.getUsername} !
           <div>
-            <a href="/logout">Logout</a>
+            <form action="/logout" method="post"><button type="submit">Logout</button></form>
           </div>
         </div>
       """

@@ -11,9 +11,10 @@ import ba.sake.sharaf.session.SessionStore
   * @param authorizers   Comma-separated authorizer names
   * @param matchers      Comma-separated matcher names
   * @param callbackPath  Optional OAuth callback path
-  * @param logoutPath    Optional logout path
+  * @param logoutPath    Optional logout path. Only POST requests log out, since logout changes state.
   * @param sessionStore  Sharaf session store for non-stateless auth
   * @param secureSessionCookie  Whether the session cookie requires HTTPS (default: true)
+  * @param centralLogout  Also log out at the identity provider (e.g. OIDC RP-initiated logout) (default: false)
   */
 final class Pac4jSecurityConfig(
     val pac4jConfig: Config,
@@ -25,6 +26,7 @@ final class Pac4jSecurityConfig(
     val defaultLogoutUrl: String = "/",
     val sessionStore: SessionStore = ba.sake.sharaf.session.InMemorySessionStore(),
     val secureSessionCookie: Boolean = true,
+    val centralLogout: Boolean = false,
 ):
 
   // Apply Sharaf adapters
@@ -43,12 +45,15 @@ final class Pac4jSecurityConfig(
 
   def withSecureSessionCookie(secure: Boolean): Pac4jSecurityConfig = copy(secureSessionCookie = secure)
 
+  def withCentralLogout(central: Boolean): Pac4jSecurityConfig = copy(centralLogout = central)
+
   private def copy(
       callbackPath: Option[String] = callbackPath,
       logoutPath: Option[String] = logoutPath,
       defaultLogoutUrl: String = defaultLogoutUrl,
       sessionStore: SessionStore = sessionStore,
-      secureSessionCookie: Boolean = secureSessionCookie
+      secureSessionCookie: Boolean = secureSessionCookie,
+      centralLogout: Boolean = centralLogout
   ): Pac4jSecurityConfig =
     new Pac4jSecurityConfig(
       pac4jConfig,
@@ -59,5 +64,6 @@ final class Pac4jSecurityConfig(
       logoutPath,
       defaultLogoutUrl,
       sessionStore,
-      secureSessionCookie
+      secureSessionCookie,
+      centralLogout
     )

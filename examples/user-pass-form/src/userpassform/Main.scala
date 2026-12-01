@@ -52,7 +52,7 @@ class UserPassFormModule(port: Int):
   private val securityConfig = Pac4jSecurityConfig(
     pac4jConfig,
     clients = clientNames.mkString(","),
-    matchers = s"${DefaultMatchers.SECURITYHEADERS},publicRoutes",
+    matchers = s"${DefaultMatchers.SECURITYHEADERS},publicRoutes"
   )
     .withCallbackPath(callbackUrl)
     .withLogoutPath("/logout")

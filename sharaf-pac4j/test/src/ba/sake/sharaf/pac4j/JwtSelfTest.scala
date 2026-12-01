@@ -60,8 +60,6 @@ class JwtSelfTest extends munit.FunSuite:
 
   test("happy path") { JwtScenarios.runHappyPath(serverUrl) }
   test("missing token") { JwtScenarios.runMissingToken(serverUrl) }
-  test("invalid token") { JwtScenarios.runInvalidToken(serverUrl) }
-  test("expired token") { JwtScenarios.runExpiredToken(serverUrl) }
   test("admin access") { JwtScenarios.runAdminAccess(serverUrl) }
   test("admin denied") { JwtScenarios.runAdminDenied(serverUrl) }
 

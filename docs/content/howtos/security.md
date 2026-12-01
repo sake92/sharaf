@@ -60,7 +60,9 @@ for unknown users and bad passwords. Do not put credentials in query parameters 
 
 The callback executed by `Pac4jSecurityHandler` renews the session after successful authentication. Keep that behavior:
 it changes the session identifier and protects against session fixation. Configure logout with `.withLogoutPath`; the
-handler performs local logout and destroys the pac4j session.
+handler performs local logout and destroys the pac4j session. Logout changes state, so only `POST` logs out: use a form
+(`<form action="/logout" method="post">`), not a link. Add `.withCentralLogout(true)` to also end the session at the
+identity provider (OIDC RP-initiated logout).
 
 ### OAuth2 and OpenID Connect
 
@@ -174,6 +176,7 @@ At minimum, cover:
 - an oversized request is rejected; and
 - the public HTTPS URL, proxy redirects, and OAuth callback work end-to-end.
 
-The `sharaf-pac4j` test suite exercises form, JWT, roles, logout, session invalidation, and baseline security headers.
+The `sharaf-pac4j` test suite exercises form, JWT, roles, OIDC, logout, session fixation and cookie flags, and baseline
+security headers.
 Keep application-specific authorization and CSRF tests alongside the application: they are part of its public security
 contract.

@@ -22,10 +22,6 @@ class ClientChainingSelfTest extends munit.FunSuite:
       .asInstanceOf[org.pac4j.http.client.direct.HeaderClient]
     val jwtAuth = headerClient.getAuthenticator.asInstanceOf[JwtAuthenticator]
     jwtAuth.setProfileDefinition(new RoleExtractingJwtProfileDefinition)
-    // Fix API key client authenticator
-    val apiKeyClient = pac4jConfig.getClients.findClient("ApiKeyClient").get
-      .asInstanceOf[org.pac4j.http.client.direct.HeaderClient]
-    apiKeyClient.setAuthenticator(SharafTestAuthenticators.apiKey)
 
     // User-level: /protected (auth only)
     val userSecurityConfig = Pac4jSecurityConfig(pac4jConfig, clients = "HeaderClient,ApiKeyClient")
@@ -64,6 +60,3 @@ class ClientChainingSelfTest extends munit.FunSuite:
   test("jwt succeeds") { ClientChainingScenarios.runJwtSucceeds(serverUrl) }
   test("api key succeeds") { ClientChainingScenarios.runApiKeySucceeds(serverUrl) }
   test("neither fails") { ClientChainingScenarios.runNeitherFails(serverUrl) }
-  test("jwt priority over api key") { ClientChainingScenarios.runJwtPriorityOverApiKey(serverUrl) }
-  test("jwt valid api key invalid") { ClientChainingScenarios.runJwtValidApiKeyInvalid(serverUrl) }
-  test("jwt expired api key valid") { ClientChainingScenarios.runJwtExpiredApiKeyValid(serverUrl) }

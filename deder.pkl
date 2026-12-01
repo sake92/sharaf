@@ -357,7 +357,7 @@ local const sharafPac4jModules =
         "org.pac4j:pac4j-http:\(versions.pac4j)"
         "org.pac4j:pac4j-oidc:\(versions.pac4j)"
         "no.nav.security:mock-oauth2-server:\(versions.mockOauth2Server)"
-        "ba.sake:pac4j-testkit:0.2.0"
+        "ba.sake:pac4j-testkit:0.2.1-SNAPSHOT"
       }
     }
   }.get

@@ -1,129 +1,21 @@
 package ba.sake.sharaf.pac4j
 
 import scala.compiletime.uninitialized
-import org.pac4j.core.config.Config
-import org.pac4j.core.context.CallContext
-import org.pac4j.core.engine.savedrequest.DefaultSavedRequestHandler
-import org.pac4j.core.exception.http.WithLocationAction
-import org.pac4j.core.credentials.UsernamePasswordCredentials
-import org.pac4j.http.client.indirect.FormClient
 import org.pac4j.testkit.FormScenarios
-import org.pac4j.testkit.TestConfigs
-import ba.sake.sharaf.*
 import ba.sake.sharaf.undertow.UndertowSharafServer
-import ba.sake.sharaf.session.InMemorySessionStore
-import sttp.model.StatusCode
 
 class FormSelfTest extends munit.FunSuite:
 
-  var server: Option[UndertowSharafServer] = None
-  var serverUrl: String = uninitialized
+  var server: UndertowSharafServer = uninitialized
+  def serverUrl = s"http://localhost:${server.port}"
 
-  override def beforeAll(): Unit =
-    this.getClass.getClassLoader.setDefaultAssertionStatus(true)
+  override def beforeAll(): Unit = server = FormLoginServer.start()
 
-
-    // Shared session store so Pac4jSecurityHandler and login handler see the same session
-    val sessionStore = InMemorySessionStore()
-
-    val pac4jConfig = TestConfigs.formConfig()
-    val formClient = pac4jConfig.getClients.findClient("FormClient").get.asInstanceOf[FormClient]
-    formClient.setAuthenticator(SharafTestAuthenticators.usernamePassword)
-
-    // Authenticated-only routes: /protected, /protected/admin, /logout
-    val userSecConfig = Pac4jSecurityConfig(
-      pac4jConfig,
-      clients = "FormClient",
-      logoutPath = Some("/logout"),
-      defaultLogoutUrl = "/",
-      sessionStore = sessionStore,
-    )
-    val userHandler = Pac4jSecurityHandler(userSecConfig, SharafHandler.routes(Routes {
-      case GET -> Path("protected")          => Response.withBody("OK")
-      case GET -> Path("protected", "admin") => Response.withBody("ADMIN OK")
-    }))
-
-    // Login handler (unsecured - handles GET and POST /login)
-    val loginHandler = new SharafHandler {
-      override def handle(ctx: RequestContext): Response[?] =
-        ctx.params match
-          case (HttpMethod.POST, Path("login")) =>
-            handleFormLoginPost(ctx.request, pac4jConfig, sessionStore)
-          case _ =>
-            Response.withBody(
-              "<html><body>" +
-              "<form action='/login' method='post'>" +
-              "<input name='username'/><input name='password'/>" +
-              "<input type='submit'/>" +
-              "</form></body></html>"
-            )
-    }
-
-    // Combined handler: /login → loginHandler, else → userHandler
-    val combinedHandler = new SharafHandler {
-      override def handle(ctx: RequestContext): Response[?] =
-        val pathStr = "/" + ctx.params.path.segments.mkString("/")
-        if pathStr.startsWith("/login") then loginHandler.handle(ctx)
-        else userHandler.handle(ctx)
-    }
-
-    // Wrap with session handler so cookies are loaded/saved across requests
-    val handler = SharafHandler.sessions(combinedHandler)
-
-    val s = UndertowSharafServer(handler, "localhost", 0, None)
-    s.start()
-    serverUrl = s"http://localhost:${s.port}"
-    server = Some(s)
-
-  override def afterAll(): Unit =
-    server.foreach(_.stop())
+  override def afterAll(): Unit = server.stop()
 
   test("happy path") { FormScenarios.runHappyPath(serverUrl) }
   test("bad credentials") { FormScenarios.runBadCredentials(serverUrl) }
   test("redirect when unauthenticated") { FormScenarios.runRedirectWhenUnauthenticated(serverUrl) }
   test("redirect after login to requested url") { FormScenarios.runRedirectAfterLoginToRequestedUrl(serverUrl) }
-  test("logout") { FormScenarios.runLogout(serverUrl) }
+  test("logout requires post") { FormScenarios.runLogoutRequiresPost(serverUrl) }
   test("logout with custom redirect") { FormScenarios.runLogoutWithCustomRedirect(serverUrl) }
-
-  private def handleFormLoginPost(
-      req: Request,
-      pac4jConfig: Config,
-      sessionStore: ba.sake.sharaf.session.SessionStore,
-  ): Response[?] =
-    import ba.sake.formson.FormValue
-    val formParams = req.bodyFormRaw
-    val username = formParams.getOrElse("username", Seq.empty).collectFirst { case FormValue.Str(s) => s }.getOrElse("")
-    val password = formParams.getOrElse("password", Seq.empty).collectFirst { case FormValue.Str(s) => s }.getOrElse("")
-
-    val formClientOpt = pac4jConfig.getClients.findClient("FormClient")
-    if formClientOpt.isEmpty then
-      return Response.withStatus(StatusCode.InternalServerError)
-    val formClient = formClientOpt.get.asInstanceOf[FormClient]
-
-    val credentials = UsernamePasswordCredentials(username, password)
-    val portPart = if serverUrl.contains(":") then serverUrl.split(":")(2) else "80"
-    val fullUrl = s"http://localhost:$portPart/login"
-    val webContext = SharafWebContext(req, fullUrl, HttpMethod.POST)
-    val pac4jSessionStore = new SharafSessionStore(sessionStore)
-    val callContext = CallContext(webContext, pac4jSessionStore)
-
-    try
-      val validatedOpt = formClient.getAuthenticator.validate(callContext, credentials)
-      if validatedOpt.isEmpty || validatedOpt.get.getUserProfile == null then
-        Response.redirect("/login?error").withStatus(StatusCode.Found)
-      else
-        val profile = validatedOpt.get.getUserProfile
-        val profileManagerFactory = pac4jConfig.getProfileManagerFactory
-        if profileManagerFactory != null then
-          val profileManager = profileManagerFactory.apply(webContext, pac4jSessionStore)
-          profileManager.save(true, profile, false)
-        // Redirect to originally requested URL if saved, otherwise /protected
-        // Redirect to the originally requested URL, if pac4j saved one, otherwise /protected
-        val redirectTo = DefaultSavedRequestHandler().restore(callContext, "/protected") match
-          case action: WithLocationAction => action.getLocation
-          case _                          => "/protected"
-        Response.redirect(redirectTo).withStatus(StatusCode.Found)
-    catch
-      case e: Exception =>
-        e.printStackTrace()
-        Response.redirect("/login?error").withStatus(StatusCode.Found)

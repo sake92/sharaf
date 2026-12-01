@@ -23,11 +23,11 @@ class MethodMatcherSelfTest extends munit.FunSuite:
     val jwtAuth = headerClient.getAuthenticator.asInstanceOf[JwtAuthenticator]
     jwtAuth.setProfileDefinition(new RoleExtractingJwtProfileDefinition)
 
-    // /protected: auth with HttpMethodMatcher (GET allowed, POST denied)
+    // /protected: security only runs for GET (HttpMethodMatcher), so POST skips it
     val securityConfig = Pac4jSecurityConfig(
       pac4jConfig,
       clients = "HeaderClient",
-      matchers = "postDenied",
+      matchers = "getOnly",
     )
     val routes = Routes {
       case GET -> Path("protected")  => Response.withBody("OK")
@@ -45,6 +45,5 @@ class MethodMatcherSelfTest extends munit.FunSuite:
 
   test("method matcher get allowed") { AuthorizerScenarios.runMethodMatcherGetAllowed(serverUrl) }
 
-  // TODO(pac4j-testkit): pac4j matchers only select which requests get secured, so a POST that the GET matcher
-  // skips is let through (200). The scenario expects 403, which would need an HTTP-method authorizer instead.
-  test("method matcher post denied".ignore) { AuthorizerScenarios.runMethodMatcherPostDenied(serverUrl) }
+  test("method matcher get requires auth") { AuthorizerScenarios.runMethodMatcherGetRequiresAuth(serverUrl) }
+  test("method matcher post skips security") { AuthorizerScenarios.runMethodMatcherPostSkipsSecurity(serverUrl) }
