@@ -41,7 +41,7 @@ repositories {
   new MavenRepository { url = "https://central.sonatype.com/repository/maven-snapshots/" }
 }
 
-local const publishingSnapshot = read?("env:DEDER_PUBLISH_SNAPSHOT") == "true"
+local const publishingSnapshot = read?("env:DEDER_VERSION_SNAPSHOT") == "true"
 
 local const publishRepo = if (publishingSnapshot)
   new SonatypeSnapshotRepo { id = "sonatype" }

@@ -6,18 +6,11 @@ on:
     branches: main
   pull_request:
   workflow_call: # allow this workflow to be called from other workflows
-    outputs:
-      version:
-        description: "Version resolved once before compilation and tests"
-        value: ${{ jobs.test.outputs.version }}
 
 jobs:
   test:
     name: test
     runs-on: ubuntu-latest
-    outputs:
-      snapshot: ${{ steps.version.outputs.snapshot }}
-      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -45,23 +38,6 @@ jobs:
         run: |
           sudo apt-get -o Acquire::Retries=3 update
           sudo apt-get -o Acquire::Retries=3 install -y curl libcurl4-openssl-dev libidn2-dev
-      - name: Check versions
-        id: version
-        shell: bash
-        run: |
-          versions=$(deder exec -t version)
-          echo "$versions"
-          version=$(sed -nE 's/^[[:space:]]+([0-9]+\.[0-9]+\.[0-9]+(-SNAPSHOT)?)$/\1/p' <<< "$versions" | sort -u)
-          if [[ -z "$version" || "$version" == *$'\n'* ]]; then
-            echo "Expected one version across all modules"
-            exit 1
-          fi
-          if [[ "$version" == *-SNAPSHOT ]]; then
-            echo "snapshot=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "snapshot=false" >> "$GITHUB_OUTPUT"
-          fi
-          echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Compile
         run: deder exec -t compile
       - name: Test
@@ -81,13 +57,14 @@ jobs:
             .deder/logs/server.log
   publish-snapshots:
     name: publish snapshots
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.test.outputs.snapshot == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read
     env:
-      DEDER_PUBLISH_SNAPSHOT: ${{ needs.test.outputs.snapshot }}
+      # Git-derived versions are always -SNAPSHOT, even if a release tag is pushed mid-run.
+      DEDER_VERSION_SNAPSHOT: true
       DEDER_SONATYPE_USERNAME: ${{ secrets.SONATYPE_USERNAME }}
       DEDER_SONATYPE_PASSWORD: ${{ secrets.SONATYPE_PASSWORD }}
     steps:
