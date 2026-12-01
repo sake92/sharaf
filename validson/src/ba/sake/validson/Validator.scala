@@ -163,9 +163,8 @@ object Validator extends LowPriValidators {
           new Validator[T] {
             override def validate(value: T): Seq[ValidationError] = {
               val valueAsProd = value.asInstanceOf[Product]
-              labels.zip(valueAsProd.productIterator).zip(validators).flatMap {
-                case ((label, fieldValue), validator) =>
-                  validator.asInstanceOf[Validator[Any]].validate(fieldValue).map(_.withPathPrefix(s".$label"))
+              labels.zip(valueAsProd.productIterator).zip(validators).flatMap { case ((label, fieldValue), validator) =>
+                validator.asInstanceOf[Validator[Any]].validate(fieldValue).map(_.withPathPrefix(s".$label"))
               }
             }
           }
