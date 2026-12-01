@@ -61,7 +61,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <p>Here if you make a request with params <code>?mandatory=abc</code> the <code>opt</code> will have value of <code>42</code>.</p>
      <blockquote>
-      <p>Note that you need the <code>-Yretain-trees</code> scalac flag turned on, otherwise it won't work!</p>
+      <p>Querson reads defaults from the compiler-generated default methods, so no extra scalac flag is needed. Releases up to 0.24.x needed the <code>-Yretain-trees</code> scalac flag for this.</p>
      </blockquote>
      <h2 id="how-to-bind-sequence-query-parameter">How to bind sequence query parameter?<a href="#how-to-bind-sequence-query-parameter" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Set the parameter to <code>Seq[T]</code>:</p>

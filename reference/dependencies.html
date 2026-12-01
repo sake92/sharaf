@@ -62,7 +62,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
       </tbody>
      </table>
-     <p>For sbt, add <code>scalacOptions += "-Yretain-trees"</code> where derivation uses default values. For Mill, add <code>def scalacOptions = super.scalacOptions() ++ Seq("-Yretain-trees")</code> to the module. Scala CLI accepts <code>//&gt; using options -Yretain-trees</code> in a source file.</p>
+     <p>Derivation of <code>JsonRW</code>, <code>QueryStringRW</code> and <code>FormDataRW</code> handles case class default values without extra scalac flags. Sharaf releases up to 0.24.x needed <code>-Yretain-trees</code> for Querson and Formson defaults.</p>
      <p>The <a href="https://sake92.github.io/sharaf/reference/servers.html">servers and platforms reference</a> lists other Sharaf artifacts.</p>
      <div role="group">
       <span></span> <span></span> <a role="button" href="https://sake92.github.io/sharaf/reference/routing.html">Routing ➡️</a>
