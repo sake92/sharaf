@@ -25,6 +25,9 @@ class SnunitSharafRequest(underlyingRequest: SnunitRequest) extends MultipartReq
   override lazy val queryParamsRaw: QueryStringMap =
     UrlEncoded.query(underlyingRequest.query)
 
+  override def queryStringRaw: Option[String] =
+    Option(underlyingRequest.query).filter(_.nonEmpty)
+
   private lazy val bodyBytes = underlyingRequest.contentRaw()
 
   override lazy val bodyInputStream: InputStream = new ByteArrayInputStream(bodyBytes)

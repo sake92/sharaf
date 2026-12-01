@@ -18,6 +18,9 @@ final class UndertowSharafRequest(val underlyingHttpServerExchange: HttpServerEx
   override lazy val queryParamsRaw: QueryStringMap =
     UrlEncoded.query(underlyingHttpServerExchange.getQueryString)
 
+  override def queryStringRaw: Option[String] =
+    Option(underlyingHttpServerExchange.getQueryString).filter(_.nonEmpty)
+
   override def bodyInputStream: InputStream = underlyingHttpServerExchange.getInputStream
 
   private[sharaf] override def readUrlEncodedBody(input: InputStream): String =

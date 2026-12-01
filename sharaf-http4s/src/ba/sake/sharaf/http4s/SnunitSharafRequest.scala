@@ -32,6 +32,9 @@ class Http4sSharafRequest(underlyingRequest: Http4sRequest) extends MultipartReq
   override lazy val queryParamsRaw: QueryStringMap =
     underlyingRequest.uri.query.multiParams
 
+  override def queryStringRaw: Option[String] =
+    Option.when(!underlyingRequest.uri.query.isEmpty)(underlyingRequest.uri.query.renderString)
+
   /* *** BODY *** */
   override lazy val bodyInputStream: InputStream = {
     val (input, release) = fs2.io.toInputStreamResource(underlyingRequest.body).allocated.unsafeRunSync()

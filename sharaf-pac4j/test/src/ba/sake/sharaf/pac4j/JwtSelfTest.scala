@@ -27,7 +27,7 @@ class JwtSelfTest extends munit.FunSuite:
     // /protected: auth only, no authorizer
     val userSecurityConfig = Pac4jSecurityConfig(pac4jConfig, clients = "HeaderClient")
     val userRoutes = Routes {
-      case GET -> Path("protected") => Response.withBody("OK")
+      case GET -> Path("protected") => profileIdResponse
     }
     val userHandler = Pac4jSecurityHandler(userSecurityConfig, SharafHandler.routes(userRoutes))
 
@@ -38,7 +38,7 @@ class JwtSelfTest extends munit.FunSuite:
       authorizers = "admin",
     )
     val adminRoutes = Routes {
-      case GET -> Path("protected", "admin") => Response.withBody("ADMIN OK")
+      case GET -> Path("protected", "admin") => profileIdResponse
     }
     val adminHandler = Pac4jSecurityHandler(adminSecurityConfig, SharafHandler.routes(adminRoutes))
 
@@ -62,6 +62,7 @@ class JwtSelfTest extends munit.FunSuite:
   test("missing token") { JwtScenarios.runMissingToken(serverUrl) }
   test("admin access") { JwtScenarios.runAdminAccess(serverUrl) }
   test("admin denied") { JwtScenarios.runAdminDenied(serverUrl) }
+  test("concurrent requests see own profile") { JwtScenarios.runConcurrentRequestsSeeOwnProfile(serverUrl) }
 
 /** JwtProfileDefinition for pac4j 6.5.2 that extracts the "roles" claim into profile roles.
   * In pac4j 6.1.0 setRolesClaimName did this; pac4j 6.5.2 removed it.

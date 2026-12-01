@@ -124,17 +124,28 @@ object SharafWebContext:
       throw IllegalArgumentException(s"Expected SharafFrameworkParameters, got ${params.getClass.getName}")
   }
 
-  /** Reconstructs the absolute request URL from the `Host` and `X-Forwarded-Proto` headers. */
+  /** Reconstructs the absolute request URL from the `X-Forwarded-Proto`, `X-Forwarded-Host`, `X-Forwarded-Port` and
+    * `Host` headers. The query string is kept exactly as received.
+    *
+    * Forwarded headers are trusted as sent, so put the app behind a proxy that sets or overwrites them.
+    */
   def fullUrl(context: RequestContext): String =
     val headers = context.request.headers
-    def first(name: String) = headers.get(HttpString(name)).flatMap(_.headOption)
-    val scheme = first("X-Forwarded-Proto").flatMap(_.split(',').headOption).map(_.trim).getOrElse("http")
-    val host = first("Host").getOrElse("localhost")
+    def first(name: String) =
+      headers.get(HttpString(name)).flatMap(_.headOption).flatMap(_.split(',').headOption).map(_.trim)
+    val scheme = first("X-Forwarded-Proto").getOrElse("http")
+    val host = first("X-Forwarded-Host") match
+      case Some(forwardedHost) =>
+        val hasPort = forwardedHost.lastIndexOf(':') > forwardedHost.lastIndexOf(']')
+        val defaultPort = if scheme == "https" then "443" else "80"
+        first("X-Forwarded-Port").filter(port => !hasPort && port != defaultPort) match
+          case Some(port) => s"$forwardedHost:$port"
+          case None       => forwardedHost
+      case None => first("Host").getOrElse("localhost")
     val path = context.params.path.segments.map(urlEncode(_).replace("+", "%20")).mkString("/", "/", "")
-    val query = context.request.queryParamsRaw.toSeq
-      .flatMap((name, values) => values.map(value => s"${urlEncode(name)}=${urlEncode(value)}"))
-      .mkString("&")
-    if query.isEmpty then s"$scheme://$host$path" else s"$scheme://$host$path?$query"
+    context.request.queryStringRaw match
+      case Some(query) => s"$scheme://$host$path?$query"
+      case None        => s"$scheme://$host$path"
 
   private def urlEncode(s: String): String = URLEncoder.encode(s, UTF_8)
 

@@ -16,3 +16,4 @@ class SessionSelfTest extends munit.FunSuite:
   test("session isolation") { SessionScenarios.runSessionIsolation(serverUrl) }
   test("session fixation") { SessionScenarios.runSessionFixation(serverUrl) }
   test("session cookie flags") { SessionScenarios.runSessionCookieFlags(serverUrl) }
+  test("concurrent sessions see own profile") { SessionScenarios.runConcurrentSessionsSeeOwnProfile(serverUrl) }

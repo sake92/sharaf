@@ -22,8 +22,8 @@ class BasicSelfTest extends munit.FunSuite:
     )
 
     val routes = Routes {
-      case GET -> Path("protected")          => Response.withBody("OK")
-      case GET -> Path("protected", "admin") => Response.withBody("ADMIN OK")
+      case GET -> Path("protected")          => profileIdResponse
+      case GET -> Path("protected", "admin") => profileIdResponse
     }
 
     val handler = Pac4jSecurityHandler(securityConfig, SharafHandler.routes(routes))

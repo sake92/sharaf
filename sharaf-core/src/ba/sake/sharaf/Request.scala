@@ -21,6 +21,17 @@ trait Request {
 
   def queryParamsRaw: QueryStringMap
 
+  /** The query string as received, without the leading `?`; `None` when the URL has no query.
+    *
+    * Server adapters return the exact bytes the client sent. The default re-encodes [[queryParamsRaw]], so it may differ
+    * in encoding and parameter order.
+    */
+  def queryStringRaw: Option[String] =
+    val encoded = queryParamsRaw.toSeq
+      .flatMap((name, values) => values.map(value => s"${Request.urlEncode(name)}=${Request.urlEncode(value)}"))
+      .mkString("&")
+    Option.when(encoded.nonEmpty)(encoded)
+
   // must be a Product (case class)
   final def queryParams[T <: Product | AnyNamedTuple: QueryStringRW]: T =
     try queryParamsRaw.parseQueryStringMap
@@ -108,4 +119,7 @@ object Request {
   private val ContentLengthHeader = HttpString("Content-Length")
 
   def current[Req <: Request](using req: Req): Req = req
+
+  private def urlEncode(s: String): String =
+    java.net.URLEncoder.encode(s, UTF_8).replace("+", "%20")
 }

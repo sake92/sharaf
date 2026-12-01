@@ -30,8 +30,8 @@ class MethodMatcherSelfTest extends munit.FunSuite:
       matchers = "getOnly",
     )
     val routes = Routes {
-      case GET -> Path("protected")  => Response.withBody("OK")
-      case POST -> Path("protected") => Response.withBody("OK")
+      case GET -> Path("protected")  => profileIdResponse
+      case POST -> Path("protected") => profileIdResponse
     }
     val handler = Pac4jSecurityHandler(securityConfig, SharafHandler.routes(routes))
 

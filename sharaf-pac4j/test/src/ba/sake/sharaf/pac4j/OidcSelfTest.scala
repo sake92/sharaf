@@ -2,7 +2,6 @@ package ba.sake.sharaf.pac4j
 
 import scala.compiletime.uninitialized
 import no.nav.security.mock.oauth2.MockOAuth2Server
-import org.pac4j.oidc.client.OidcClient
 import org.pac4j.testkit.OidcScenarios
 import org.pac4j.testkit.TestConfigs
 import ba.sake.sharaf.*
@@ -24,7 +23,6 @@ class OidcSelfTest extends munit.FunSuite:
 
 
     val pac4jConfig = TestConfigs.oidcConfig(mockServerUrl)
-    val oidcClient = pac4jConfig.getClients.findClient("OidcClient").get.asInstanceOf[OidcClient]
 
     val secConfig = Pac4jSecurityConfig(
       pac4jConfig,
@@ -37,13 +35,12 @@ class OidcSelfTest extends munit.FunSuite:
     )
 
     val handler = Pac4jSecurityHandler(secConfig, SharafHandler.routes(Routes {
-      case GET -> Path("protected") => Response.withBody("OK")
+      case GET -> Path("protected") => profileIdResponse
     }))
 
     val s = UndertowSharafServer(handler, "localhost", 0, None)
     s.start()
     serverUrl = s"http://localhost:${s.port}"
-    oidcClient.setCallbackUrl(s"$serverUrl/callback")
     sharafServer = Some(s)
 
   override def afterAll(): Unit =
@@ -64,4 +61,12 @@ class OidcSelfTest extends munit.FunSuite:
 
   test("authorization code flow") {
     OidcScenarios.runAuthorizationCodeFlow(serverUrl, mockOAuthServer.get)
+  }
+
+  test("authorization code flow keeps query string") {
+    OidcScenarios.runAuthorizationCodeFlowKeepsQueryString(serverUrl, mockOAuthServer.get)
+  }
+
+  test("redirect uri behind proxy") {
+    OidcScenarios.runRedirectUriBehindProxy(serverUrl, mockOAuthServer.get.baseUrl().toString)
   }

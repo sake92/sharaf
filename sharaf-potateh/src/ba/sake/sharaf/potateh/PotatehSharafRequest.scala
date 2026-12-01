@@ -18,6 +18,9 @@ final class PotatehSharafRequest(val underlying: ba.sake.potateh.Request) extend
   override lazy val queryParamsRaw: QueryStringMap =
     UrlEncoded.query(underlying.rawQuery.getOrElse(""))
 
+  override def queryStringRaw: Option[String] =
+    underlying.rawQuery.filter(_.nonEmpty)
+
   override def bodyInputStream: InputStream = underlying.body
 
   override def toString(): String =

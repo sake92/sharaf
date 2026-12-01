@@ -24,7 +24,7 @@ class ApiKeySelfTest extends munit.FunSuite:
 
     val routes = Routes {
       case GET -> Path("protected") =>
-        Response.withBody("OK")
+        profileIdResponse
     }
 
     val handler = Pac4jSecurityHandler(securityConfig, SharafHandler.routes(routes))

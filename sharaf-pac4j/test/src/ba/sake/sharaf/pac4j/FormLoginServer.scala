@@ -33,7 +33,7 @@ object FormLoginServer:
         sessionStore = sessionStore,
         secureSessionCookie = false // tests run over plain http
       ),
-      SharafHandler.routes(Routes { case GET -> Path("protected") => Response.withBody("OK") })
+      SharafHandler.routes(Routes { case GET -> Path("protected") => profileIdResponse })
     )
     val adminHandler = Pac4jSecurityHandler(
       Pac4jSecurityConfig(
@@ -43,7 +43,7 @@ object FormLoginServer:
         sessionStore = sessionStore,
         secureSessionCookie = false
       ),
-      SharafHandler.routes(Routes { case GET -> Path("protected", "admin") => Response.withBody("ADMIN OK") })
+      SharafHandler.routes(Routes { case GET -> Path("protected", "admin") => profileIdResponse })
     )
 
     val handler: SharafHandler = ctx =>

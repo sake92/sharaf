@@ -26,7 +26,7 @@ class ClientChainingSelfTest extends munit.FunSuite:
     // User-level: /protected (auth only)
     val userSecurityConfig = Pac4jSecurityConfig(pac4jConfig, clients = "HeaderClient,ApiKeyClient")
     val userRoutes = Routes {
-      case GET -> Path("protected") => Response.withBody("OK")
+      case GET -> Path("protected") => profileIdResponse
     }
     val userHandler = Pac4jSecurityHandler(userSecurityConfig, SharafHandler.routes(userRoutes))
 
@@ -37,7 +37,7 @@ class ClientChainingSelfTest extends munit.FunSuite:
       authorizers = "admin",
     )
     val adminRoutes = Routes {
-      case GET -> Path("protected", "admin") => Response.withBody("ADMIN OK")
+      case GET -> Path("protected", "admin") => profileIdResponse
     }
     val adminHandler = Pac4jSecurityHandler(adminSecurityConfig, SharafHandler.routes(adminRoutes))
 

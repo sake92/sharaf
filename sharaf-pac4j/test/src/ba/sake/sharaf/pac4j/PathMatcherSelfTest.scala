@@ -31,7 +31,7 @@ class PathMatcherSelfTest extends munit.FunSuite:
       matchers = "excludedPath",
     )
     val protectedHandler = Pac4jSecurityHandler(securityConfig, SharafHandler.routes(Routes {
-      case GET -> Path("protected") => Response.withBody("OK")
+      case GET -> Path("protected") => profileIdResponse
     }))
 
     // /other: public, no security

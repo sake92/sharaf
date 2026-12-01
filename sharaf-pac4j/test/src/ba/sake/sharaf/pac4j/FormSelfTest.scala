@@ -17,5 +17,6 @@ class FormSelfTest extends munit.FunSuite:
   test("bad credentials") { FormScenarios.runBadCredentials(serverUrl) }
   test("redirect when unauthenticated") { FormScenarios.runRedirectWhenUnauthenticated(serverUrl) }
   test("redirect after login to requested url") { FormScenarios.runRedirectAfterLoginToRequestedUrl(serverUrl) }
+  test("redirect after login keeps query string") { FormScenarios.runRedirectAfterLoginKeepsQueryString(serverUrl) }
   test("logout requires post") { FormScenarios.runLogoutRequiresPost(serverUrl) }
   test("logout with custom redirect") { FormScenarios.runLogoutWithCustomRedirect(serverUrl) }
