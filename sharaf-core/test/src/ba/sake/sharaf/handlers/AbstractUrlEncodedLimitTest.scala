@@ -53,7 +53,10 @@ abstract class AbstractUrlEncodedLimitTest extends munit.FunSuite with ServerFix
         output.flush()
         val response = connection.readResponse()
         assertEquals(response.status, 413)
-        val remaining = connection.remaining()
+        // Closing with unread request bytes may reset the connection instead of a clean EOF; both mean it closed.
+        val remaining =
+          try connection.remaining()
+          catch case _: java.net.SocketException => ""
         assert(remaining.isEmpty || remaining == "URL-encoded form limit exceeded")
       }
     }
