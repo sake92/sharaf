@@ -33,23 +33,31 @@ final class Pac4jSecurityConfig(
   pac4jConfig.setHttpActionAdapter(SharafHttpActionAdapter())
   FrameworkAdapter.INSTANCE.applyDefaultSettingsIfUndefined(pac4jConfig)
 
-  def withSessionStore(store: SessionStore): Pac4jSecurityConfig =
-    pac4jConfig.setSessionStoreFactory(SharafSessionStore.factory(store))
-    new Pac4jSecurityConfig(pac4jConfig, clients, authorizers, matchers,
-      callbackPath, logoutPath, defaultLogoutUrl, store, secureSessionCookie)
+  def withSessionStore(store: SessionStore): Pac4jSecurityConfig = copy(sessionStore = store)
 
-  def withCallbackPath(path: String): Pac4jSecurityConfig =
-    new Pac4jSecurityConfig(pac4jConfig, clients, authorizers, matchers,
-      Some(path), logoutPath, defaultLogoutUrl, sessionStore, secureSessionCookie)
+  def withCallbackPath(path: String): Pac4jSecurityConfig = copy(callbackPath = Some(path))
 
-  def withLogoutPath(path: String): Pac4jSecurityConfig =
-    new Pac4jSecurityConfig(pac4jConfig, clients, authorizers, matchers,
-      callbackPath, Some(path), defaultLogoutUrl, sessionStore, secureSessionCookie)
+  def withLogoutPath(path: String): Pac4jSecurityConfig = copy(logoutPath = Some(path))
 
-  def withDefaultLogoutUrl(url: String): Pac4jSecurityConfig =
-    new Pac4jSecurityConfig(pac4jConfig, clients, authorizers, matchers,
-      callbackPath, logoutPath, url, sessionStore, secureSessionCookie)
+  def withDefaultLogoutUrl(url: String): Pac4jSecurityConfig = copy(defaultLogoutUrl = url)
 
-  def withSecureSessionCookie(secure: Boolean): Pac4jSecurityConfig =
-    new Pac4jSecurityConfig(pac4jConfig, clients, authorizers, matchers,
-      callbackPath, logoutPath, defaultLogoutUrl, sessionStore, secure)
+  def withSecureSessionCookie(secure: Boolean): Pac4jSecurityConfig = copy(secureSessionCookie = secure)
+
+  private def copy(
+      callbackPath: Option[String] = callbackPath,
+      logoutPath: Option[String] = logoutPath,
+      defaultLogoutUrl: String = defaultLogoutUrl,
+      sessionStore: SessionStore = sessionStore,
+      secureSessionCookie: Boolean = secureSessionCookie
+  ): Pac4jSecurityConfig =
+    new Pac4jSecurityConfig(
+      pac4jConfig,
+      clients,
+      authorizers,
+      matchers,
+      callbackPath,
+      logoutPath,
+      defaultLogoutUrl,
+      sessionStore,
+      secureSessionCookie
+    )

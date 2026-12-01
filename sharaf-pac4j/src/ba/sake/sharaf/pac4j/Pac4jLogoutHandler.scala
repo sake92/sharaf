@@ -1,37 +1,22 @@
 package ba.sake.sharaf.pac4j
 
-import ba.sake.sharaf.{SharafHandler, RequestContext, Response, HttpString}
+import ba.sake.sharaf.{RequestContext, Response, SharafHandler}
 
-/** Handles the logout endpoint (local + central logout). */
+/** Handles the logout endpoint (local logout). [[Pac4jSecurityHandler]] uses it for its `logoutPath`. */
 final class Pac4jLogoutHandler(securityConfig: Pac4jSecurityConfig) extends SharafHandler:
 
   override def handle(context: RequestContext): Response[?] =
-    val method = context.params.method
-    val path = context.params.path
-    val fullUrl = buildFullUrl(context.request, path)
-    val webContext = new SharafWebContext(context.request, fullUrl, method)
-    val pac4jConfig = securityConfig.pac4jConfig
+    val params = SharafFrameworkParameters(context)
+    params.webContext.toResponse(perform(params), Response.redirect(securityConfig.defaultLogoutUrl))
 
-    val frameworkParams = new SharafFrameworkParameters(context.request, fullUrl, method)
-
-    val result = pac4jConfig.getLogoutLogic.perform(
-      pac4jConfig,
+  private[pac4j] def perform(params: SharafFrameworkParameters): AnyRef =
+    val config = securityConfig.pac4jConfig
+    config.getLogoutLogic.perform(
+      config,
       securityConfig.defaultLogoutUrl,
       null, // logoutUrlPattern
       true, // localLogout
       true, // destroySession
       false, // centralLogout
-      frameworkParams
+      params
     )
-
-    result match
-      case res: Response[?] => webContext.supplementResponse(res)
-      case _ =>
-        webContext.supplementResponse(
-          Response.redirect(securityConfig.defaultLogoutUrl)
-        )
-
-  private def buildFullUrl(req: ba.sake.sharaf.Request, path: ba.sake.sharaf.routing.Path): String =
-    val host = req.headers.get(HttpString("Host")).flatMap(_.headOption).getOrElse("localhost")
-    val pathStr = "/" + path.segments.mkString("/")
-    s"http://$host$pathStr"
