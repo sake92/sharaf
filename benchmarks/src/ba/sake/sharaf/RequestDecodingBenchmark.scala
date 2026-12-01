@@ -1,10 +1,14 @@
 package ba.sake.sharaf
 
-import org.openjdk.jmh.annotations.*
+import java.util.concurrent.TimeUnit
+
+import microbench.*
 
 /** Measures request-path decoding into route segments. It is in this package because `RequestDecoding` is
   * `private[sharaf]`.
   */
+@BenchmarkMode(Array(Mode.AverageTime))
+@OutputTimeUnit(TimeUnit.NANOSECONDS)
 @State(Scope.Thread)
 class RequestDecodingBenchmark {
 

@@ -2,13 +2,16 @@ package ba.sake.sharaf
 
 import java.nio.charset.StandardCharsets.UTF_8
 import java.util.zip.Deflater
+import java.util.concurrent.TimeUnit
 
-import org.openjdk.jmh.annotations.*
+import microbench.*
 
 import ba.sake.sharaf.handlers.GzipHandler
 import ba.sake.sharaf.routing.Path
 
 /** Compares the GzipHandler response path with uncompressed output and with compression on a reused Deflater. */
+@BenchmarkMode(Array(Mode.AverageTime))
+@OutputTimeUnit(TimeUnit.NANOSECONDS)
 @State(Scope.Thread)
 class GzipBenchmark {
 

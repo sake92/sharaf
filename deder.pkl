@@ -3,7 +3,7 @@ amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
 import
   "https://sake92.github.io/deder-plugins/config/deder-web-dashboard/v0.6.0/WebDashboardPlugin.pkl"
   as WD
-import "https://sake92.github.io/deder-plugins/config/deder-jmh/early-access/JmhPlugin.pkl" as Jmh
+import "https://sake92.github.io/deder-plugins/config/deder-microbench/early-access/MicrobenchPlugin.pkl" as Microbench
 
 import "examples.pkl" as Examples
 
@@ -25,16 +25,26 @@ local const versions = new {
   logback = "1.6.4"
   mockOauth2Server = "6.0.3"
   jquery = "4.0.0"
+  microbench = "1.0.1"
+}
+
+// SMH runs the same JMH-style benchmarks on the JVM and Scala Native.
+local const microbench = new Microbench.MicrobenchPlugin {
+  version = "0.7.1-SNAPSHOT"
+  config {
+    defaults { microbenchVersion = versions.microbench }
+    modules {
+      ["benchmarks-jvm"] { enabled = true }
+      ["benchmarks-native"] { enabled = true }
+    }
+  }
 }
 
 plugins {
   new WD.WebDashboardPlugin {
     version = "0.6.0"
   }
-  new Jmh.JmhPlugin {
-    version = "0.7.1-SNAPSHOT"
-    config { modules { ["jmh-benchmarks"] = new Jmh.ModuleOverride { enabled = true } } }
-  }
+  microbench
 }
 
 repositories {
@@ -453,19 +463,21 @@ local const sharafPotatehModules =
     }
   }.get
 
-local const nativeBenchmarks = (baseTemplate.asNative()) {
-  id = "native-benchmarks"
-  root = "benchmarks/native"
-  scalaNativeVersion = versions.scalaNative
-  moduleDeps { sharafCoreModules.native }
+// One set of benchmark sources (benchmarks/src), run on the JVM and Scala Native.
+local const benchmarksJvm = (baseTemplate) {
+  id = "benchmarks-jvm"
+  root = "benchmarks"
+  moduleDeps { sharafPotatehModules.jvm }
+  deps { ...microbench.deps() }
 }
 
-// JVM JMH benchmarks: time and allocation (-prof gc) for core and Potateh adapter hot paths.
-local const jmhBenchmarks = (baseTemplate) {
-  id = "jmh-benchmarks"
-  root = "benchmarks/jmh"
-  moduleDeps { sharafPotatehModules.jvm }
-  deps { "org.openjdk.jmh:jmh-core:1.37" }
+local const benchmarksNative = (baseTemplate.asNative()) {
+  id = "benchmarks-native"
+  root = "benchmarks"
+  scalaNativeVersion = versions.scalaNative
+  multithreading = true
+  moduleDeps { sharafPotatehModules.native }
+  deps { ...microbench.deps() }
 }
 
 local const exampleModules = new Examples.Examples {
@@ -512,8 +524,8 @@ local const allModules: Listing<DederModule> = new {
   sharafPotatehModules.jvm_test
   sharafPotatehModules.native
   sharafPotatehModules.native_test
-  nativeBenchmarks
-  jmhBenchmarks
+  benchmarksJvm
+  benchmarksNative
   ...exampleModules
 }
 

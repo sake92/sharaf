@@ -1,6 +1,8 @@
 package ba.sake.sharaf
 
-import org.openjdk.jmh.annotations.*
+import java.util.concurrent.TimeUnit
+
+import microbench.*
 
 import ba.sake.querson.{QueryStringMap, QueryStringRW, parseQueryStringMap}
 
@@ -9,6 +11,8 @@ case class SumQuery(a: Long, b: Long) derives QueryStringRW
 /** Measures per-request query and form detection: parsing a flat query string into a case class, and checking a
   * Content-Type for urlencoded forms.
   */
+@BenchmarkMode(Array(Mode.AverageTime))
+@OutputTimeUnit(TimeUnit.NANOSECONDS)
 @State(Scope.Thread)
 class QueryParseBenchmark {
 

@@ -2,8 +2,9 @@ package ba.sake.sharaf.potateh
 
 import java.io.ByteArrayOutputStream
 import java.nio.charset.StandardCharsets.UTF_8
+import java.util.concurrent.TimeUnit
 
-import org.openjdk.jmh.annotations.*
+import microbench.*
 
 import ba.sake.potateh.PotatehWire
 import ba.sake.sharaf.*
@@ -12,6 +13,8 @@ import ba.sake.sharaf.*
   * also writes the head and body as a Potateh connection would, which includes any body encoding that conversion
   * defers. It is in this package because `PotatehConversions` is `private[potateh]`.
   */
+@BenchmarkMode(Array(Mode.AverageTime))
+@OutputTimeUnit(TimeUnit.NANOSECONDS)
 @State(Scope.Thread)
 class ToResponseBenchmark {
 

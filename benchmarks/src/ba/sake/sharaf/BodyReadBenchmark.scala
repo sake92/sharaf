@@ -1,8 +1,12 @@
 package ba.sake.sharaf
 
-import org.openjdk.jmh.annotations.*
+import java.util.concurrent.TimeUnit
+
+import microbench.*
 
 /** Measures `Request.bodyString` on a body stream without bulk-read overrides, as served by Potateh 0.6.0. */
+@BenchmarkMode(Array(Mode.AverageTime))
+@OutputTimeUnit(TimeUnit.NANOSECONDS)
 @State(Scope.Thread)
 class BodyReadBenchmark {
 
