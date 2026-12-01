@@ -3,6 +3,8 @@ package ba.sake.sharaf.pac4j
 import scala.compiletime.uninitialized
 import org.pac4j.core.config.Config
 import org.pac4j.core.context.CallContext
+import org.pac4j.core.engine.savedrequest.DefaultSavedRequestHandler
+import org.pac4j.core.exception.http.WithLocationAction
 import org.pac4j.core.credentials.UsernamePasswordCredentials
 import org.pac4j.http.client.indirect.FormClient
 import org.pac4j.testkit.SessionScenarios
@@ -122,12 +124,10 @@ class SessionSelfTest extends munit.FunSuite:
         if profileManagerFactory != null then
           val profileManager = profileManagerFactory.apply(webContext, pac4jSessionStore)
           profileManager.save(true, profile, false)
-        val savedUrlOpt = pac4jSessionStore.get(webContext, "pac4jSavedRequestUrl")
-        val redirectTo = if savedUrlOpt.isPresent then
-          val url = savedUrlOpt.get.asInstanceOf[String]
-          try new java.net.URI(url).getPath
-          catch case _: Exception => url
-        else "/protected"
+        // Redirect to the originally requested URL, if pac4j saved one, otherwise /protected
+        val redirectTo = DefaultSavedRequestHandler().restore(callContext, "/protected") match
+          case action: WithLocationAction => action.getLocation
+          case _                          => "/protected"
         Response.redirect(redirectTo).withStatus(StatusCode.Found)
     catch
       case e: Exception =>

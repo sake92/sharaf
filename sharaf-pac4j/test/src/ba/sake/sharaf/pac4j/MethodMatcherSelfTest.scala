@@ -45,9 +45,6 @@ class MethodMatcherSelfTest extends munit.FunSuite:
 
   test("method matcher get allowed") { AuthorizerScenarios.runMethodMatcherGetAllowed(serverUrl) }
 
-  // TODO: Breaking change in pac4j 6.5 vs 6.0. In 6.0, when a specified matcher (e.g. HttpMethodMatcher(GET))
-  // doesn't match the request method (POST), DefaultSecurityLogic returns 403 (forbidden).
-  // In 6.5, it grants access without authentication (matchers act as scope filters, not denial rules).
-  // The testkit scenario was designed for pac4j 6.0 behavior. Fix requires either reverting to
-  // pac4j 6.0 matcher semantics or updating the testkit to use an HTTP method authorizer instead.
+  // TODO(pac4j-testkit): pac4j matchers only select which requests get secured, so a POST that the GET matcher
+  // skips is let through (200). The scenario expects 403, which would need an HTTP-method authorizer instead.
   test("method matcher post denied".ignore) { AuthorizerScenarios.runMethodMatcherPostDenied(serverUrl) }

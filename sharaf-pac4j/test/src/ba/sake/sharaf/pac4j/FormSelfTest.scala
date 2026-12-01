@@ -3,6 +3,8 @@ package ba.sake.sharaf.pac4j
 import scala.compiletime.uninitialized
 import org.pac4j.core.config.Config
 import org.pac4j.core.context.CallContext
+import org.pac4j.core.engine.savedrequest.DefaultSavedRequestHandler
+import org.pac4j.core.exception.http.WithLocationAction
 import org.pac4j.core.credentials.UsernamePasswordCredentials
 import org.pac4j.http.client.indirect.FormClient
 import org.pac4j.testkit.FormScenarios
@@ -28,7 +30,7 @@ class FormSelfTest extends munit.FunSuite:
     val formClient = pac4jConfig.getClients.findClient("FormClient").get.asInstanceOf[FormClient]
     formClient.setAuthenticator(SharafTestAuthenticators.usernamePassword)
 
-    // User-level security: /protected (auth only), /logout
+    // Authenticated-only routes: /protected, /protected/admin, /logout
     val userSecConfig = Pac4jSecurityConfig(
       pac4jConfig,
       clients = "FormClient",
@@ -37,17 +39,7 @@ class FormSelfTest extends munit.FunSuite:
       sessionStore = sessionStore,
     )
     val userHandler = Pac4jSecurityHandler(userSecConfig, SharafHandler.routes(Routes {
-      case GET -> Path("protected") => Response.withBody("OK")
-    }))
-
-    // Admin-level security: /protected/admin (auth + admin authorizer)
-    val adminSecConfig = Pac4jSecurityConfig(
-      pac4jConfig,
-      clients = "FormClient",
-      authorizers = "admin",
-      sessionStore = sessionStore,
-    )
-    val adminHandler = Pac4jSecurityHandler(adminSecConfig, SharafHandler.routes(Routes {
+      case GET -> Path("protected")          => Response.withBody("OK")
       case GET -> Path("protected", "admin") => Response.withBody("ADMIN OK")
     }))
 
@@ -67,12 +59,11 @@ class FormSelfTest extends munit.FunSuite:
             )
     }
 
-    // Combined handler: /login → loginHandler, /protected/admin → adminHandler, else → userHandler
+    // Combined handler: /login → loginHandler, else → userHandler
     val combinedHandler = new SharafHandler {
       override def handle(ctx: RequestContext): Response[?] =
         val pathStr = "/" + ctx.params.path.segments.mkString("/")
         if pathStr.startsWith("/login") then loginHandler.handle(ctx)
-        else if pathStr == "/protected/admin" then adminHandler.handle(ctx)
         else userHandler.handle(ctx)
     }
 
@@ -90,10 +81,7 @@ class FormSelfTest extends munit.FunSuite:
   test("happy path") { FormScenarios.runHappyPath(serverUrl) }
   test("bad credentials") { FormScenarios.runBadCredentials(serverUrl) }
   test("redirect when unauthenticated") { FormScenarios.runRedirectWhenUnauthenticated(serverUrl) }
-  // TODO: pac4j's DefaultSavedRequestHandler saves the originally requested URL to the session,
-  // but the login handler's SharafSessionStore can't retrieve it (SessionHolder lifecycle mismatch).
-  // The Undertow example works because pac4j 6.0 handles this differently.
-  test("redirect after login to requested url".ignore) { FormScenarios.runRedirectAfterLoginToRequestedUrl(serverUrl) }
+  test("redirect after login to requested url") { FormScenarios.runRedirectAfterLoginToRequestedUrl(serverUrl) }
   test("logout") { FormScenarios.runLogout(serverUrl) }
   test("logout with custom redirect") { FormScenarios.runLogoutWithCustomRedirect(serverUrl) }
 
@@ -130,14 +118,10 @@ class FormSelfTest extends munit.FunSuite:
           val profileManager = profileManagerFactory.apply(webContext, pac4jSessionStore)
           profileManager.save(true, profile, false)
         // Redirect to originally requested URL if saved, otherwise /protected
-        val savedUrlOpt = pac4jSessionStore.get(webContext, "pac4jSavedRequestUrl")
-        val redirectTo = if savedUrlOpt.isPresent then
-          val url = savedUrlOpt.get.asInstanceOf[String]
-          // pac4j saves full URL (e.g. "http://localhost:12345/protected/admin"),
-          // extract just the path for the redirect
-          try new java.net.URI(url).getPath
-          catch case _: Exception => url
-        else "/protected"
+        // Redirect to the originally requested URL, if pac4j saved one, otherwise /protected
+        val redirectTo = DefaultSavedRequestHandler().restore(callContext, "/protected") match
+          case action: WithLocationAction => action.getLocation
+          case _                          => "/protected"
         Response.redirect(redirectTo).withStatus(StatusCode.Found)
     catch
       case e: Exception =>

@@ -58,15 +58,14 @@ class OidcSelfTest extends munit.FunSuite:
     OidcScenarios.runCallbackError(serverUrl)
   }
 
-  // TODO: mock-oauth2-server 4.0.0 produces JWT tokens with typ=test-client-id.
-  // nimbus DefaultJOSEObjectTypeVerifier (used by pac4j-oidc 6.5.x) rejects non-standard typ values.
-  // Fix requires either: updating testkit's TestConfigs.oidcConfig() to configure lenient type checking,
-  // or upgrading mock-oauth2-server to a version that produces standard typ=JWT tokens.
+  // TODO(pac4j-testkit): OidcScenarios builds DefaultOAuth2TokenCallback(issuer, subject, "test-client-id", audience, ...)
+  // against the old mock-oauth2-server signature. Since 5.x the 3rd parameter is typeHeader, so ID tokens get
+  // typ=test-client-id and nimbus rejects them. It should pass "JWT" there. Not fixable here: enqueueCallback is final.
   test("logout".ignore) {
     OidcScenarios.runLogout(serverUrl, mockOAuthServer.get)
   }
 
-  // TODO: same mock-oauth2-server JWT typ issue as above.
+  // TODO(pac4j-testkit): same JWT typ issue as above.
   test("authorization code flow".ignore) {
     OidcScenarios.runAuthorizationCodeFlow(serverUrl, mockOAuthServer.get)
   }
