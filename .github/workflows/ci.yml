@@ -11,6 +11,9 @@ jobs:
   test:
     name: test
     runs-on: ubuntu-latest
+    env:
+      # Recheck snapshot dependencies on every run; the restored Coursier cache can hold a stale snapshot.
+      COURSIER_TTL: 0s
     steps:
       - uses: actions/checkout@v7
         with:
