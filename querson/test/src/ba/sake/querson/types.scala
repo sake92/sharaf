@@ -38,3 +38,13 @@ package other_package {
       num: Int = 42
   )
 }
+
+// defaults are read from generated `<init>$default$N` methods, so these work without -Yretain-trees
+case class QueryGenericDefaults[A](a: A, label: String = "generic", items: Seq[A] = Seq.empty[A])
+object QueryGenericDefaults {
+  given QueryStringRW[QueryGenericDefaults[Int]] = QueryStringRW.derived
+}
+case class QueryCompanionDefaults(size: Int = QueryCompanionDefaults.DefaultSize) derives QueryStringRW
+object QueryCompanionDefaults {
+  val DefaultSize = 25
+}

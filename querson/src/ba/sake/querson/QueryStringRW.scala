@@ -581,32 +581,33 @@ object QueryStringRW extends LowPriorityQueryStringRWInstances {
     val ts = TypeRepr.of[T].typeSymbol
     ts.flags.is(Flags.Enum) && ts.companionClass.methodMember("values").nonEmpty
 
-  // adapted from https://github.com/lampepfl/dotty-macro-examples/blob/main/defaultParamsInference/src/macro.scala
-  // and magnolia
+  // Calls the compiler-generated `Companion.<init>$default$N` method for each field with a default.
+  // Unlike reading the default expression's tree, this works without -Yretain-trees.
   private def defaultValuesExpr[T: Type](using Quotes): Expr[List[(String, Option[() => Any])]] =
     import quotes.reflect.*
-    def exprOfOption(
-        oet: (Expr[String], Option[Expr[Any]])
-    ): Expr[(String, Option[() => Any])] = oet match {
-      case (label, None)     => Expr(label.valueOrAbort -> None)
-      case (label, Some(et)) => '{ $label -> Some(() => $et) }
-    }
-    val tpe = TypeTree.of[T].symbol
-    val terms = tpe.caseFields.zipWithIndex
-      .map { case (field, i) =>
-        val res = exprOfOption {
-          Expr(field.name) -> tpe.companionClass.tree
-            .asInstanceOf[ClassDef]
-            .body
-            .collectFirst {
-              case deff @ DefDef(name, _, _, _) if name == s"$$lessinit$$greater$$default$$${i + 1}" =>
-                deff.rhs.map(_.asExprOf[Any])
-            }
-            .flatten
-        }
-        res
+    val tpe = TypeRepr.of[T].dealias
+    val sym = tpe.typeSymbol
+    val companion = sym.companionModule
+    val terms = sym.primaryConstructor.paramSymss.flatten
+      .filter(_.isTerm)
+      .zipWithIndex
+      .map { case (param, i) =>
+        val defaultValue = Option
+          .when(param.flags.is(Flags.HasDefault)) {
+            companion.declaredMethod(s"$$lessinit$$greater$$default$$${i + 1}").headOption
+          }
+          .flatten
+          .map { defaultMethod =>
+            val select = Ref(companion).select(defaultMethod)
+            val takesTypeParams = defaultMethod.paramSymss.headOption.exists(_.exists(_.isType))
+            val call = if takesTypeParams then select.appliedToTypes(tpe.typeArgs) else select
+            call.asExprOf[Any]
+          }
+        val label = Expr(param.name)
+        defaultValue match
+          case None        => '{ $label -> None }
+          case Some(value) => '{ $label -> Some(() => $value) }
       }
-
     Expr.ofList(terms)
 
   /* utils */

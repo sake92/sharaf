@@ -36,7 +36,8 @@ case class MyQP2(mandatory: String, opt: Int = 42) derives QueryStringRW
 ```
 Here if you make a request with params `?mandatory=abc` the `opt` will have value of `42`.
 
-> Note that you need the `-Yretain-trees` scalac flag turned on, otherwise it won't work!
+> Querson reads defaults from the compiler-generated default methods, so no extra scalac flag is needed.
+> Releases up to 0.24.x needed the `-Yretain-trees` scalac flag for this.
 
 ## How to bind sequence query parameter?
   

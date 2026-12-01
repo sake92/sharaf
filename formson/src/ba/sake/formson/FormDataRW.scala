@@ -569,26 +569,32 @@ object FormDataRW extends LowPriorityFormDataRWInstances {
     val ts = TypeRepr.of[T].typeSymbol
     ts.flags.is(Flags.Enum) && ts.companionClass.methodMember("values").nonEmpty
 
+  // Calls the compiler-generated `Companion.<init>$default$N` method for each field with a default.
+  // Unlike reading the default expression's tree, this works without -Yretain-trees.
   private def defaultValuesExpr[T: Type](using Quotes): Expr[List[(String, Option[() => Any])]] =
     import quotes.reflect.*
-    def exprOfOption(
-        oet: (Expr[String], Option[Expr[Any]])
-    ): Expr[(String, Option[() => Any])] = oet match {
-      case (label, None)     => Expr(label.valueOrAbort -> None)
-      case (label, Some(et)) => '{ $label -> Some(() => $et) }
-    }
-    val tpe = TypeRepr.of[T].typeSymbol
-    val terms = tpe.primaryConstructor.paramSymss.flatten
-      .filter(_.isValDef)
+    val tpe = TypeRepr.of[T].dealias
+    val sym = tpe.typeSymbol
+    val companion = sym.companionModule
+    val terms = sym.primaryConstructor.paramSymss.flatten
+      .filter(_.isTerm)
       .zipWithIndex
-      .map { case (field, i) =>
-        exprOfOption {
-          Expr(field.name) -> tpe.companionClass
-            .declaredMethod(s"$$lessinit$$greater$$default$$${i + 1}")
-            .headOption
-            .flatMap(_.tree.asInstanceOf[DefDef].rhs)
-            .map(_.asExprOf[Any])
-        }
+      .map { case (param, i) =>
+        val defaultValue = Option
+          .when(param.flags.is(Flags.HasDefault)) {
+            companion.declaredMethod(s"$$lessinit$$greater$$default$$${i + 1}").headOption
+          }
+          .flatten
+          .map { defaultMethod =>
+            val select = Ref(companion).select(defaultMethod)
+            val takesTypeParams = defaultMethod.paramSymss.headOption.exists(_.exists(_.isType))
+            val call = if takesTypeParams then select.appliedToTypes(tpe.typeArgs) else select
+            call.asExprOf[Any]
+          }
+        val label = Expr(param.name)
+        defaultValue match
+          case None        => '{ $label -> None }
+          case Some(value) => '{ $label -> Some(() => $value) }
       }
     Expr.ofList(terms)
 

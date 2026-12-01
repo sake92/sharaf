@@ -145,6 +145,14 @@ class FormDataParseSuite extends munit.FunSuite {
     }
   }
 
+  test("parseFormDataMap should fall back to defaults of generic and companion-referencing fields") {
+    assertEquals(
+      SeqMap("a" -> Seq(FormValue.Str("5"))).parseFormDataMap[FormGenericDefaults[Int]],
+      FormGenericDefaults(5, "generic", Seq.empty)
+    )
+    assertEquals(SeqMap().parseFormDataMap[FormCompanionDefaults], FormCompanionDefaults(25))
+  }
+
   test("parseFormDataMap should parse sealed trait") {
     assertEquals(
       SeqMap(

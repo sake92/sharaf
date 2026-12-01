@@ -42,3 +42,13 @@ case class Page(number: Int, size: Int) derives FormDataRW
 
 // Option and Seq have global defaults (in typeclass instance)
 case class FormDefaults(q: String = "default", opt: Option[String], seq: Seq[String]) derives FormDataRW
+
+// defaults are read from generated `<init>$default$N` methods, so these work without -Yretain-trees
+case class FormGenericDefaults[A](a: A, label: String = "generic", items: Seq[A] = Seq.empty[A])
+object FormGenericDefaults {
+  given FormDataRW[FormGenericDefaults[Int]] = FormDataRW.derived
+}
+case class FormCompanionDefaults(size: Int = FormCompanionDefaults.DefaultSize) derives FormDataRW
+object FormCompanionDefaults {
+  val DefaultSize = 25
+}

@@ -14,6 +14,6 @@ The coordinates below use Scala 3.9.0 and Sharaf {{site.data.project.artifact.ve
 | sbt | `"{{site.data.project.artifact.org}}" %% "{{site.data.project.artifact.name}}" % "{{site.data.project.artifact.version}}"` |
 | Mill | `ivy"{{site.data.project.artifact.org}}::{{site.data.project.artifact.name}}:{{site.data.project.artifact.version}}"` |
 
-For sbt, add `scalacOptions += "-Yretain-trees"` where derivation uses default values. For Mill, add `def scalacOptions = super.scalacOptions() ++ Seq("-Yretain-trees")` to the module. Scala CLI accepts `//> using options -Yretain-trees` in a source file.
+Derivation of `JsonRW`, `QueryStringRW` and `FormDataRW` handles case class default values without extra scalac flags. Sharaf releases up to 0.24.x needed `-Yretain-trees` for Querson and Formson defaults.
 
 The [servers and platforms reference](/reference/servers.html) lists other Sharaf artifacts.

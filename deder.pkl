@@ -52,7 +52,6 @@ local const baseTemplate: ScalaModule = new {
   scalaVersion = versions.scala
   publishTo = publishRepo
   scalacOptions = new Listing<String> {
-    "-Yretain-trees" // needed for default parameters
     "-deprecation"
     "-Wunused:all"
     "-explain"

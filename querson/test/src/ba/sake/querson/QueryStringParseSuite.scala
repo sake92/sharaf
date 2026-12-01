@@ -161,6 +161,14 @@ class QueryStringParseSuite extends munit.FunSuite {
 
   }
 
+  test("parseQueryStringMap should fall back to defaults of generic and companion-referencing fields") {
+    assertEquals(
+      Map("a" -> Seq("5")).parseQueryStringMap[QueryGenericDefaults[Int]],
+      QueryGenericDefaults(5, "generic", Seq.empty)
+    )
+    assertEquals(Map().parseQueryStringMap[QueryCompanionDefaults], QueryCompanionDefaults(25))
+  }
+
   test("parseQueryStringMap should throw nice errors") {
 
     locally {
