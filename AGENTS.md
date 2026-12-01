@@ -77,6 +77,7 @@ deder exec -t publishLocal                 # publish jars to local ~/.ivy2
 
 - **Worktrees**: Create isolated git worktrees in `.worktrees/` (already gitignored)
 - Shut down any Deder server you start in a worktree with `deder shutdown` from that worktree when finished.
+- **Benchmarks**: shared SMH sources in `benchmarks/src`, run with `deder exec -m benchmarks-jvm -t microbenchRun -- ...` (or `benchmarks-native`); every source must compile on both platforms. Compare against a base commit with `scala-cli scripts/bench.scala -- compare main [--platform jvm|native]`. See `benchmarks/README.md`.
 - **SPL/plan files**: Never commit specs/plans
 - PRs target `main`, merge when CI passes
 
