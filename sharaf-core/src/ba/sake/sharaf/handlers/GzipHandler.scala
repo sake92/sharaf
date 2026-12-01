@@ -9,6 +9,7 @@ import ba.sake.sharaf.*
 
 final class GzipHandler(settings: GzipSettings, next: SharafHandler) extends SharafHandler {
   private val acceptEncodingHeader = HttpString(HeaderNames.AcceptEncoding)
+  private val acceptRangesHeader = HttpString(HeaderNames.AcceptRanges)
   private val cacheControlHeader = HttpString(HeaderNames.CacheControl)
   private val contentEncodingHeader = HttpString(HeaderNames.ContentEncoding)
   private val contentLengthHeader = HttpString(HeaderNames.ContentLength)
@@ -52,6 +53,8 @@ final class GzipHandler(settings: GzipSettings, next: SharafHandler) extends Sha
         }
         encodedBody
           .removingHeader(contentLengthHeader)
+          // Ranges are served from the identity bytes, which no longer match this encoded body.
+          .removingHeader(acceptRangesHeader)
           .settingHeader(contentEncodingHeader, "gzip")
       }
     }
@@ -61,6 +64,7 @@ final class GzipHandler(settings: GzipSettings, next: SharafHandler) extends Sha
     val hasBody = response.body.nonEmpty &&
       response.status.code != 204 &&
       response.status.code != 205 &&
+      response.status.code != 206 && // Content-Range describes the identity bytes
       response.status.code != 304
     val contentType = headerValues(contentTypeHeader, response, bodyHeaders).headOption
     val hasContentEncoding = headerValues(contentEncodingHeader, response, bodyHeaders).nonEmpty

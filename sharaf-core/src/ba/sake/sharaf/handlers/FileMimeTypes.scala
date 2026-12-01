@@ -24,7 +24,21 @@ private[handlers] object FileMimeTypes {
     "woff2" -> "font/woff2",
     "ttf" -> "font/ttf",
     "otf" -> "font/otf",
-    "pdf" -> "application/pdf"
+    "pdf" -> "application/pdf",
+    "mp4" -> "video/mp4",
+    "m4v" -> "video/mp4",
+    "webm" -> "video/webm",
+    "ogv" -> "video/ogg",
+    "mov" -> "video/quicktime",
+    "mp3" -> "audio/mpeg",
+    "m4a" -> "audio/mp4",
+    "aac" -> "audio/aac",
+    "oga" -> "audio/ogg",
+    "ogg" -> "audio/ogg",
+    "opus" -> "audio/ogg",
+    "wav" -> "audio/wav",
+    "flac" -> "audio/flac",
+    "vtt" -> "text/vtt"
   )
 
   def forPath(path: Path): String = {

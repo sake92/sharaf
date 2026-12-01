@@ -43,6 +43,10 @@ abstract class AbstractFileMimeTest extends munit.FunSuite with ServerFixture {
       (name = "picture.svg", mime = "image/svg+xml"),
       (name = "picture.png", mime = "image/png"),
       (name = "font.woff2", mime = "font/woff2"),
+      (name = "clip.mp4", mime = "video/mp4"),
+      (name = "clip.webm", mime = "video/webm"),
+      (name = "song.mp3", mime = "audio/mpeg"),
+      (name = "captions.vtt", mime = "text/vtt"),
       (name = "unknown.extension", mime = "application/octet-stream"),
       (name = "noextension", mime = "application/octet-stream")
     )
