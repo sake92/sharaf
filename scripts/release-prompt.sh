@@ -2,7 +2,16 @@
 set -euo pipefail
 
 # Keep this selection aligned with the Publish steps in the release and CI workflows.
-poms=$(deder exec -t pomSettings -m '~%-test%' -m '~examples%' --format=json)
+# Only modules that have a `publish` task (publish = true) are published; others, like
+# benchmarks, still report placeholder pomSettings (e.g. dummy_3) and must be skipped.
+published=$(
+  deder plan -t publish -m '~%-test%' -m '~examples%' --format=json \
+    | jq -er 'flatten | map(select(endswith(".publish")) | sub("\\.publish$"; ""))
+      | if length == 0 then error("No published modules found") else .[] end'
+)
+module_args=()
+for m in $published; do module_args+=(-m "$m"); done
+poms=$(deder exec -t pomSettings "${module_args[@]}" --format=json)
 coordinates=$(jq -er '
   if (.failures | length) > 0 then error("Failed to resolve release coordinates") else . end
   | [.results[] | select(. != null) | "\(.groupId):\(.artifactId):\(.version)"]
