@@ -478,7 +478,14 @@ local const exampleModules = new Examples.Examples {
   http4s = sharafHttp4sModules.jvm
 }.all
 
-modules {
+/// Fails config evaluation when a published module has no coordinates of its own,
+/// i.e. still carries baseTemplate's "dummy" placeholder artifactId.
+local function checkPublishable(m: DederModule): DederModule =
+  if (m is JavaModule && m.publish && (m.pomSettings == null || m.pomSettings.artifactId == "dummy"))
+    throw("Module '\(m.id)' is published but has no artifactId of its own (inherits the 'dummy' placeholder)")
+  else m
+
+local const allModules: Listing<DederModule> = new {
   ...validsonModules.all
   ...quersonModules.all
   formsonModules.jvm
@@ -509,4 +516,10 @@ modules {
   nativeBenchmarks
   jmhBenchmarks
   ...exampleModules
+}
+
+modules {
+  for (m in allModules) {
+    checkPublishable(m)
+  }
 }
