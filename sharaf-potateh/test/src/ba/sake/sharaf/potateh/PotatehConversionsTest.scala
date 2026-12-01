@@ -11,7 +11,7 @@ class PotatehConversionsTest extends munit.FunSuite {
   private def fields(response: Response[?], method: String = "GET"): Seq[(String, String)] =
     PotatehConversions.toResponse(response, method).headers.fields.map(f => f.name -> f.value)
 
-  private def bodyLength(response: Response[?], method: String = "GET"): Option[Long] =
+  private def bodyLength(response: Response[?], method: String = "GET"): Long =
     PotatehBodyAccess.length(PotatehConversions.toResponse(response, method).body)
 
   private def rejects(response: => Response[?], message: String)(using munit.Location): Unit = {
@@ -42,7 +42,7 @@ class PotatehConversionsTest extends munit.FunSuite {
     val names = fields(response).map(_._1.toLowerCase)
     assert(!names.exists(Set("content-length", "keep-alive", "connection", "transfer-encoding")), names.toString)
     assert(names.contains("x-kept"))
-    assertEquals(bodyLength(response), Some(2L))
+    assertEquals(bodyLength(response), 2L)
   }
 
   test("drops headers named by Connection, wherever Connection appears") {
@@ -109,13 +109,13 @@ class PotatehConversionsTest extends munit.FunSuite {
   }
 
   test("derives the body length from Content-Length, Transfer-Encoding or the body") {
-    assertEquals(bodyLength(Response.withBody("abc")), Some(3L))
-    assertEquals(bodyLength(Response.withBody("abc").settingHeader("Transfer-Encoding", "chunked")), None)
-    assertEquals(bodyLength(Response.withBody("abc").settingHeader("Content-Length", "3")), Some(3L))
-    assertEquals(bodyLength(Response.withBody("abc").settingHeader("Content-Length", "10"), method = "HEAD"), Some(10L))
+    assertEquals(bodyLength(Response.withBody("abc")), 3L)
+    assertEquals(bodyLength(Response.withBody("abc").settingHeader("Transfer-Encoding", "chunked")), PotatehBodyAccess.UnknownLength)
+    assertEquals(bodyLength(Response.withBody("abc").settingHeader("Content-Length", "3")), 3L)
+    assertEquals(bodyLength(Response.withBody("abc").settingHeader("Content-Length", "10"), method = "HEAD"), 10L)
     assertEquals(
       bodyLength(Response.withStatus(StatusCode.NotModified).settingHeader("Content-Length", "10")),
-      Some(10L)
+      10L
     )
   }
 
@@ -123,9 +123,9 @@ class PotatehConversionsTest extends munit.FunSuite {
     val highSurrogate = "a" + 0xd800.toChar + "b"
     val lowSurrogate = "a" + 0xdc00.toChar + "b"
     Seq("", "ok", "café", "€", "😀", highSurrogate, lowSurrogate).foreach { text =>
-      assertEquals(bodyLength(Response.withBody(text)), Some(text.getBytes(UTF_8).length.toLong), text)
+      assertEquals(bodyLength(Response.withBody(text)), text.getBytes(UTF_8).length.toLong, text)
     }
-    assertEquals(bodyLength(Response.withBody(Array[Byte](1, 2, 3))), Some(3L))
+    assertEquals(bodyLength(Response.withBody(Array[Byte](1, 2, 3))), 3L)
     rejects(Response.withBody("ć").settingHeader("Content-Length", "1"), "does not match body length")
   }
 
@@ -160,7 +160,7 @@ class PotatehConversionsTest extends munit.FunSuite {
   test("an encoded body with Transfer-Encoding stays a writer of unknown length") {
     val bytes = Array[Byte](1, 2, 3)
     val response = Response.withBody(bytes).settingHeader("Transfer-Encoding", "chunked")
-    assertEquals(bodyLength(response), None)
+    assertEquals(bodyLength(response), PotatehBodyAccess.UnknownLength)
     assert(writtenArray(response) eq bytes, "the writer writes the encoded array as it is")
   }
 
@@ -170,7 +170,7 @@ class PotatehConversionsTest extends munit.FunSuite {
         outputStream.write(value.getBytes(java.nio.charset.StandardCharsets.UTF_16))
       override def headers(value: String): Seq[(HttpString, Seq[String])] = Nil
     }
-    assertEquals(bodyLength(Response.withBody("ok")), None)
+    assertEquals(bodyLength(Response.withBody("ok")), PotatehBodyAccess.UnknownLength)
   }
 
   test("removed headers are not forwarded") {
