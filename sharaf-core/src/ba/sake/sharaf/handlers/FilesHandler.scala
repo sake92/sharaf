@@ -1,8 +1,7 @@
 package ba.sake.sharaf.handlers
 
 import java.nio.file.{Files, Path}
-import java.time.{Instant, ZoneId, ZonedDateTime}
-import java.time.format.{DateTimeFormatter, DateTimeParseException}
+import java.time.Instant
 import java.io.{OutputStream, RandomAccessFile}
 import ba.sake.sharaf.*
 import ba.sake.sharaf.exceptions.*
@@ -73,10 +72,7 @@ final class FilesHandler(
       generateETag(fileSize, lastModified)
     }
     val matchingETag = etag.filter { tag =>
-      request.headers.get(HttpString(HeaderNames.IfNoneMatch)) match {
-        case Some(Seq(clientETag, _*)) => clientETag == tag
-        case _                         => false
-      }
+      request.headers.get(HttpString(HeaderNames.IfNoneMatch)).exists(ETags.noneMatch(_, tag))
     }
 
     matchingETag match {
@@ -145,7 +141,7 @@ final class FilesHandler(
   ): Seq[(String, String)] = {
     var headers = Seq(
       "Content-Type" -> mimeType,
-      "Last-Modified" -> formatHttpDate(lastModified)
+      "Last-Modified" -> HttpDates.format(lastModified)
     )
     if enableRangeRequests then headers = headers.appended("Accept-Ranges" -> "bytes")
     if enableCaching && etag.isDefined then
@@ -156,7 +152,8 @@ final class FilesHandler(
   }
 
   /** A Range applies only when an `If-Range` validator, if present, still matches (RFC 9110, 13.1.5). An entity tag
-    * must match strongly, so a weak ETag never satisfies it; a date must equal `Last-Modified`.
+    * must match strongly, so a weak ETag (such as one GzipHandler weakened) never satisfies it; a date must equal
+    * `Last-Modified`.
     */
   private def ifRangeMatches(etag: Option[String], lastModified: Instant)(using request: Request): Boolean =
     request.headers.get(HttpString(HeaderNames.IfRange)).flatMap(_.headOption).map(_.trim) match {
@@ -164,19 +161,15 @@ final class FilesHandler(
       case Some(value) if value.startsWith("W/") => false
       case Some(value) if value.startsWith("\"") => etag.contains(value)
       case Some(value)                           =>
-        try ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toEpochSecond == lastModified.getEpochSecond
-        catch { case _: DateTimeParseException => false }
+        HttpDates.parse(value).exists(_.getEpochSecond == lastModified.getEpochSecond)
     }
 
-  private def generateETag(size: Long, lastModified: Instant): String =
-    s"""W/"$size-${lastModified.getEpochSecond}-${lastModified.getNano}""""
-
-  /** Formats an Instant as HTTP date (RFC 7231).
+  /** A strong tag from size and nanosecond mtime, like nginx, Apache and Caddy use for static files. It is strong so
+    * that `If-Range` (which requires strong comparison) works; GzipHandler weakens it for encoded bodies.
     */
-  private def formatHttpDate(instant: Instant): String = {
-    val formatter = DateTimeFormatter.RFC_1123_DATE_TIME
-    ZonedDateTime.ofInstant(instant, ZoneId.of("GMT")).format(formatter)
-  }
+  private def generateETag(size: Long, lastModified: Instant): String =
+    s""""$size-${lastModified.getEpochSecond}-${lastModified.getNano}""""
+
 }
 
 object FilesHandler {

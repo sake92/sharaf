@@ -47,13 +47,13 @@ class CookieHeadersTest extends munit.FunSuite {
     )
     assertEquals(
       CookieHeaders.render(cookie),
-      "session=abc==; Path=/app; Domain=example.com; Max-Age=123; Expires=Wed, 2 Jan 2030 03:04:05 GMT; Secure; HttpOnly; SameSite=Strict"
+      "session=abc==; Path=/app; Domain=example.com; Max-Age=123; Expires=Wed, 02 Jan 2030 03:04:05 GMT; Secure; HttpOnly; SameSite=Strict"
     )
   }
 
   test("minimal and deletion cookies") {
     assertEquals(CookieHeaders.render(Cookie("empty", "")), "empty=")
     val removal = Response.removingCookie("session").cookieUpdates.updates.head
-    assertEquals(CookieHeaders.render(removal), "session=; Expires=Thu, 1 Jan 1970 00:00:00 GMT")
+    assertEquals(CookieHeaders.render(removal), "session=; Expires=Thu, 01 Jan 1970 00:00:00 GMT")
   }
 }

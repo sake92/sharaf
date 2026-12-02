@@ -2,8 +2,7 @@ package ba.sake.sharaf.handlers
 
 import java.net.{URL, URLConnection}
 import java.security.MessageDigest
-import java.time.{Instant, ZoneId, ZonedDateTime}
-import java.time.format.DateTimeFormatter
+import java.time.Instant
 import ba.sake.sharaf.*
 import ba.sake.sharaf.exceptions.*
 import sttp.model.*
@@ -91,12 +90,15 @@ final class ClasspathResourcesHandler(
     val etag = Option.when(enableCaching) {
       generateETag(resourcePath, contentLength, lastModified)
     }
-    request.headers.get(HttpString(HeaderNames.IfNoneMatch)) match {
-      case Some(Seq(clientETag, _*)) if etag.contains(clientETag) =>
+    val matchingETag = etag.filter { tag =>
+      request.headers.get(HttpString(HeaderNames.IfNoneMatch)).exists(ETags.noneMatch(_, tag))
+    }
+    matchingETag match {
+      case Some(tag) =>
         Response
           .withStatus(StatusCode.NotModified)
-          .settingHeader("ETag", clientETag)
-      case _ =>
+          .settingHeader("ETag", tag)
+      case None =>
         val mimeType = detectMimeType(connection)
         serveFullResource(resourceUrl, contentLength, mimeType, etag, lastModified, withBody)
     }
@@ -112,7 +114,7 @@ final class ClasspathResourcesHandler(
   ): Response[?] = {
     var headers = Seq(
       "Content-Type" -> mimeType,
-      "Last-Modified" -> formatHttpDate(lastModified)
+      "Last-Modified" -> HttpDates.format(lastModified)
     )
 
     if contentLength > 0 then headers = headers.appended("Content-Length" -> contentLength.toString)
@@ -139,11 +141,6 @@ final class ClasspathResourcesHandler(
     val md = MessageDigest.getInstance("MD5")
     val hash = md.digest(data.getBytes("UTF-8"))
     s""""${hash.map("%02x".format(_)).mkString}""""
-  }
-
-  private def formatHttpDate(instant: Instant): String = {
-    val formatter = DateTimeFormatter.RFC_1123_DATE_TIME
-    ZonedDateTime.ofInstant(instant, ZoneId.of("GMT")).format(formatter)
   }
 }
 

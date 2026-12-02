@@ -62,7 +62,7 @@ abstract class AbstractFileMimeTest extends munit.FunSuite with ServerFixture {
         }
         val initial = request.get(uri"$base/page.html").send()
         val etag = initial.header(HeaderNames.Etag).getOrElse(fail("Expected ETag"))
-        assert(etag.startsWith("W/\""))
+        assert(etag.startsWith("\""), etag)
         val cached = request.get(uri"$base/page.html").header(HeaderNames.IfNoneMatch, etag).send()
         assertEquals(cached.code, StatusCode.NotModified)
       }

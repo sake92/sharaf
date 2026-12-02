@@ -14,6 +14,7 @@ final class GzipHandler(settings: GzipSettings, next: SharafHandler) extends Sha
   private val contentEncodingHeader = HttpString(HeaderNames.ContentEncoding)
   private val contentLengthHeader = HttpString(HeaderNames.ContentLength)
   private val contentTypeHeader = HttpString(HeaderNames.ContentType)
+  private val etagHeader = HttpString(HeaderNames.Etag)
   private val varyHeader = HttpString(HeaderNames.Vary)
   private val encoders = new GzipEncoderPool(settings.level, settings.bufferSize, GzipEncoderPool.defaultCapacity)
 
@@ -51,11 +52,16 @@ final class GzipHandler(settings: GzipSettings, next: SharafHandler) extends Sha
           )
           gzipBody
         }
-        encodedBody
+        val encoded = encodedBody
           .removingHeader(contentLengthHeader)
           // Ranges are served from the identity bytes, which no longer match this encoded body.
           .removingHeader(acceptRangesHeader)
           .settingHeader(contentEncodingHeader, "gzip")
+        // The encoded bytes differ from the identity ones, so a strong tag would be a false promise (e.g. to If-Range).
+        response.headerUpdates.effective(etagHeader, bodyHeaders) match {
+          case Some(tags) if tags.nonEmpty => encoded.settingHeader(etagHeader, tags.map(ETags.weaken))
+          case _                           => encoded
+        }
       }
     }
   }
