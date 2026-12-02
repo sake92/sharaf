@@ -54,7 +54,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td><code>files(directoryPath, notFoundHandler)</code></td>
-        <td>Serves GET and HEAD from an existing filesystem directory and delegates missing files to the fallback.</td>
+        <td>Serves GET and HEAD from an existing filesystem directory and delegates missing files to the fallback. Honors single byte <code>Range</code> requests (with <code>If-Range</code>) on GET; <code>FilesHandler(..., enableRangeRequests = false)</code> turns them off.</td>
        </tr>
        <tr>
         <td><code>classpathResources(rootPath, notFoundHandler)</code></td>

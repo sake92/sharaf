@@ -69,6 +69,10 @@ pre code, pre code.hljs { display: block; min-width: max-content; padding: 0; ba
 .pico .content figure > pre + figcaption > button { width: auto; min-height: 0; margin: 0; padding: .1rem .35rem; border-radius: 4px; font-size: .7rem; line-height: 1.1; }
 :not(pre) > code { padding: .12em .3em; border-radius: 4px; background: var(--pico-card-sectioning-background-color); }
 blockquote { padding: .75rem 1rem; border-left: 3px solid var(--pico-primary); background: var(--pico-card-sectioning-background-color); }
+.tag-list { display: flex; flex-wrap: wrap; gap: .4rem .9rem; padding: 0; list-style: none; }
+.pico .tag-list li { margin: 0; list-style: none; }
+.pico .tag-list li::before { content: "#"; color: var(--pico-muted-color); }
+.tagged-pages small { margin-left: .5rem; color: var(--pico-muted-color); }
 .content table { display: block; max-width: 100%; overflow-x: auto; }
 
 body > main > div > aside { position: sticky; top: 5rem; max-height: calc(100vh - 6rem); overflow: auto; font-size: .88rem; }
