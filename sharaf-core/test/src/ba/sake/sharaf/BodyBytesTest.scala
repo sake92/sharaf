@@ -90,4 +90,24 @@ class BodyBytesTest extends munit.FunSuite {
     }
     assertEquals(req.bodyString, "Hello čćž")
   }
+
+  test("bodies up to the limit are read, longer ones are rejected without reading them in full") {
+    for size <- Seq(0, 1, 1023, 1024, 1025, 70000); chunk <- Seq(1, 7, 8192); declared <- Seq(true, false) do {
+      val declaredLength = Option.when(declared)(size.toLong)
+      assert(BodyBytes.read(new ChunkedStream(bytes(size), chunk), declaredLength, maxBytes = size).sameElements(bytes(size)))
+      if size > 0 then {
+        val stream = new ChunkedStream(bytes(size + 100_000), chunk)
+        intercept[ba.sake.sharaf.exceptions.PayloadTooLargeException](
+          BodyBytes.read(stream, Option.when(declared)(size.toLong + 100_000), maxBytes = size)
+        )
+        assert(stream.read() >= 0, "the whole body was read")
+      }
+    }
+  }
+
+  test("a body over the limit is rejected after reading at most one byte more") {
+    val stream = new ByteArrayInputStream(bytes(1000))
+    intercept[ba.sake.sharaf.exceptions.PayloadTooLargeException](BodyBytes.read(stream, Some(1000L), maxBytes = 99))
+    assert(stream.available() >= 900, stream.available())
+  }
 }

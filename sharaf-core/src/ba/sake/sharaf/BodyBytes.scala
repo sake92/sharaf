@@ -2,6 +2,7 @@ package ba.sake.sharaf
 
 import java.io.InputStream
 import java.util.Arrays
+import ba.sake.sharaf.exceptions.PayloadTooLargeException
 
 /** Reads a request body in full, sizing the buffer from Content-Length when it is declared.
   *
@@ -21,9 +22,13 @@ private[sharaf] object BodyBytes {
 
   private val MaxArrayBytes = Int.MaxValue - 8
 
-  def read(input: InputStream, declaredLength: Option[Long]): Array[Byte] = {
+  /** @param maxBytes
+    *   a longer body throws [[PayloadTooLargeException]] after reading at most one byte more. A declared length over it
+    *   is not rejected up front: reading the start of the body lets servers send the 413 before closing the connection.
+    */
+  def read(input: InputStream, declaredLength: Option[Long], maxBytes: Int = MaxArrayBytes): Array[Byte] = {
     val initialCapacity = declaredLength match {
-      case Some(length) => math.min(length, MaxPreallocatedBytes.toLong).toInt
+      case Some(length) => math.min(math.min(length, MaxPreallocatedBytes.toLong), maxBytes.toLong + 1).toInt
       case None         => UndeclaredInitialBytes
     }
     var buffer = new Array[Byte](initialCapacity)
@@ -35,14 +40,18 @@ private[sharaf] object BodyBytes {
         val next = input.read()
         if next < 0 then done = true
         else {
-          buffer = grow(buffer)
+          if size >= maxBytes then tooLarge()
+          buffer = grow(buffer, maxBytes)
           buffer(size) = next.toByte
           size += 1
         }
       } else {
         val count = input.read(buffer, size, buffer.length - size)
         if count < 0 then done = true
-        else size += count
+        else {
+          size += count
+          if size > maxBytes then tooLarge()
+        }
       }
     }
     if size == buffer.length then buffer else Arrays.copyOf(buffer, size)
@@ -57,9 +66,12 @@ private[sharaf] object BodyBytes {
     case _ => None
   }
 
-  private def grow(buffer: Array[Byte]): Array[Byte] = {
+  /** Grows to at most one byte over `maxBytes`, enough to detect a body over the limit. */
+  private def grow(buffer: Array[Byte], maxBytes: Int): Array[Byte] = {
     if buffer.length >= MaxArrayBytes then throw new OutOfMemoryError("Request body exceeds the maximum array size")
     val doubled = math.max(buffer.length.toLong * 2, UndeclaredInitialBytes.toLong)
-    Arrays.copyOf(buffer, math.min(doubled, MaxArrayBytes.toLong).toInt)
+    Arrays.copyOf(buffer, math.min(math.min(doubled, maxBytes.toLong + 1), MaxArrayBytes.toLong).toInt)
   }
+
+  private def tooLarge(): Nothing = throw PayloadTooLargeException("Request body limit exceeded")
 }

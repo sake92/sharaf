@@ -8,7 +8,8 @@ class UndertowSharafServer private (
     host: String,
     listenPort: Int,
     handler: SharafUndertowHandler,
-    tls: Option[TlsConfig]
+    tls: Option[TlsConfig],
+    bodyLimits: BodyLimits
 ) {
 
   private val finalHandler = BlockingHandler(handler)
@@ -20,6 +21,8 @@ class UndertowSharafServer private (
     }
     builder
       .setServerOption(UndertowOptions.ALLOW_EQUALS_IN_COOKIE_VALUE, java.lang.Boolean.TRUE)
+      // Undertow's own limit (2 MB by default) must not be lower than Sharaf's, which answer with a 413.
+      .setServerOption(UndertowOptions.MAX_ENTITY_SIZE, java.lang.Long.valueOf(bodyLimits.largest + 1))
       .setHandler(finalHandler)
       .build()
   }
@@ -41,7 +44,8 @@ object UndertowSharafServer {
       corsSettings: CorsSettings = CorsSettings.disabled,
       exceptionMapper: ExceptionMapper = ExceptionMapper.default,
       notFoundHandler: SharafHandler = SharafHandler.DefaultNotFoundHandler,
-      tls: Option[TlsConfig] = None
+      tls: Option[TlsConfig] = None,
+      bodyLimits: BodyLimits = BodyLimits.default
   ): UndertowSharafServer = {
     val cpResHandler = SharafHandler.classpathResources(
       "public",
@@ -54,12 +58,22 @@ object UndertowSharafServer {
           corsSettings
         ),
         exceptionMapper
-      )
+      ),
+      bodyLimits = bodyLimits
     )
-    new UndertowSharafServer(host, port, handler, tls)
+    new UndertowSharafServer(host, port, handler, tls, bodyLimits)
   }
 
   def apply(handler: SharafHandler, host: String, port: Int, tls: Option[TlsConfig]): UndertowSharafServer =
-    new UndertowSharafServer(host, port, SharafUndertowHandler(handler), tls)
+    apply(handler, host, port, tls, BodyLimits.default)
+
+  def apply(
+      handler: SharafHandler,
+      host: String,
+      port: Int,
+      tls: Option[TlsConfig],
+      bodyLimits: BodyLimits
+  ): UndertowSharafServer =
+    new UndertowSharafServer(host, port, SharafUndertowHandler(handler, bodyLimits = bodyLimits), tls, bodyLimits)
 
 }

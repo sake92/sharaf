@@ -1,12 +1,14 @@
 package ba.sake.sharaf.snunit
 
 import java.io.{ByteArrayInputStream, InputStream}
-import java.nio.charset.StandardCharsets
 import snunit.{Request as SnunitRequest, *}
 import ba.sake.querson.*
 import ba.sake.sharaf.*
 
-class SnunitSharafRequest(underlyingRequest: SnunitRequest) extends MultipartRequest {
+class SnunitSharafRequest(
+    underlyingRequest: SnunitRequest,
+    override val bodyLimits: BodyLimits = BodyLimits.default
+) extends MultipartRequest {
 
   def headers: Map[HttpString, Seq[String]] =
     val underlyingHeaders = underlyingRequest.headers
@@ -37,13 +39,10 @@ class SnunitSharafRequest(underlyingRequest: SnunitRequest) extends MultipartReq
 
   override lazy val bodyInputStream: InputStream = new ByteArrayInputStream(bodyBytes)
 
-  override lazy val bodyString: String =
-    String(bodyBytes, StandardCharsets.UTF_8)
-
 }
 
 object SnunitSharafRequest {
 
-  def create(underlyingRequest: SnunitRequest): SnunitSharafRequest =
-    SnunitSharafRequest(underlyingRequest)
+  def create(underlyingRequest: SnunitRequest, bodyLimits: BodyLimits = BodyLimits.default): SnunitSharafRequest =
+    SnunitSharafRequest(underlyingRequest, bodyLimits)
 }

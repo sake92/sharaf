@@ -11,8 +11,8 @@ trait PotatehServerFixture extends ServerFixture {
     finally server.stop()
   }
 
-  override def withHandler(handler: SharafHandler)(check: String => Unit): Unit = {
-    val server = PotatehSharafServer(handler, "127.0.0.1", 0).tap(_.start())
+  override def withHandler(handler: SharafHandler, bodyLimits: BodyLimits)(check: String => Unit): Unit = {
+    val server = PotatehSharafServer(handler, "127.0.0.1", 0, bodyLimits).tap(_.start())
     try check(s"http://127.0.0.1:${server.port}")
     finally server.stop()
   }

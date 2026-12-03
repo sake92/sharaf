@@ -12,7 +12,7 @@ trait ServerFixture {
   protected val request = quickRequest.httpVersion(HttpVersion.HTTP_1_1).readTimeout(5.seconds)
   protected def httpBackend: SyncBackend = TestBackend.instance
 
-  def withHandler(handler: SharafHandler)(check: String => Unit): Unit
+  def withHandler(handler: SharafHandler, bodyLimits: BodyLimits = BodyLimits.default)(check: String => Unit): Unit
 
   def withDefaultRoutes(routes: Routes)(check: String => Unit): Unit =
     withHandler(SharafHandler.routes(routes))(check)

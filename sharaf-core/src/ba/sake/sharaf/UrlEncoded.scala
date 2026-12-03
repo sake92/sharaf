@@ -10,8 +10,6 @@ import ba.sake.sharaf.exceptions.{BadRequestException, PayloadTooLargeException}
 
 /** Internal parsing of raw query strings and URL-encoded forms, never paths or whole URLs. */
 private[sharaf] object UrlEncoded {
-  val maxFormBytes: Int = 1024 * 1024
-
   private val FormMediaType = "application/x-www-form-urlencoded"
 
   /** Whether the media type before any `;` parameters is urlencoded form data, trimmed as `String.trim` does and
@@ -26,7 +24,7 @@ private[sharaf] object UrlEncoded {
     end - start == FormMediaType.length && contentType.regionMatches(true, start, FormMediaType, 0, end - start)
   }
 
-  def readFormBody(input: InputStream): String = {
+  def readFormBody(input: InputStream, maxFormBytes: Int): String = {
     val output = new ByteArrayOutputStream()
     val buffer = new Array[Byte](8192)
     var done = false

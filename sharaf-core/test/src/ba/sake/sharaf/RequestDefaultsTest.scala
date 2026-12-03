@@ -30,7 +30,7 @@ class RequestDefaultsTest extends munit.FunSuite {
   }
 
   test("default form reader rejects oversized bodies before reading them in full") {
-    val input = new ByteArrayInputStream(new Array[Byte](UrlEncoded.maxFormBytes + 16))
+    val input = new ByteArrayInputStream(new Array[Byte](BodyLimits.default.maxFormBytes + 16))
     val req = streamedRequest("Application/X-Www-Form-Urlencoded; charset=UTF-8", input)
     intercept[PayloadTooLargeException](req.bodyFormRaw)
     assertEquals(input.available(), 15)

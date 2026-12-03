@@ -4,7 +4,10 @@ import java.io.InputStream
 import ba.sake.querson.*
 import ba.sake.sharaf.*
 
-final class PotatehSharafRequest(val underlying: ba.sake.potateh.Request) extends MultipartRequest {
+final class PotatehSharafRequest(
+    val underlying: ba.sake.potateh.Request,
+    override val bodyLimits: BodyLimits = BodyLimits.default
+) extends MultipartRequest {
 
   override lazy val headers: Map[HttpString, Seq[String]] =
     underlying.headers.fields.groupMap { case (name, _) => HttpString(name) } { case (_, value) => value }

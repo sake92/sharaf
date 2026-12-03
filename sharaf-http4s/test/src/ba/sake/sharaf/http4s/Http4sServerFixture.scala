@@ -13,13 +13,13 @@ import org.typelevel.log4cats.noop.NoOpFactory
 trait Http4sServerFixture extends ServerFixture {
   private given LoggerFactory[IO] = NoOpFactory[IO]
 
-  override def withHandler(handler: SharafHandler)(check: String => Unit): Unit = {
+  override def withHandler(handler: SharafHandler, bodyLimits: BodyLimits)(check: String => Unit): Unit = {
     EmberServerBuilder
       .default[IO]
       .withHost(ipv4"127.0.0.1")
       .withPort(port"0")
       .withShutdownTimeout(100.millis)
-      .withHttpApp(SharafHttpApp(handler))
+      .withHttpApp(SharafHttpApp(handler, bodyLimits))
       .build
       .use(server => IO.blocking(check(s"http://127.0.0.1:${server.address.port.value}")))
       .unsafeRunSync()

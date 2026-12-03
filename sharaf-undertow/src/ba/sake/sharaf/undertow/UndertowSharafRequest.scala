@@ -5,9 +5,11 @@ import scala.jdk.CollectionConverters.*
 import io.undertow.server.HttpServerExchange
 import ba.sake.querson.*
 import ba.sake.sharaf.*
-import ba.sake.sharaf.exceptions.*
 
-final class UndertowSharafRequest(val underlyingHttpServerExchange: HttpServerExchange) extends MultipartRequest {
+final class UndertowSharafRequest(
+    val underlyingHttpServerExchange: HttpServerExchange,
+    override val bodyLimits: BodyLimits = BodyLimits.default
+) extends MultipartRequest {
 
   def headers: Map[HttpString, Seq[String]] =
     val hMap = underlyingHttpServerExchange.getRequestHeaders
@@ -25,14 +27,6 @@ final class UndertowSharafRequest(val underlyingHttpServerExchange: HttpServerEx
     Option(underlyingHttpServerExchange.getQueryString).filter(_.nonEmpty)
 
   override def bodyInputStream: InputStream = underlyingHttpServerExchange.getInputStream
-
-  private[sharaf] override def readUrlEncodedBody(input: InputStream): String =
-    try super.readUrlEncodedBody(input)
-    catch {
-      case error: PayloadTooLargeException =>
-        underlyingHttpServerExchange.setPersistent(false)
-        throw error
-    }
 
   override def toString(): String =
     "UndertowSharafRequest(...)"

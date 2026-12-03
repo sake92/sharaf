@@ -5,10 +5,11 @@ import snunit.{Request as SnunitRequest, *}
 import ba.sake.sharaf.*
 import ba.sake.sharaf.routing.*
 
-class SharafRequestHandler(sharafHandler: SharafHandler) extends RequestHandler {
+class SharafRequestHandler(sharafHandler: SharafHandler, bodyLimits: BodyLimits = BodyLimits.default)
+    extends RequestHandler {
   override def handleRequest(snunitRequest: SnunitRequest): Unit = {
     val reqParams = fillReqParams(snunitRequest)
-    val req = SnunitSharafRequest.create(snunitRequest)
+    val req = SnunitSharafRequest.create(snunitRequest, bodyLimits)
     val requestContext = RequestContext(reqParams, req)
     try {
       val res = sharafHandler.handle(requestContext)

@@ -6,9 +6,9 @@ import cats.effect.*
 import org.http4s.*
 import org.typelevel.ci.*
 
-def SharafHttpApp(sharafHandler: SharafHandler) =
+def SharafHttpApp(sharafHandler: SharafHandler, bodyLimits: BodyLimits = BodyLimits.default) =
   Kleisli[IO, Http4sRequest, Http4sResponse] { (http4sRequest: Http4sRequest) =>
-    IO(Http4sSharafRequest(http4sRequest)).bracket { request =>
+    IO(Http4sSharafRequest(http4sRequest, bodyLimits)).bracket { request =>
       for
         path <- IO.pure(RequestDecoding.path(http4sRequest.uri.path.renderString))
         method <- IO.pure(http4sRequest.method match {

@@ -37,3 +37,21 @@ Query and form target types are products such as case classes or named tuples. P
 | Named tuple with a union field | `(id: Int \| String)` |
 
 Named tuples do not currently support the validation methods. For validated input, use a case class with a `Validator` instance.
+
+## Body size limits
+
+The body readers stop at a size limit and answer `413 Payload Too Large`, before reading the rest of the body:
+
+| Limit | Applies to | Default |
+| --- | --- | --- |
+| `maxBodyBytes` | `bodyString`, `bodyJson…` | 8 MB |
+| `maxFormBytes` | URL-encoded forms | 1 MB |
+| `maxMultipartBytes` | whole multipart forms | 32 MB |
+| `maxFileBytes` | each uploaded file | 16 MB |
+
+`bodyInputStream` is not limited. Change the limits on the server; the server's own limit is raised to match:
+
+```scala
+val limits = BodyLimits.default.withMaxFileBytes(100L * 1024 * 1024).withMaxMultipartBytes(110L * 1024 * 1024)
+UndertowSharafServer(routes, bodyLimits = limits)    // or PotatehSharafServer(routes, bodyLimits = limits)
+```

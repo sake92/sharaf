@@ -14,7 +14,7 @@ Out of scope on purpose: streaming, actors, background jobs, mailers, effect sys
   requests to finish (with a timeout); show a shutdown-hook example.
 - [ ] **Access logging and request IDs**: `SharafHandler.accessLog(next)` logs method, path, status and duration;
   reads or creates `X-Request-Id`, puts it on the response and makes it available to the request.
-- [ ] **Body size limits and timeouts in the server**: options on `UndertowSharafServer` for max body size and
+- [x] **Body size limits and timeouts in the server**: options on `UndertowSharafServer` for max body size and
   timeouts; oversized bodies get a clean `413 Payload Too Large` before parsing.
 - [ ] **Content negotiation**: choose HTML or JSON (or an HTMX fragment or full page) based on `Accept` / `HX-Request`
   in the same route.

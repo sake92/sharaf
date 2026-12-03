@@ -12,8 +12,8 @@ trait UndertowServerFixture extends ServerFixture {
     finally server.stop()
   }
 
-  override def withHandler(handler: SharafHandler)(check: String => Unit): Unit = {
-    val server = UndertowSharafServer(handler, "127.0.0.1", 0, None)
+  override def withHandler(handler: SharafHandler, bodyLimits: BodyLimits)(check: String => Unit): Unit = {
+    val server = UndertowSharafServer(handler, "127.0.0.1", 0, None, bodyLimits)
     server.start()
     try check(s"http://127.0.0.1:${server.port}")
     finally server.stop()

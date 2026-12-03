@@ -1,5 +1,6 @@
 
 ## Unreleased
+- add configurable `BodyLimits`; JSON and text bodies are limited too (8 MB by default), on every server adapter
 - add `SharafHandler.accessLog` and `RequestId`; log with Scribe, including unhandled exceptions (was `printStackTrace`)
 - add one-time `Flash` messages, stored in the session and deleted after the request that reads them
 - add `Request.bodyFormState` and `FormState` for showing HTML forms again with submitted values and per-field errors

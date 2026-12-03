@@ -158,9 +158,9 @@ Read signing keys, OAuth client secrets, database credentials, and encryption ke
 secret manager. Validate that required values are present and sufficiently strong during startup, redact them from
 configuration dumps and errors, and rotate them with a documented procedure.
 
-Set request and upload body-size limits at the reverse proxy and, where supported by the selected server adapter, at the
-server. Apply timeouts and rate limits at the proxy. Return a controlled `413 Payload Too Large` for requests exceeding
-the agreed limit; do not allow an oversized body to reach parsing or application code.
+Sharaf rejects bodies over its [body size limits](/reference/request.html#body-size-limits) with
+`413 Payload Too Large` before reading them in full; lower them to what your application needs. Also bound body size,
+timeouts and request rates at the reverse proxy.
 
 ## Test the real security boundary
 

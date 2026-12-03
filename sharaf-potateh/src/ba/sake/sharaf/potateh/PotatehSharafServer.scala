@@ -42,32 +42,46 @@ object PotatehSharafServer {
       port: Int = 0,
       corsSettings: CorsSettings = CorsSettings.disabled,
       exceptionMapper: ExceptionMapper = ExceptionMapper.default,
-      notFoundHandler: SharafHandler = SharafHandler.DefaultNotFoundHandler
+      notFoundHandler: SharafHandler = SharafHandler.DefaultNotFoundHandler,
+      bodyLimits: BodyLimits = BodyLimits.default
   ): PotatehSharafServer = {
-    val config = ServerConfig.Default.withBindAddress(new InetSocketAddress(host, port))
+    val config = defaultConfig(host, port, bodyLimits)
     val handler = SharafHandler.exceptions(
       SharafHandler.cors(SharafHandler.routes(routes, notFoundHandler), corsSettings),
       exceptionMapper
     )
-    new PotatehSharafServer(config, value => startServer(value, handler, exceptionMapper))
+    new PotatehSharafServer(config, value => startServer(value, handler, exceptionMapper, bodyLimits))
   }
 
-  def apply(handler: SharafHandler, host: String, port: Int): PotatehSharafServer = {
-    val config = ServerConfig.Default.withBindAddress(new InetSocketAddress(host, port))
-    new PotatehSharafServer(config, value => startServer(value, handler, ExceptionMapper.default))
+  def apply(handler: SharafHandler, host: String, port: Int): PotatehSharafServer =
+    apply(handler, host, port, BodyLimits.default)
+
+  def apply(handler: SharafHandler, host: String, port: Int, bodyLimits: BodyLimits): PotatehSharafServer = {
+    val config = defaultConfig(host, port, bodyLimits)
+    new PotatehSharafServer(config, value => startServer(value, handler, ExceptionMapper.default, bodyLimits))
+  }
+
+  /** Potateh's own body limit must not be lower than Sharaf's, or raising Sharaf's would have no effect. */
+  private def defaultConfig(host: String, port: Int, bodyLimits: BodyLimits): ServerConfig = {
+    val limits = ServerConfig.Default.limits
+    val serverMax = limits.maxBodyBytes.map(_.max(bodyLimits.largest))
+    ServerConfig.Default
+      .withBindAddress(new InetSocketAddress(host, port))
+      .withLimits(limits.withMaxBodyBytes(serverMax))
   }
 
   private def startServer(
       config: ServerConfig,
       handler: SharafHandler,
-      bootstrapMapper: ExceptionMapper
+      bootstrapMapper: ExceptionMapper,
+      bodyLimits: BodyLimits
   ): Server = {
     val handle: ba.sake.potateh.Request => ba.sake.potateh.Response = underlying => {
       if underlying.method == "OPTIONS" && underlying.target == "*" then {
         underlying.body.transferTo(OutputStream.nullOutputStream())
         serverOptionsResponse
       } else {
-        val request = PotatehSharafRequest(underlying)
+        val request = PotatehSharafRequest(underlying, bodyLimits)
         underlying.onResponseComplete(request.closeUploads())
         val context =
           try {

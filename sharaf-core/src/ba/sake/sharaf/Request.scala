@@ -54,16 +54,22 @@ trait Request {
   def bodyInputStream: InputStream =
     throw new UnsupportedOperationException("This request implementation does not expose a body input stream")
 
+  /** Size limits for the body readers. Adapters return the limits their server was configured with. */
+  def bodyLimits: BodyLimits = BodyLimits.default
+
   private lazy val bodyContentType: String =
     headerValues(Request.ContentTypeHeader).flatMap(_.headOption).getOrElse("")
 
   private[sharaf] def readUrlEncodedBody(input: InputStream): String =
-    UrlEncoded.readFormBody(input)
+    UrlEncoded.readFormBody(input, bodyLimits.maxFormBytes)
 
   private lazy val decodedBodyString: String = {
     val input = bodyInputStream
     if UrlEncoded.isForm(bodyContentType) then readUrlEncodedBody(input)
-    else new String(BodyBytes.read(input, BodyBytes.declaredLength(headerValues(Request.ContentLengthHeader))), UTF_8)
+    else {
+      val declared = BodyBytes.declaredLength(headerValues(Request.ContentLengthHeader))
+      new String(BodyBytes.read(input, declared, bodyLimits.maxBodyBytes), UTF_8)
+    }
   }
 
   def bodyString: String = decodedBodyString
@@ -123,7 +129,13 @@ private[sharaf] trait MultipartRequest extends Request {
       multipartUploads = Some(created)
       created
     }
-    Multipart.parse(input, contentType, uploads)
+    val limits = bodyLimits
+    Multipart.parse(
+      input,
+      contentType,
+      uploads,
+      Multipart.Limits(bodyBytes = limits.maxMultipartBytes, fileBytes = limits.maxFileBytes)
+    )
   }
 }
 

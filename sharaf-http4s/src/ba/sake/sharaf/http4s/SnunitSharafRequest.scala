@@ -7,7 +7,10 @@ import ba.sake.formson.*
 import ba.sake.querson.*
 import ba.sake.sharaf.*
 
-class Http4sSharafRequest(underlyingRequest: Http4sRequest) extends MultipartRequest {
+class Http4sSharafRequest(
+    underlyingRequest: Http4sRequest,
+    override val bodyLimits: BodyLimits = BodyLimits.default
+) extends MultipartRequest {
 
   private var openedBody: Option[InputStream] = None
 
@@ -53,9 +56,6 @@ class Http4sSharafRequest(underlyingRequest: Http4sRequest) extends MultipartReq
     openedBody = Some(stream)
     stream
   }
-
-  override lazy val bodyString: String =
-    underlyingRequest.body.through(fs2.text.utf8.decode).compile.string.unsafeRunSync()
 
   private[sharaf] override def readMultipartForm(contentType: String): FormDataMap =
     fs2.io
