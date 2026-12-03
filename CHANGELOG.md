@@ -1,5 +1,6 @@
 
 ## Unreleased
+- add CSRF protection: `SharafHandler.csrf` and `Csrf.token`, bound to the session ID
 - add configurable `BodyLimits`; JSON and text bodies are limited too (8 MB by default), on every server adapter
 - add `SharafHandler.accessLog` and `RequestId`; log with Scribe, including unhandled exceptions (was `printStackTrace`)
 - add one-time `Flash` messages, stored in the session and deleted after the request that reads them

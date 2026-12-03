@@ -25,6 +25,7 @@ object param:
 export ba.sake.sharaf.session.{
   Session,
   Flash,
+  Csrf,
   SessionConfig,
   SessionStore,
   SessionImpl,

@@ -52,6 +52,12 @@ object SharafHandler:
   def accessLog(next: SharafHandler): SharafHandler =
     AccessLogHandler(next)
 
+  /** Rejects POST, PUT, PATCH and DELETE requests without the session's [[ba.sake.sharaf.session.Csrf.token]] (403).
+    * Put it inside [[sessions]]. Requests matching `exempt`, such as a bearer-token API, are not checked.
+    */
+  def csrf(next: SharafHandler, exempt: RequestContext => Boolean = _ => false): SharafHandler =
+    CsrfHandler(next, exempt)
+
   /** Adds security response headers (CSP, HSTS, `X-Content-Type-Options`, ...) from `settings`. A header the response
     * already sets or removes is left alone, so routes can override one header.
     */

@@ -133,10 +133,34 @@ CSRF protections together rather than weakening `SameSite` by default.
 
 ## Protect browser forms
 
-For every state-changing browser endpoint, require a CSRF token tied to the authenticated session and verify it on the
-server before changing state. Render it as a hidden form input (or send it in a custom header for HTMX/AJAX) and use a
-constant-time comparison. Check `Origin` or `Referer` as defense in depth. Do not rely on `SameSite` alone, and do not
-apply browser CSRF rules to a bearer-token API whose credentials are not sent automatically by the browser.
+Wrap your routes with `SharafHandler.csrf`, inside `SharafHandler.sessions`. It rejects POST, PUT, PATCH and DELETE
+requests that do not carry the session's CSRF token with `403 Forbidden`:
+
+```scala
+val handler = SharafHandler.sessions(
+  SharafHandler.exceptions(
+    SharafHandler.csrf(SharafHandler.routes(routes), exempt = _.params.path.segments.headOption.contains("api"))
+  )
+)
+```
+
+Put the token in every form as a hidden `_csrf` field, and send it from htmx in the `X-CSRF-Token` header:
+
+```scala
+html"""
+  <body hx-headers='{"X-CSRF-Token": "${Csrf.token}"}'>
+    <form method="POST" action="/customers">
+      <input type="hidden" name="_csrf" value="${Csrf.token}">
+      ...
+    </form>
+  </body>
+"""
+```
+
+The token is compared in constant time and belongs to one session ID: regenerating the session after login issues a new
+one. A token lasts as long as its session, so the session's idle and absolute timeouts also bound the token; it is
+not rotated on every request, which keeps the Back button, several tabs and htmx working. Do not rely on `SameSite` alone. Use `exempt` for a bearer-token API, whose credentials the browser does not send
+automatically.
 
 Wrap the application with `SharafHandler.securityHeaders` for a restrictive Content Security Policy, HSTS,
 `Referrer-Policy` and related headers, and avoid inline scripts where practical. Tune the policy for your

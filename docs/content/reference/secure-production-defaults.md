@@ -18,7 +18,7 @@ This reference applies to Sharaf {{ site.data.project.artifact.version }} applic
 | Credentials | Store bcrypt/Argon2 password hashes, rate-limit login, use generic login errors, never log passwords, tokens, cookies, or authorization headers. |
 | OAuth/OIDC | Exact registered HTTPS callback URL; validate provider metadata and tokens; store client secrets outside source control; allow-list post-login redirects. |
 | Authorization | Enforce roles with pac4j authorizers and enforce resource ownership in application code. Test denial paths. |
-| CSRF | Verify a session-bound token on every unsafe browser request; use `Origin`/`Referer` as defense in depth. |
+| CSRF | Wrap browser routes with `SharafHandler.csrf` and send `Csrf.token` from every form and htmx request; exempt only bearer-token APIs. |
 | Response headers | Wrap the application with `SharafHandler.securityHeaders`; tune its CSP for the application, add a `Permissions-Policy`, and enable HSTS `includeSubDomains` only once every subdomain serves HTTPS. |
 | Proxy trust | Only trust forwarded headers added by an owned proxy. Strip all client-supplied forwarded headers before proxying. |
 | Request limits | Bound request/upload size, timeout, and rate at the proxy and server adapter. Return `413` for oversized bodies. |

@@ -16,9 +16,9 @@ Out of scope on purpose: streaming, actors, background jobs, mailers, effect sys
   reads or creates `X-Request-Id`, puts it on the response and makes it available to the request.
 - [x] **Body size limits and timeouts in the server**: options on `UndertowSharafServer` for max body size and
   timeouts; oversized bodies get a clean `413 Payload Too Large` before parsing.
-- [ ] **Content negotiation**: choose HTML or JSON (or an HTMX fragment or full page) based on `Accept` / `HX-Request`
-  in the same route.
-- [ ] **CSRF protection**: `SharafHandler.csrf(next)` with a session-bound token, a `csrfToken` helper for templates
+- [x] ~~**Content negotiation**~~: won't do (see `ExceptionMapper.scala`, "Why not conneg"). Fragment vs full page
+  with `isHtmx` + `Vary: HX-Request` is documented in the htmx tutorial.
+- [x] **CSRF protection**: `SharafHandler.csrf(next)` with a session-bound token, a `csrfToken` helper for templates
   (hidden input), support for HTMX/AJAX headers, constant-time comparison, `Origin`/`Referer` check as defense in depth.
   Skip non-browser bearer-token requests.
 - [ ] **Asset fingerprinting / cache busting**: hashed asset paths (`app.3f2a.css`), a helper to produce the URLs,

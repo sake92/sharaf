@@ -111,6 +111,9 @@ def SignupView(form: FormState[SignupForm]) =
 - Fields are named like the inputs: `address[street]` or `address.street`, `tags[0]` or `tags.0`.
 - `FormState.filled(value)` prefills a form from an existing value, e.g. to edit a record.
 
+In an app with sessions, also add a hidden `_csrf` field with `Csrf.token` to every form and wrap the routes with
+`SharafHandler.csrf`; see [protect browser forms](/howtos/security.html#protect-browser-forms).
+
 ## Confirm a successful submit
 
 After a successful POST, redirect instead of rendering a page, so a browser refresh does not submit the form again.
