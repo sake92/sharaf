@@ -114,8 +114,7 @@ def SignupView(form: FormState[SignupForm]) =
 ## Confirm a successful submit
 
 After a successful POST, redirect instead of rendering a page, so a browser refresh does not submit the form again.
-To tell the user what happened on the page you redirect to, set a `Flash` message. It can be read during the next
-request only:
+To tell the user what happened on the page you redirect to, set a `Flash` message. It is shown once:
 
 ```scala
 case POST -> Path("signup") =>
@@ -131,7 +130,9 @@ case GET -> Path("welcome") =>
   Response.withBody(WelcomeView(Flash.get("success")))
 ```
 
-Flash messages are stored in the session, so wrap your handler with `SharafHandler.sessions`. A message is readable
-any number of times during the next request, then it is gone, even if that request did not read it.
+Flash messages are stored in the session, so wrap your handler with `SharafHandler.sessions`. A message stays until
+a request reads it with `Flash.get` or `Flash.all`. That request can read it any number of times, and it is deleted when
+the request ends. Requests that do not read flash, such as an htmx poll, leave it alone. Read flash in your page layout,
+so the next page the user sees shows it.
 
 The [request reference](/reference/request.html) lists the supported form parsing types.

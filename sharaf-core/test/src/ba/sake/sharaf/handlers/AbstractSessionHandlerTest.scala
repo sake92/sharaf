@@ -39,6 +39,9 @@ abstract class AbstractSessionHandlerTest extends munit.FunSuite with ServerFixt
       Session.current.regenerate()
       Flash.set("info", message)
       Response.default
+    case GET -> Path("flash-set-and-get", message) =>
+      Flash.set("info", message)
+      Response.withBody(Flash.get("info").getOrElse("none"))
     case GET -> Path("flash-get-and-set", message) =>
       val previous = Flash.get("info")
       Flash.set("info", message)
@@ -122,7 +125,7 @@ abstract class AbstractSessionHandlerTest extends munit.FunSuite with ServerFixt
     }
   }
 
-  test("a flash message is readable during the next request only") {
+  test("a flash message is deleted after the request that reads it") {
     withStatefulClient { client =>
       client.send("flash-set/saved")
       assertEquals(client.send("flash-get"), "saved,saved")
@@ -130,7 +133,7 @@ abstract class AbstractSessionHandlerTest extends munit.FunSuite with ServerFixt
     }
   }
 
-  test("a flash message is not readable during the request that sets it") {
+  test("a request can read the previous message and set a new one") {
     withStatefulClient { client =>
       assertEquals(client.send("flash-get-and-set/first"), "none")
       assertEquals(client.send("flash-get-and-set/second"), "first")
@@ -145,10 +148,19 @@ abstract class AbstractSessionHandlerTest extends munit.FunSuite with ServerFixt
     }
   }
 
-  test("any request in between uses up a flash message") {
+  test("requests that do not read flash keep the message") {
     withStatefulClient { client =>
       client.send("flash-set/saved")
       client.send("session-id")
+      client.send("getopt-session-value")
+      assertEquals(client.send("flash-get"), "saved,saved")
+      assertEquals(client.send("flash-get"), "none,none")
+    }
+  }
+
+  test("a message read during the request that sets it is deleted with that request") {
+    withStatefulClient { client =>
+      assertEquals(client.send("flash-set-and-get/now"), "now")
       assertEquals(client.send("flash-get"), "none,none")
     }
   }

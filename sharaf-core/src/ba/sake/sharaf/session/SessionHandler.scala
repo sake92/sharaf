@@ -9,9 +9,9 @@ import ba.sake.sharaf.*
   * On each request:
   *   1. Reads the session-ID cookie from the incoming request.
   *   2. Loads an existing session from the store, or creates a new one.
-  *   3. Makes the session available via [[Session.current]] for the duration of the request, and makes the
-  *      [[Flash]] messages of the previous request current.
-  *   4. After the inner handler returns, persists the session and sets the session cookie.
+  *   3. Makes the session available via [[Session.current]] for the duration of the request.
+  *   4. After the inner handler returns, deletes the [[Flash]] messages it read, persists the session and sets the
+  *      session cookie.
   *
   * If [[Session.invalidate]] was called during the request the session is deleted and the
   * cookie is removed from the response.
@@ -32,7 +32,6 @@ final class SessionHandler(
       .getOrElse(store.create())
 
     session.touch()
-    Flash.startRequest(session)
 
     SessionHolder.set(session)
     val res =
