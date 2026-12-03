@@ -27,7 +27,7 @@ class FullstackModule(port: Int) {
           Response.withBody(SucessPage(formData))
         case errors =>
           Response.withBody(ShowFormPage(formData, errors)).withStatus(StatusCode.Ok)
-    
+
     case GET -> Path("sse-events") =>
       val sseSender = SseSender()
         .onComplete(() => println("SSE stream completed"))

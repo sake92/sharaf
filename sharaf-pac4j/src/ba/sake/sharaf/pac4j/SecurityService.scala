@@ -4,8 +4,8 @@ import org.pac4j.core.profile.UserProfile
 
 /** Convenience helper for accessing pac4j user profiles from Sharaf routes.
   *
-  * Profiles are set by [[Pac4jSecurityHandler]] on each authenticated request.
-  * Use [[currentUser]] to access them in your routes.
+  * Profiles are set by [[Pac4jSecurityHandler]] on each authenticated request. Use [[currentUser]] to access them in
+  * your routes.
   *
   * Example:
   * {{{

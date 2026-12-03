@@ -6,15 +6,24 @@ import ba.sake.sharaf.session.SessionStore
 
 /** Wraps a pac4j [[Config]] with Sharaf adapters pre-wired.
   *
-  * @param pac4jConfig   The pac4j Config to wrap. Sharaf factories are applied on construction.
-  * @param clients       Comma-separated client names (e.g. "HeaderClient,OAuthClient")
-  * @param authorizers   Comma-separated authorizer names
-  * @param matchers      Comma-separated matcher names
-  * @param callbackPath  Optional OAuth callback path
-  * @param logoutPath    Optional logout path. Only POST requests log out, since logout changes state.
-  * @param sessionStore  Sharaf session store for non-stateless auth
-  * @param secureSessionCookie  Whether the session cookie requires HTTPS (default: true)
-  * @param centralLogout  Also log out at the identity provider (e.g. OIDC RP-initiated logout) (default: false)
+  * @param pac4jConfig
+  *   The pac4j Config to wrap. Sharaf factories are applied on construction.
+  * @param clients
+  *   Comma-separated client names (e.g. "HeaderClient,OAuthClient")
+  * @param authorizers
+  *   Comma-separated authorizer names
+  * @param matchers
+  *   Comma-separated matcher names
+  * @param callbackPath
+  *   Optional OAuth callback path
+  * @param logoutPath
+  *   Optional logout path. Only POST requests log out, since logout changes state.
+  * @param sessionStore
+  *   Sharaf session store for non-stateless auth
+  * @param secureSessionCookie
+  *   Whether the session cookie requires HTTPS (default: true)
+  * @param centralLogout
+  *   Also log out at the identity provider (e.g. OIDC RP-initiated logout) (default: false)
   */
 final class Pac4jSecurityConfig(
     val pac4jConfig: Config,
@@ -26,7 +35,7 @@ final class Pac4jSecurityConfig(
     val defaultLogoutUrl: String = "/",
     val sessionStore: SessionStore = ba.sake.sharaf.session.InMemorySessionStore(),
     val secureSessionCookie: Boolean = true,
-    val centralLogout: Boolean = false,
+    val centralLogout: Boolean = false
 ):
 
   // Apply Sharaf adapters

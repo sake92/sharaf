@@ -9,9 +9,8 @@ import ba.sake.sharaf.session.{SessionStore as SharafSessionStoreTrait, SessionH
 
 /** Adapts a Sharaf [[SharafSessionStoreTrait]] to pac4j's [[Pac4jSessionStore]].
   *
-  * Bridges pac4j's key-value `Object` storage to Sharaf's typed JSON session via Java
-  * serialization → Base64 encoding. pac4j values are stored under `"pac4j."` prefixed keys
-  * in the Sharaf session.
+  * Bridges pac4j's key-value `Object` storage to Sharaf's typed JSON session via Java serialization → Base64 encoding.
+  * pac4j values are stored under `"pac4j."` prefixed keys in the Sharaf session.
   */
 final class SharafSessionStore(store: SharafSessionStoreTrait) extends Pac4jSessionStore:
 
