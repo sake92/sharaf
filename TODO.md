@@ -1,3 +1,29 @@
+# TODO
 
+Fullstack feature gaps (vs Play, http4s, Cask, ...), sorted from easiest to hardest.
+Out of scope on purpose: streaming, actors, background jobs, mailers, effect systems, WebSockets.
 
-
+- [x] **Security headers handler**: `SharafHandler.securityHeaders(next, settings)` with safe defaults
+  (CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`), alongside `cors`.
+  Needed today because the only option is pac4j's `SECURITYHEADERS`.
+- [ ] **Form field error helpers**: e.g. `errors.forField("name")` so views stop filtering by `$.field` by hand
+  (see `examples/fullstack/src/views/ShowFormPage.scala`). Keep submitted values when re-rendering the form.
+- [ ] **Flash messages**: one-request messages after a redirect, built on `Session`
+  (write the message, then read and delete it on the next request). Helper for templates.
+- [ ] **Health endpoint and graceful shutdown**: documented liveness/readiness pattern; `stop()` waits for in-flight
+  requests to finish (with a timeout); show a shutdown-hook example.
+- [ ] **Access logging and request IDs**: `SharafHandler.accessLog(next)` logs method, path, status and duration;
+  reads or creates `X-Request-Id`, puts it on the response and makes it available to the request.
+- [ ] **Body size limits and timeouts in the server**: options on `UndertowSharafServer` for max body size and
+  timeouts; oversized bodies get a clean `413 Payload Too Large` before parsing.
+- [ ] **Content negotiation**: choose HTML or JSON (or an HTMX fragment or full page) based on `Accept` / `HX-Request`
+  in the same route.
+- [ ] **CSRF protection**: `SharafHandler.csrf(next)` with a session-bound token, a `csrfToken` helper for templates
+  (hidden input), support for HTMX/AJAX headers, constant-time comparison, `Origin`/`Referer` check as defense in depth.
+  Skip non-browser bearer-token requests.
+- [ ] **Asset fingerprinting / cache busting**: hashed asset paths (`app.3f2a.css`), a helper to produce the URLs,
+  long-lived `Cache-Control` on fingerprinted files.
+- [ ] **i18n**: `Messages` lookup from properties files, locale from `Accept-Language` (with override), template helper.
+- [ ] **Dev loop**: documented restart-on-change (deder watch?) and optional browser live-reload.
+- [ ] **Building URLs from routes**: links that can't silently break when a route changes, e.g. typed path helpers
+  per controller (pattern-matched routes can't be reversed).

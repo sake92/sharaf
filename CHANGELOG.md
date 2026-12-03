@@ -1,5 +1,6 @@
 
 ## Unreleased
+- add `SharafHandler.securityHeaders` with `SecurityHeadersSettings` (CSP, HSTS, `nosniff`, frame options, referrer and opener policies)
 - add `SharafHandler.compression` with pluggable `ContentEncoder`s, chosen by `Accept-Encoding` quality
 - add the JVM `sharaf-brotli` module with a brotli4j-based `br` encoder
 - disable CORS by default on server route convenience methods

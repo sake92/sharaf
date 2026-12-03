@@ -28,6 +28,13 @@ private[sharaf] final case class HeaderUpdates(updates: Seq[HeaderUpdate]) {
     effectiveValues
   }
 
+  /** Whether the body headers or any update, including a removal, names this header. */
+  def mentions(name: HttpString, bodyHeaders: Seq[(HttpString, Seq[String])]): Boolean =
+    bodyHeaders.exists(_._1 == name) || updates.exists {
+      case HeaderUpdate.Set(headerName, _) => headerName == name
+      case HeaderUpdate.Remove(headerName) => headerName == name
+    }
+
   /** Body headers precede explicit updates. Keep removals so adapters can clear headers from earlier handlers.
     *
     * One update per header name, in the order names first appear; the last update for a name wins. A `Set` without

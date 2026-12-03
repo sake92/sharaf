@@ -138,9 +138,9 @@ server before changing state. Render it as a hidden form input (or send it in a 
 constant-time comparison. Check `Origin` or `Referer` as defense in depth. Do not rely on `SameSite` alone, and do not
 apply browser CSRF rules to a bearer-token API whose credentials are not sent automatically by the browser.
 
-Set a restrictive Content Security Policy for HTML responses and avoid inline scripts where practical. Pac4j's
-`SECURITYHEADERS` matcher supplies baseline headers, but it does not replace a CSP, HSTS, `Referrer-Policy`, or
-`Permissions-Policy` configured for your application.
+Wrap the application with `SharafHandler.securityHeaders` for a restrictive Content Security Policy, HSTS,
+`Referrer-Policy` and related headers, and avoid inline scripts where practical. Tune the policy for your
+application and add a `Permissions-Policy`; see [security headers](/howtos/security-headers.html).
 
 ## Deploy behind a trusted proxy
 

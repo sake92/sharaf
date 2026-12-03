@@ -45,6 +45,15 @@ object SharafHandler:
     if corsSettings eq CorsSettings.disabled then next
     else CorsHandler(corsSettings, next)
 
+  /** Adds security response headers (CSP, HSTS, `X-Content-Type-Options`, ...) from `settings`. A header the response
+    * already sets or removes is left alone, so routes can override one header.
+    */
+  def securityHeaders(
+      next: SharafHandler,
+      settings: SecurityHeadersSettings = SecurityHeadersSettings.default
+  ): SharafHandler =
+    SecurityHeadersHandler(settings, next)
+
   /** Compresses eligible response bodies with gzip when the request accepts it.
     *
     * Compression is streamed to the response body. For that reason the compressed response length is not known in
