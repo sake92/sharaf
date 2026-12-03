@@ -66,3 +66,7 @@ params = SearchParams(what,10)
 ```
 
 The [request reference](/reference/request.html) lists the supported query parsing types.
+
+A `TypedPath` can carry the query too: `root / "typed" ? query[SearchParams]` parses it in the route pattern, and
+`.url(SearchParams("scala", 10))` builds `/typed?q=scala&perPage=10`. Define `SearchParams` outside the routes then.
+See [how to build links that cannot break](/howtos/routes.html#how-to-build-links-that-cannot-break).

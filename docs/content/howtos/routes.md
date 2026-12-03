@@ -120,7 +120,7 @@ class MyController2 extends SharafController:
 val allRoutes = Routes.merge(Seq(new MyController1().routes, new MyController2().routes))
 ```
 
-## How to build links that can't break?
+## How to build links that cannot break?
 
 Write a route's path once, as a `TypedPath`, and use it both in the routes and to build links. When the path changes,
 every link changes with it, and a link with a missing or wrongly typed value does not compile:
