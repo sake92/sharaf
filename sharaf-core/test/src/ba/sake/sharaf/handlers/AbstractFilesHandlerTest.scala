@@ -202,4 +202,103 @@ abstract class AbstractFilesHandlerTest extends munit.FunSuite with ServerFixtur
     }
   }
 
+  // site/index.html, docs/{guide/, a.txt, "b & <c>.txt", .secret}, empty/
+  private def withSite(directoryListing: Boolean, listHiddenFiles: Boolean = false)(check: String => Unit): Unit = {
+    val root = Files.createTempDirectory("sharaf-site-")
+    def write(relative: String, content: String): Unit = {
+      val file = root.resolve(relative)
+      Files.createDirectories(file.getParent)
+      Files.write(file, content.getBytes(UTF_8))
+    }
+    def deleteTree(path: java.nio.file.Path): Unit = {
+      if Files.isDirectory(path) then {
+        val children = Files.list(path)
+        try children.toArray.foreach(child => deleteTree(child.asInstanceOf[java.nio.file.Path]))
+        finally children.close()
+      }
+      Files.delete(path)
+    }
+    try {
+      write("site/index.html", "<p>site home</p>")
+      write("docs/a.txt", "aaa")
+      write("docs/b & <c>.txt", "bc")
+      write("docs/.secret", "hidden")
+      write("docs/guide/intro.txt", "intro")
+      Files.createDirectories(root.resolve("empty"))
+      val handler = FilesHandler(
+        root,
+        SharafHandler.DefaultNotFoundHandler,
+        directoryListing = directoryListing,
+        listHiddenFiles = listHiddenFiles
+      )
+      withHandler(SharafHandler.exceptions(handler))(check)
+    } finally deleteTree(root)
+  }
+
+  private def rawRequest(baseUrl: String, method: String, path: String): HttpConnection.Response = {
+    val address = java.net.URI.create(baseUrl)
+    val connection = new HttpConnection(new java.net.InetSocketAddress(address.getHost, address.getPort))
+    try connection.request(method, path)
+    finally connection.close()
+  }
+
+  test("a directory serves its index.html, and redirects to a trailing slash first") {
+    withSite(directoryListing = false) { baseUrl =>
+      val res = rawRequest(baseUrl, "GET", "/site/")
+      assertEquals(res.status, StatusCode.Ok.code)
+      assertEquals(res.body, "<p>site home</p>")
+      assertEquals(res.headers.get("content-type"), Some("text/html"))
+      val redirect = rawRequest(baseUrl, "GET", "/site?x=1&y=%20")
+      assertEquals(redirect.status, StatusCode.MovedPermanently.code)
+      assertEquals(redirect.headers.get("location"), Some("./site/?x=1&y=%20"))
+    }
+  }
+
+  test("directories are not listed by default") {
+    withSite(directoryListing = false) { baseUrl =>
+      assertEquals(rawRequest(baseUrl, "GET", "/docs/").status, StatusCode.NotFound.code)
+      assertEquals(rawRequest(baseUrl, "GET", "/docs").status, StatusCode.NotFound.code)
+      assertEquals(rawRequest(baseUrl, "GET", "/").status, StatusCode.NotFound.code)
+    }
+  }
+
+  test("directory listing shows folders first, escapes names and hides dotfiles") {
+    withSite(directoryListing = true) { baseUrl =>
+      val res = rawRequest(baseUrl, "GET", "/docs/")
+      assertEquals(res.status, StatusCode.Ok.code)
+      assertEquals(res.headers.get("content-type"), Some("text/html; charset=utf-8"))
+      assertEquals(res.headers.get("cache-control"), Some("no-cache"))
+      val body = res.body
+      assert(body.contains("<title>Index of /docs/</title>"), body)
+      val parent = body.indexOf("""<a href="../">../</a>""")
+      val guide = body.indexOf("""<a href="guide/">guide/</a>""")
+      val a = body.indexOf("""<a href="a.txt">a.txt</a>""")
+      val bc = body.indexOf("""<a href="b%20%26%20%3Cc%3E.txt">b &amp; &lt;c&gt;.txt</a>""")
+      assert(parent >= 0 && parent < guide && guide < a && a < bc, body)
+      assert(!body.contains(".secret"), body)
+      assertEquals(rawRequest(baseUrl, "GET", "/docs/b%20%26%20%3Cc%3E.txt").body, "bc")
+      assertEquals(rawRequest(baseUrl, "GET", "/docs").headers.get("location"), Some("./docs/"))
+    }
+  }
+
+  test("directory listing at the root has no parent link, and an index.html still wins") {
+    withSite(directoryListing = true) { baseUrl =>
+      val root = rawRequest(baseUrl, "GET", "/")
+      assertEquals(root.status, StatusCode.Ok.code)
+      assert(!root.body.contains("../"), root.body)
+      assert(root.body.contains("""<a href="empty/">empty/</a>"""), root.body)
+      assertEquals(rawRequest(baseUrl, "GET", "/site/").body, "<p>site home</p>")
+      val head = rawRequest(baseUrl, "HEAD", "/docs/")
+      assertEquals(head.status, StatusCode.Ok.code)
+      assertEquals(head.body, "")
+    }
+  }
+
+  test("listHiddenFiles shows dotfiles in the listing") {
+    withSite(directoryListing = true, listHiddenFiles = true) { baseUrl =>
+      val body = rawRequest(baseUrl, "GET", "/docs/").body
+      assert(body.contains("""<a href=".secret">.secret</a>"""), body)
+    }
+  }
+
 }

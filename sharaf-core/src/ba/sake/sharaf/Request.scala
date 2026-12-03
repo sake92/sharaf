@@ -19,6 +19,12 @@ trait Request {
   def cookies: Seq[Cookie] =
     CookieHeaders.parse(headers.getOrElse(HttpString("Cookie"), Seq.empty))
 
+  /** The request path as the client sent it: percent-encoded, without the query, keeping any trailing `/`.
+    *
+    * Unlike the routing [[ba.sake.sharaf.routing.Path]], it also keeps any mount prefix the server consumed.
+    */
+  def rawPath: String
+
   def queryParamsRaw: QueryStringMap
 
   /** The query string as received, without the leading `?`; `None` when the URL has no query.

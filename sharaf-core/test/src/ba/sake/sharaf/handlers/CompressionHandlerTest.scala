@@ -20,6 +20,7 @@ class CompressionHandlerTest extends munit.FunSuite {
   private final class TestRequest(acceptEncoding: Seq[String]) extends Request {
     def headers: Map[HttpString, Seq[String]] =
       if acceptEncoding.isEmpty then Map.empty else Map(HttpString("Accept-Encoding") -> acceptEncoding)
+    def rawPath: String = "/"
     def queryParamsRaw: QueryStringMap = Map.empty
   }
 

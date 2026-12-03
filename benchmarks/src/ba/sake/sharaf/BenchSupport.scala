@@ -6,6 +6,7 @@ import ba.sake.querson.QueryStringMap
 
 /** Minimal in-memory request; the body is exposed through [[FixedLengthBodyStream]]. */
 final class BenchRequest(override val headers: Map[HttpString, Seq[String]], body: Array[Byte]) extends Request {
+  override def rawPath: String = "/"
   override def queryParamsRaw: QueryStringMap = Map.empty
   override def bodyInputStream: InputStream = new FixedLengthBodyStream(body)
 }

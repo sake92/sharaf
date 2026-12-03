@@ -15,6 +15,8 @@ final class PotatehSharafRequest(val underlying: ba.sake.potateh.Request) extend
     if values.isEmpty then None else Some(values)
   }
 
+  override def rawPath: String = underlying.rawPath.getOrElse("/")
+
   override lazy val queryParamsRaw: QueryStringMap =
     UrlEncoded.query(underlying.rawQuery.getOrElse(""))
 

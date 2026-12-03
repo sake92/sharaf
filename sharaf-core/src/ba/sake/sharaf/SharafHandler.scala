@@ -19,11 +19,15 @@ object SharafHandler:
   ): SharafHandler =
     RoutesHandler(routess, notFoundHandler)
 
+  /** Serves files from `directoryPath`; see [[ba.sake.sharaf.handlers.FilesHandler]]. A directory serves its
+    * `index.html`; set `directoryListing = true` to list directories that have none (off by default).
+    */
   def files(
       directoryPath: java.nio.file.Path,
-      notFoundHandler: SharafHandler = DefaultNotFoundHandler
+      notFoundHandler: SharafHandler = DefaultNotFoundHandler,
+      directoryListing: Boolean = false
   ): SharafHandler =
-    FilesHandler(directoryPath, notFoundHandler)
+    FilesHandler(directoryPath, notFoundHandler, directoryListing = directoryListing)
 
   def classpathResources(
       rootPath: String,

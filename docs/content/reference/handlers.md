@@ -11,7 +11,7 @@ A `SharafHandler` takes a `RequestContext` and returns a `Response[?]`. The comp
 | Factory | Behavior |
 | --- | --- |
 | `routes(routes, notFoundHandler)` | Dispatches matching application routes and delegates unmatched requests to the fallback. |
-| `files(directoryPath, notFoundHandler)` | Serves GET and HEAD from an existing filesystem directory and delegates missing files to the fallback. Honors single byte `Range` requests (with `If-Range`) on GET; `FilesHandler(..., enableRangeRequests = false)` turns them off. |
+| `files(directoryPath, notFoundHandler, directoryListing)` | Serves GET and HEAD from an existing filesystem directory and delegates missing files to the fallback. A directory serves its `index.html`, after redirecting to a trailing `/`. Directory listing is off by default. Honors single byte `Range` requests (with `If-Range`) on GET; `FilesHandler(..., enableRangeRequests = false)` turns them off. |
 | `classpathResources(rootPath, notFoundHandler)` | Serves packaged resources and delegates misses to the fallback. |
 | `exceptions(next, exceptionMapper)` | Maps exceptions from the wrapped handler using `ExceptionMapper.default` unless a mapper is supplied. |
 | `cors(next, corsSettings)` | Handles CORS using `CorsSettings.default` by default. Passing `CorsSettings.disabled` returns the wrapped handler unchanged. Server routes convenience methods disable CORS by default. |
@@ -33,6 +33,19 @@ val handler = SharafHandler.exceptions(
     SharafHandler.classpathResources("public", SharafHandler.files(Paths.get("public")))
   )
 )
+```
+
+### Directories and listings
+
+When a request names a directory, `FilesHandler` serves its first existing `indexFiles` entry (by default `Seq("index.html")`). A directory URL without a trailing slash, such as `/blog`, is redirected with `301` to `./blog/` (the query string is kept), so relative links in the page resolve inside the directory.
+
+With no index file, the request goes to the fallback, unless `directoryListing = true`. Then the handler renders a plain HTML listing with folders first, then files, each sorted by name, plus size and modification time. That is handy when previewing a static site locally. Names starting with `.` are left out of the listing unless `listHiddenFiles = true`. This only hides them from the listing: they are still served when requested by name. Symlinks that point outside the root are never listed.
+
+```scala
+import java.nio.file.Paths
+import ba.sake.sharaf.*
+
+val preview = SharafHandler.files(Paths.get("site/output"), directoryListing = true)
 ```
 
 The optional JVM module `sharaf-pac4j` provides `Pac4jSecurityHandler` for authentication and authorization. It dispatches the configured callback and logout paths using `Pac4jCallbackHandler` and `Pac4jLogoutHandler`. See [production security](/howtos/security.html) for configuration and persistent sessions.

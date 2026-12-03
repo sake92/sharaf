@@ -84,6 +84,7 @@ class BodyBytesTest extends munit.FunSuite {
     val req = new Request {
       def headers: Map[HttpString, Seq[String]] =
         Map(HttpString("content-length") -> Seq(body.length.toString), HttpString("Content-Type") -> Seq("text/plain"))
+      def rawPath: String = "/"
       def queryParamsRaw: ba.sake.querson.QueryStringMap = Map.empty
       override def bodyInputStream: InputStream = new ByteArrayInputStream(body)
     }

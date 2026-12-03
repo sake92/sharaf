@@ -28,6 +28,9 @@ class Http4sSharafRequest(underlyingRequest: Http4sRequest) extends MultipartReq
       Cookie(name = cookie.name, value = cookie.content)
     }
 
+  override def rawPath: String =
+    underlyingRequest.uri.path.renderString
+
   /* *** QUERY *** */
   override lazy val queryParamsRaw: QueryStringMap =
     underlyingRequest.uri.query.multiParams

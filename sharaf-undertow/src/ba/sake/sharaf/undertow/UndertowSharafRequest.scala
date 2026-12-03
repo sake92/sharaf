@@ -15,6 +15,9 @@ final class UndertowSharafRequest(val underlyingHttpServerExchange: HttpServerEx
       HttpString(name.toString) -> hMap.get(name).asScala.toSeq
     }.toMap
 
+  override lazy val rawPath: String =
+    java.net.URI.create(underlyingHttpServerExchange.getRequestURI).getRawPath
+
   override lazy val queryParamsRaw: QueryStringMap =
     UrlEncoded.query(underlyingHttpServerExchange.getQueryString)
 

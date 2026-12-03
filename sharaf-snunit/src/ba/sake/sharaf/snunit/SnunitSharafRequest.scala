@@ -22,6 +22,11 @@ class SnunitSharafRequest(underlyingRequest: SnunitRequest) extends MultipartReq
     }
     CookieHeaders.parse(cookieHeaders.result())
 
+  override lazy val rawPath: String =
+    val target = underlyingRequest.target
+    val queryAt = target.indexOf('?')
+    if queryAt < 0 then target else target.substring(0, queryAt)
+
   override lazy val queryParamsRaw: QueryStringMap =
     UrlEncoded.query(underlyingRequest.query)
 
