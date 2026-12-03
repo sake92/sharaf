@@ -111,4 +111,27 @@ def SignupView(form: FormState[SignupForm]) =
 - Fields are named like the inputs: `address[street]` or `address.street`, `tags[0]` or `tags.0`.
 - `FormState.filled(value)` prefills a form from an existing value, e.g. to edit a record.
 
+## Confirm a successful submit
+
+After a successful POST, redirect instead of rendering a page, so a browser refresh does not submit the form again.
+To tell the user what happened on the page you redirect to, set a `Flash` message. It can be read during the next
+request only:
+
+```scala
+case POST -> Path("signup") =>
+  val form = Request.current.bodyFormState[SignupForm]
+  form.value match
+    case Some(signup) =>
+      users.create(signup)
+      Flash.set("success", s"Welcome, ${signup.name}!")
+      Response.redirect("/welcome")
+    case None => Response.withBody(SignupView(form)).withStatus(StatusCode.UnprocessableEntity)
+
+case GET -> Path("welcome") =>
+  Response.withBody(WelcomeView(Flash.get("success")))
+```
+
+Flash messages are stored in the session, so wrap your handler with `SharafHandler.sessions`. A message is readable
+any number of times during the next request, then it is gone, even if that request did not read it.
+
 The [request reference](/reference/request.html) lists the supported form parsing types.

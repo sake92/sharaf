@@ -27,6 +27,22 @@ abstract class AbstractSessionHandlerTest extends munit.FunSuite with ServerFixt
       Response.default
     case GET -> Path("session-id") =>
       Response.withBody(Session.current.id)
+    case GET -> Path("flash-set", message) =>
+      Flash.set("info", message)
+      Response.default
+    case GET -> Path("flash-get") =>
+      // read twice: messages stay readable for the whole request
+      val first = Flash.get("info")
+      val second = Flash.get("info")
+      Response.withBody(s"${first.getOrElse("none")},${second.getOrElse("none")}")
+    case GET -> Path("regenerate-and-flash", message) =>
+      Session.current.regenerate()
+      Flash.set("info", message)
+      Response.default
+    case GET -> Path("flash-get-and-set", message) =>
+      val previous = Flash.get("info")
+      Flash.set("info", message)
+      Response.withBody(previous.getOrElse("none"))
   }
 
   private final class StatefulClient(baseUrl: String) {
@@ -103,6 +119,37 @@ abstract class AbstractSessionHandlerTest extends munit.FunSuite with ServerFixt
       assert(store.load(id).nonEmpty)
       request.get(uri"$base/invalidate-and-fail").header("Cookie", s"SESSION=$id").send(httpBackend)
       assertEquals(store.load(id), None)
+    }
+  }
+
+  test("a flash message is readable during the next request only") {
+    withStatefulClient { client =>
+      client.send("flash-set/saved")
+      assertEquals(client.send("flash-get"), "saved,saved")
+      assertEquals(client.send("flash-get"), "none,none")
+    }
+  }
+
+  test("a flash message is not readable during the request that sets it") {
+    withStatefulClient { client =>
+      assertEquals(client.send("flash-get-and-set/first"), "none")
+      assertEquals(client.send("flash-get-and-set/second"), "first")
+      assertEquals(client.send("flash-get"), "second,second")
+    }
+  }
+
+  test("a flash message set together with regenerating the session (login) is shown next") {
+    withStatefulClient { client =>
+      client.send("regenerate-and-flash/welcome")
+      assertEquals(client.send("flash-get"), "welcome,welcome")
+    }
+  }
+
+  test("any request in between uses up a flash message") {
+    withStatefulClient { client =>
+      client.send("flash-set/saved")
+      client.send("session-id")
+      assertEquals(client.send("flash-get"), "none,none")
     }
   }
 

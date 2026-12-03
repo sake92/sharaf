@@ -1,5 +1,6 @@
 
 ## Unreleased
+- add `Flash` messages for the next request, stored in the session
 - add `Request.bodyFormState` and `FormState` for showing HTML forms again with submitted values and per-field errors
 - add `SharafHandler.securityHeaders` with `SecurityHeadersSettings` (CSP, HSTS, `nosniff`, frame options, referrer and opener policies)
 - add `SharafHandler.compression` with pluggable `ContentEncoder`s, chosen by `Accept-Encoding` quality
