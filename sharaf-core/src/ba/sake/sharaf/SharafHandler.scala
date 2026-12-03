@@ -45,6 +45,13 @@ object SharafHandler:
     if corsSettings eq CorsSettings.disabled then next
     else CorsHandler(corsSettings, next)
 
+  /** Logs one line per request with Scribe and gives each request an ID (from `X-Request-Id`, or generated), available
+    * as [[RequestId.current]], in Scribe's MDC and in the response's `X-Request-Id` header. Put it outermost, so it logs
+    * the final status.
+    */
+  def accessLog(next: SharafHandler): SharafHandler =
+    AccessLogHandler(next)
+
   /** Adds security response headers (CSP, HSTS, `X-Content-Type-Options`, ...) from `settings`. A header the response
     * already sets or removes is left alone, so routes can override one header.
     */

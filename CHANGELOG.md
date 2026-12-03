@@ -1,5 +1,6 @@
 
 ## Unreleased
+- add `SharafHandler.accessLog` and `RequestId`; log with Scribe, including unhandled exceptions (was `printStackTrace`)
 - add one-time `Flash` messages, stored in the session and deleted after the request that reads them
 - add `Request.bodyFormState` and `FormState` for showing HTML forms again with submitted values and per-field errors
 - add `SharafHandler.securityHeaders` with `SecurityHeadersSettings` (CSP, HSTS, `nosniff`, frame options, referrer and opener policies)

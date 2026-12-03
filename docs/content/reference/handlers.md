@@ -15,6 +15,7 @@ A `SharafHandler` takes a `RequestContext` and returns a `Response[?]`. The comp
 | `classpathResources(rootPath, notFoundHandler)` | Serves packaged resources and delegates misses to the fallback. |
 | `exceptions(next, exceptionMapper)` | Maps exceptions from the wrapped handler using `ExceptionMapper.default` unless a mapper is supplied. |
 | `cors(next, corsSettings)` | Handles CORS using `CorsSettings.default` by default. Passing `CorsSettings.disabled` returns the wrapped handler unchanged. Server routes convenience methods disable CORS by default. |
+| `accessLog(next)` | Logs one line per request with Scribe and gives each request an ID (`X-Request-Id`, `RequestId.current`, Scribe MDC). Put it outermost. See [logging and request IDs](/howtos/logging.html). |
 | `securityHeaders(next, settings)` | Adds CSP, HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy` and `Cross-Origin-Opener-Policy` using `SecurityHeadersSettings.default` by default. Headers the response already sets or removes are left alone. See [security headers](/howtos/security-headers.html). |
 | `gzip(next, settings)` | Streams gzip compression for eligible responses when the client accepts gzip. See [response compression](/howtos/response-compression.html) for media types and settings. |
 | `compression(next, settings)` | Streams eligible responses through the best of `settings.encoders` that the client accepts; gzip only by default. The optional JVM module `sharaf-brotli` adds a brotli encoder. See [response compression](/howtos/response-compression.html). |

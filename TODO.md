@@ -27,3 +27,8 @@ Out of scope on purpose: streaming, actors, background jobs, mailers, effect sys
 - [ ] **Dev loop**: documented restart-on-change (deder watch?) and optional browser live-reload.
 - [ ] **Building URLs from routes**: links that can't silently break when a route changes, e.g. typed path helpers
   per controller (pattern-matched routes can't be reversed).
+
+
+# improve perf
+. static-tls: no precompressed files (Sharaf FilesHandler)
+The client sends Accept-Encoding: br;q=1, gzip;q=0.8 and every text asset has .br/.gz siblings, but FilesHandler sends the plain file: 1242 KiB per 20-request rotation instead of 318 KiB (3.9x). Requesting the siblings directly (upper bound, scripts/static-precompressed.lua): 39k -> 73k rps, 101 -> 54µs/req. Remaining cost: TLS 65% (AES-GCM 21% self), GC 23%. Also per request: four stat calls (exists, isRegularFile, size, getLastModifiedTime; one readAttributes would do) and a new 64 KiB buffer (FilesHandler.scala:231).

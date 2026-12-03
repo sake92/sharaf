@@ -32,7 +32,7 @@ final class ClasspathResourcesHandler(
       catch {
         case _: NotFoundException => notFoundHandler.handle(context)
         case other =>
-          other.printStackTrace()
+          scribe.error(s"Failed to serve classpath resource $relativePath", other)
           throw other
       }
     res

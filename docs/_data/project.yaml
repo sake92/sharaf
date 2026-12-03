@@ -63,6 +63,8 @@ howtos:
     url: "/howtos/upload-file.html"
   - label: "External Config"
     url: "/howtos/external-config.html"
+  - label: "Logging and Request IDs"
+    url: "/howtos/logging.html"
   - label: "Security Headers"
     url: "/howtos/security-headers.html"
   - label: "CORS"

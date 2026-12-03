@@ -16,4 +16,6 @@ The coordinates below use Scala 3.9.0 and Sharaf {{site.data.project.artifact.ve
 
 Derivation of `JsonRW`, `QueryStringRW` and `FormDataRW` handles case class default values without extra scalac flags. Sharaf releases up to 0.24.x needed `-Yretain-trees` for Querson and Formson defaults.
 
+`sharaf-core` depends on [Scribe](https://github.com/outr/scribe) for logging; see [logging and request IDs](/howtos/logging.html).
+
 The [servers and platforms reference](/reference/servers.html) lists other Sharaf artifacts.

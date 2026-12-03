@@ -54,13 +54,13 @@ object ExceptionMapper {
             case e: formson.FormsonException =>
               Response.withBody(e.getMessage).withStatus(StatusCode.BadRequest)
             case other =>
-              other.printStackTrace()
+              scribe.error("Unhandled exception", other)
               Response.withBody("Server error").withStatus(StatusCode.InternalServerError)
         case None =>
-          se.printStackTrace()
+          scribe.error("Unhandled exception", se)
           Response.withBody("Server error").withStatus(StatusCode.InternalServerError)
     case NonFatal(unknown) =>
-      unknown.printStackTrace()
+      scribe.error("Unhandled exception", unknown)
       Response.withBody("Server error").withStatus(StatusCode.InternalServerError)
   }
 
@@ -128,17 +128,17 @@ object ExceptionMapper {
                 ProblemDetails(StatusCode.BadRequest.code, "Form parsing errors", invalidArguments = parsingErrors)
               Response.withBody(problemDetails).withStatus(StatusCode.BadRequest)
             case other =>
-              other.printStackTrace()
+              scribe.error("Unhandled exception", other)
               Response
                 .withBody(ProblemDetails(StatusCode.InternalServerError.code, "Server error", ""))
                 .withStatus(StatusCode.InternalServerError)
         case None =>
-          se.printStackTrace()
+          scribe.error("Unhandled exception", se)
           Response
             .withBody(ProblemDetails(StatusCode.InternalServerError.code, "Server error", ""))
             .withStatus(StatusCode.InternalServerError)
     case NonFatal(unknown) =>
-      unknown.printStackTrace()
+      scribe.error("Unhandled exception", unknown)
       Response
         .withBody(ProblemDetails(StatusCode.InternalServerError.code, "Server error", ""))
         .withStatus(StatusCode.InternalServerError)
