@@ -20,6 +20,7 @@ local const versions = new {
   sttp = "4.0.27"
   twirl = "2.1.0-M9"
   undertow = "2.4.3.Final"
+  brotli4j = "1.24.0"
   pac4j = "6.5.8"
   http4s = "1.0.0-M48"
   logback = "1.6.4"
@@ -338,6 +339,33 @@ local const sharafUndertowModules =
     }
   }.get
 
+local const sharafBrotliModules =
+  new CreateScalaModules {
+    root = "sharaf-brotli"
+    template = (baseTemplate) {
+      pomSettings {
+        artifactId = "sharaf-brotli"
+        name = "Sharaf Brotli"
+        description = "Brotli response compression for Sharaf"
+      }
+      moduleDeps {
+        sharafCoreModules.jvm
+      }
+      // brotli4j picks the native library for the build machine's OS through Maven profiles.
+      deps { "com.aayushatharva.brotli4j:brotli4j:\(versions.brotli4j)" }
+      publish = true
+    }
+    testTemplate = (baseTemplate.asTest()) {
+      moduleDeps {
+        sharafCoreModules.jvm_test
+        sharafUndertowModules.main
+      }
+      deps {
+        "org.scalameta::munit::\(versions.munit)"
+      }
+    }
+  }.get
+
 local const sharafPac4jModules =
   new CreateScalaModules {
     root = "sharaf-pac4j"
@@ -467,7 +495,12 @@ local const sharafPotatehModules =
 local const benchmarksJvm = (baseTemplate) {
   id = "benchmarks-jvm"
   root = "benchmarks"
-  moduleDeps { sharafPotatehModules.jvm }
+  // JVM-only benchmarks, such as brotli's JNI encoder
+  sources { "src-jvm" }
+  moduleDeps {
+    sharafPotatehModules.jvm
+    sharafBrotliModules.main
+  }
   deps { ...microbench.deps() }
 }
 
@@ -514,6 +547,7 @@ local const allModules: Listing<DederModule> = new {
   sharafJdbcSessionModules.native
   sharafJdbcSessionModules.native_test
   ...sharafUndertowModules.all
+  ...sharafBrotliModules.all
   sharafHttp4sModules.jvm
   sharafHttp4sModules.jvm_test
   sharafHttp4sModules.native

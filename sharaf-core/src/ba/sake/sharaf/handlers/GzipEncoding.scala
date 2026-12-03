@@ -4,6 +4,38 @@ import java.io.{IOException, OutputStream}
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.zip.{CRC32, Deflater}
 
+import ba.sake.sharaf.ContentEncoder
+
+/** Gzip with a bounded pool of reusable encoders, shared by the responses of the handlers that use it. */
+private[sharaf] final class GzipContentEncoder(level: Int, bufferSize: Int) extends ContentEncoder {
+  require(level >= 1 && level <= 9, "Gzip level must be between 1 and 9")
+  require(bufferSize > 0, "Gzip buffer size must be positive")
+
+  private val encoders = new GzipEncoderPool(level, bufferSize, GzipEncoderPool.defaultCapacity)
+
+  override val name: String = "gzip"
+
+  override def encode(output: OutputStream)(writeBody: OutputStream => Unit): Unit = {
+    val encoder = encoders.borrow()
+    var gzip: GzipEncoderOutputStream = null
+    var completed = false
+    try {
+      gzip = new GzipEncoderOutputStream(output, encoder)
+      writeBody(gzip)
+      gzip.finish()
+      completed = true
+    } finally {
+      if gzip != null then gzip.detach()
+      encoders.release(encoder, reusable = completed)
+    }
+  }
+}
+
+private[sharaf] object GzipContentEncoder {
+  val DefaultLevel = 6
+  val DefaultBufferSize: Int = 8 * 1024
+}
+
 /** Reusable gzip state for one response at a time: a raw (no zlib header) Deflater, its output buffer and a checksum.
   * Creating a Deflater allocates and zeroes about 256 KiB of native zlib state, so it is reused across responses.
   */

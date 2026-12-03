@@ -1,5 +1,7 @@
 
 ## Unreleased
+- add `SharafHandler.compression` with pluggable `ContentEncoder`s, chosen by `Accept-Encoding` quality
+- add the JVM `sharaf-brotli` module with a brotli4j-based `br` encoder
 - disable CORS by default on server route convenience methods
 - add `CorsSettings.disabled` for explicitly removing CORS processing
 - reduce CORS hot-path header lookups

@@ -46,6 +46,7 @@ deder exec -t publishLocal                 # publish jars to local ~/.ivy2
 - **Existing core dependencies**: reuse Tupson for JSON, sttp client4 for outbound HTTP/tests, Formson for forms, Querson for queries, and Validson for validation. Avoid parallel JSON libraries or `java.net.http.HttpClient` unless a concrete requirement calls for them; select a platform-compatible sttp backend.
 - **Request validation** belongs at the route boundary. Define input constraints with `ba.sake.validson.Validator[T]` and use `Request.current.bodyJsonValidated[T]`, `bodyFormValidated[T]`, or `queryParamsValidated[T]`. Plain `bodyJson[T]`, `bodyForm[T]`, and `queryParams[T]` only parse. See `docs/content/tutorials/validation.md`.
 - **Business rule failures** such as duplicate records or invalid state transitions should be explicit domain results (for example, `Either[DomainError, T]`). Map them to HTTP responses in the route. Reserve exceptions in business logic for unexpected failures.
+- **Response compression**: `SharafHandler.gzip` or `SharafHandler.compression` with `ContentEncoder`s; JVM brotli lives in `sharaf-brotli` (brotli4j). See `docs/content/howtos/response-compression.md`.
 - **Multipart forms** have adapter-specific support. See `docs/content/reference/servers.md`.
 - **Server adapters**: Undertow is stable; http4s is beta; Potateh and snunit are experimental. Check platform and multipart support in `docs/content/reference/servers.md`.
 - **Authentication (JVM)**: use `sharaf-pac4j` (`Pac4jSecurityConfig`, `Pac4jSecurityHandler`, `SecurityService`); add pac4j HTTP/JWT/OAuth/OIDC modules as needed. Follow `examples/user-pass-form/`, `examples/jwt/`, `examples/oauth2/`, and `sharaf-pac4j/test/`. Production browser auth needs HTTPS, CSRF protection, shared persistent sessions for replicas, and external secrets; stateless bearer APIs can use `NoOpSessionStore`.
@@ -68,6 +69,7 @@ deder exec -t publishLocal                 # publish jars to local ~/.ivy2
 | `sharaf-snunit` | `ba.sake.sharaf.snunit` |
 | `sharaf-hepek-components` | `ba.sake.sharaf.hepek` |
 | `sharaf-pac4j` | `ba.sake.sharaf.pac4j` |
+| `sharaf-brotli` | `ba.sake.sharaf.brotli` |
 | `sharaf-jdbc-session` | `ba.sake.sharaf.session.jdbc` |
 | `validson` | `ba.sake.validson` |
 | `querson` | `ba.sake.querson` |

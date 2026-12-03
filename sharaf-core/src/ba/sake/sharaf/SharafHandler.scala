@@ -49,6 +49,14 @@ object SharafHandler:
   def gzip(next: SharafHandler, settings: GzipSettings = GzipSettings.default): SharafHandler =
     GzipHandler(settings, next)
 
+  /** Encodes eligible response bodies with the best of `settings.encoders` that the request accepts.
+    *
+    * The highest `Accept-Encoding` quality wins, and ties go to the encoder listed first. Like [[gzip]], the encoded
+    * body is streamed, so its length is not known in advance.
+    */
+  def compression(next: SharafHandler, settings: CompressionSettings = CompressionSettings.default): SharafHandler =
+    CompressionHandler(settings, next)
+
   def sessions(
       next: SharafHandler,
       store: Option[SessionStore] = None,

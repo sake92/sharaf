@@ -21,6 +21,7 @@ Arguments after `--` are JMH options on both platforms, including `-p shape=text
 | Benchmark | Measures |
 | --- | --- |
 | `BodyReadBenchmark` | `Request.bodyString` on a body stream that, like Potateh 0.6.0's, does not override `readAllBytes`. |
+| `BrotliBenchmark` | JVM only: `CompressionHandler` with brotli (qualities 1, 4, 5) and gzip (levels 1, 6) on the same JSON as `GzipBenchmark`. |
 | `GzipBenchmark` | `GzipHandler` at level 3, compared with the uncompressed response and with deflating on a reused `Deflater`. |
 | `HeaderUpdatesBenchmark` | Resolving a response's header updates against its body's default headers. |
 | `QueryParseBenchmark` | Parsing a flat query map into a case class, and detecting urlencoded form Content-Types. |
@@ -29,7 +30,8 @@ Arguments after `--` are JMH options on both platforms, including `-p shape=text
 | `UrlQueryBenchmark` | Decoding a raw query string: plain, percent-escaped, repeated and empty values. |
 | `ToResponseBenchmark` | Sharaf-to-Potateh response conversion; `toResponseAndWrite` also writes the head and body. |
 
-Every source must compile on both platforms. SMH needs benchmark methods to return a concrete type (`AnyRef`, not
+Every source in `src/` must compile on both platforms; JVM-only benchmarks, such as `BrotliBenchmark`, live in
+`src-jvm/`. SMH needs benchmark methods to return a concrete type (`AnyRef`, not
 `Any`) and benchmark classes to be top-level and not `private`. Benchmarks of `private[sharaf]` or
 `private[potateh]` code live in those packages.
 

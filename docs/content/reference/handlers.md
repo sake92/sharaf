@@ -16,6 +16,7 @@ A `SharafHandler` takes a `RequestContext` and returns a `Response[?]`. The comp
 | `exceptions(next, exceptionMapper)` | Maps exceptions from the wrapped handler using `ExceptionMapper.default` unless a mapper is supplied. |
 | `cors(next, corsSettings)` | Handles CORS using `CorsSettings.default` by default. Passing `CorsSettings.disabled` returns the wrapped handler unchanged. Server routes convenience methods disable CORS by default. |
 | `gzip(next, settings)` | Streams gzip compression for eligible responses when the client accepts gzip. See [response compression](/howtos/response-compression.html) for media types and settings. |
+| `compression(next, settings)` | Streams eligible responses through the best of `settings.encoders` that the client accepts; gzip only by default. The optional JVM module `sharaf-brotli` adds a brotli encoder. See [response compression](/howtos/response-compression.html). |
 | `sessions(next, store, config)` | Enables sessions with `SessionConfig.default` and an in-memory store by default. Pass `Some(store)` to provide a session store. |
 
 Routes, files, and classpath resources default to `DefaultNotFoundHandler`, which returns `404 Not Found`. A fallback receives the original request.
