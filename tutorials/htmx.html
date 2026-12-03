@@ -6,6 +6,16 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Sharaf Tutorial HTMX">
   <title>HTMX | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/tutorials/htmx.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="HTMX">
+  <meta property="og:description" content="Sharaf Tutorial HTMX">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/tutorials/htmx.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="HTMX">
+  <meta name="twitter:description" content="Sharaf Tutorial HTMX">
   <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -90,6 +100,16 @@ println(<span class="hljs-string">s"Server started at http://localhost:8181"</sp
      <p>Go to <a href="http://localhost:8181">http://localhost:8181</a>
       <br>
       to see how it works.</p>
+     <h2 id="fragment-or-full-page-from-the-same-url">Fragment or full page from the same URL<a href="#fragment-or-full-page-from-the-same-url" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>A URL can return just a fragment for htmx requests and the full page otherwise, e.g. for a link that works with and without htmx. <code>Request.current.isHtmx</code> tells them apart:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.sharaf.htmx.*
+
+<span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"customers"</span>) =&gt;
+  <span class="hljs-keyword">val</span> customers = customerRepo.findAll()
+  <span class="hljs-keyword">val</span> body = <span class="hljs-keyword">if</span> <span class="hljs-type">Request</span>.current.isHtmx <span class="hljs-keyword">then</span> <span class="hljs-type">CustomerRows</span>(customers) <span class="hljs-keyword">else</span> <span class="hljs-type">CustomersPage</span>(customers)
+  <span class="hljs-type">Response</span>.withBody(body).settingHeader(<span class="hljs-string">"Vary"</span>, <span class="hljs-string">"HX-Request"</span>)
+</code></pre>
+     <p>Send <code>Vary: HX-Request</code> with such responses. Without it, the browser can cache the fragment under the page's URL and show the fragment alone, without the page around it, when the user goes back. Use <code>Request.current.isHtmxBoosted</code> for links and forms with <code>hx-boost</code>, and <code>htmxTarget</code> to see which element the response will be swapped into.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/tests.html">⬅️ Tests</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/tutorials/sse.html">Server Sent Events ➡️</a>
      </div>
@@ -99,7 +119,10 @@ println(<span class="hljs-string">s"Server started at http://localhost:8181"</sp
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#htmx">HTMX</a></li>
+        <li><a href="#htmx">HTMX</a>
+         <ul>
+          <li><a href="#fragment-or-full-page-from-the-same-url">Fragment or full page from the same URL</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>

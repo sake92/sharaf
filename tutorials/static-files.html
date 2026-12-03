@@ -6,6 +6,16 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Sharaf Tutorial Static Files">
   <title>Static Files | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/tutorials/static-files.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Static Files">
+  <meta property="og:description" content="Sharaf Tutorial Static Files">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/tutorials/static-files.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Static Files">
+  <meta name="twitter:description" content="Sharaf Tutorial Static Files">
   <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -74,6 +84,7 @@ println(<span class="hljs-string">s"Server started at http://localhost:8181"</sp
      <p>Go to <a href="http://localhost:8181/example.js">http://localhost:8181/example.js</a>.
       <br>
       You will see the <code>example.js</code> contents served.</p>
+     <p>To serve <code>.br</code>/<code>.gz</code> files compressed at build time, pass <code>precompressed = Seq("br", "gzip")</code> to <code>SharafHandler.files</code>; see <a href="https://sake92.github.io/sharaf/howtos/response-compression.html#precompressed-static-files">precompressed static files</a>.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/query-params.html">⬅️ Query Params</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/tutorials/html.html">HTML ➡️</a>
      </div>

@@ -6,6 +6,16 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Sharaf How To Response Compression">
   <title>Response Compression | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/howtos/response-compression.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Response Compression">
+  <meta property="og:description" content="Sharaf How To Response Compression">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/howtos/response-compression.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Response Compression">
+  <meta name="twitter:description" content="Sharaf How To Response Compression">
   <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -39,7 +49,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="response-compression">Response Compression<a href="#response-compression" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Response compression is opt-in. Wrap the application handler with <code>SharafHandler.gzip</code>:</p>
+     <p>Response compression is opt-in. Wrap the application handler with <code>SharafHandler.gzip</code>, or with <code>SharafHandler.compression</code> to offer <a href="#brotli">several encodings</a>:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.exceptions(
   <span class="hljs-type">SharafHandler</span>.gzip(<span class="hljs-type">SharafHandler</span>.routes(routes)),
   <span class="hljs-type">ExceptionMapper</span>.<span class="hljs-keyword">default</span>
@@ -51,6 +61,31 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> settings = <span class="hljs-type">GzipSettings</span>.<span class="hljs-keyword">default</span>.withLevel(<span class="hljs-number">1</span>)
 <span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.gzip(<span class="hljs-type">SharafHandler</span>.routes(routes), settings)
 </code></pre>
+     <h2 id="brotli">Brotli<a href="#brotli" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Brotli (<code>br</code>) usually makes text and JSON responses noticeably smaller than gzip does: about 25–50% smaller than gzip level 6 on JSON responses of 1–80 KB at brotli's quality 4. On the JVM it is available from the optional <code>sharaf-brotli</code> module, which uses <a href="https://github.com/hyperxpro/Brotli4j">brotli4j</a>'s native encoder.</p>
+     <p><code>SharafHandler.compression</code> takes several encoders in preference order. It uses the one with the highest <code>Accept-Encoding</code> quality, and the first one listed on a tie, so this prefers brotli and falls back to gzip for clients that do not accept it:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.sharaf.brotli.<span class="hljs-type">Brotli</span>
+
+<span class="hljs-keyword">val</span> settings = <span class="hljs-type">CompressionSettings</span>.<span class="hljs-keyword">default</span>.withEncoders(<span class="hljs-type">Brotli</span>.encoder(), <span class="hljs-type">ContentEncoder</span>.gzip())
+<span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.compression(<span class="hljs-type">SharafHandler</span>.routes(routes), settings)
+</code></pre>
+     <p>The default quality is 4. In <code>BrotliBenchmark</code> on JSON, it costs about as much CPU as gzip level 6 at 8 KB and half as much at 80 KB. Small responses cost more: about 1.6–2× gzip level 6 at 1–4 KB, because brotli's native encoder state cannot be reused, so each response creates its own. Quality 1 costs about as much as gzip level 1. Higher qualities compress better but slow down quickly; 11, brotli's own default, is meant for files compressed ahead of time, not for every response:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.sharaf.brotli.{<span class="hljs-type">Brotli</span>, <span class="hljs-type">BrotliSettings</span>}
+
+<span class="hljs-keyword">val</span> brotli = <span class="hljs-type">Brotli</span>.encoder(<span class="hljs-type">BrotliSettings</span>.<span class="hljs-keyword">default</span>.withQuality(<span class="hljs-number">5</span>))
+</code></pre>
+     <p>brotli4j selects its native library through Maven profiles for the operating system and architecture of the machine that builds the application. When you build on one platform and run on another, for example a fat JAR built on macOS and deployed to Linux, add the native artifact for the target platform as well, such as <code>com.aayushatharva.brotli4j:native-linux-x86_64</code> or <code>native-linux-aarch64</code>, in the same version as <code>brotli4j</code>. <code>Brotli.encoder()</code> fails when no native library loads; check <code>Brotli.isAvailable</code> to fall back to gzip instead:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> encoders =
+  <span class="hljs-keyword">if</span> <span class="hljs-type">Brotli</span>.isAvailable <span class="hljs-keyword">then</span> <span class="hljs-type">Seq</span>(<span class="hljs-type">Brotli</span>.encoder(), <span class="hljs-type">ContentEncoder</span>.gzip())
+  <span class="hljs-keyword">else</span> <span class="hljs-type">Seq</span>(<span class="hljs-type">ContentEncoder</span>.gzip())
+<span class="hljs-keyword">val</span> settings = <span class="hljs-type">CompressionSettings</span>.<span class="hljs-keyword">default</span>.withEncoders(encoders*)
+</code></pre>
+     <p>Brotli is not available on Scala Native.</p>
+     <h2 id="precompressed-static-files">Precompressed static files<a href="#precompressed-static-files" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Static files do not need to be compressed on every request. Compress them once at build time, at the highest quality (for example <code>brotli -q 11 app.js</code> and <code>gzip -9 -k app.js</code>), and let <code>SharafHandler.files</code> serve the compressed siblings:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.files(<span class="hljs-type">Paths</span>.get(<span class="hljs-string">"public"</span>), precompressed = <span class="hljs-type">Seq</span>(<span class="hljs-string">"br"</span>, <span class="hljs-string">"gzip"</span>))
+</code></pre>
+     <p>For <code>app.js</code>, the handler serves <code>app.js.br</code> or <code>app.js.gz</code> when the request accepts that encoding, choosing by <code>Accept-Encoding</code> quality as <code>SharafHandler.compression</code> does. Supported codings are <code>br</code> (<code>.br</code>), <code>gzip</code> (<code>.gz</code>) and <code>zstd</code> (<code>.zst</code>). The response keeps the original's <code>Content-Type</code>, adds <code>Content-Encoding</code> and <code>Vary: Accept-Encoding</code>, and has its own <code>ETag</code>, so caching and range requests work on the compressed file. Files without a sibling are served as they are, and a sibling older than its file is ignored, so a stale build output never replaces newer content. Precompressed responses already have a <code>Content-Encoding</code>, so a <code>compression</code> or <code>gzip</code> handler around them leaves them alone.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/howtos/response-body.html">⬅️ Response Body</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/https.html">Serve HTTPS on the JVM ➡️</a>
      </div>
@@ -60,7 +95,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#response-compression">Response Compression</a></li>
+        <li><a href="#response-compression">Response Compression</a>
+         <ul>
+          <li><a href="#brotli">Brotli</a></li>
+          <li><a href="#precompressed-static-files">Precompressed static files</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>

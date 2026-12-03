@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Sharaf How To translate pages with Babel, picking the language per request">
+  <title>Internationalization (i18n) | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/howtos/i18n.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Internationalization (i18n)">
+  <meta property="og:description" content="Sharaf How To translate pages with Babel, picking the language per request">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/howtos/i18n.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Internationalization (i18n)">
+  <meta name="twitter:description" content="Sharaf How To translate pages with Babel, picking the language per request">
+  <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/sharaf/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/sharaf/">Sharaf Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/sharaf/tutorials">Tutorials</a> <a href="https://sake92.github.io/sharaf/howtos">How-Tos</a> <a href="https://sake92.github.io/sharaf/reference">Reference</a> <a href="https://sake92.github.io/sharaf/philosophy">Philosophy</a>
+    </div>
+    <form action="https://sake92.github.io/sharaf/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="internationalization-i18n">Internationalization (i18n)<a href="#internationalization-i18n" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Sharaf has no i18n module of its own. This how-to uses <a href="https://github.com/taig/babel">Babel</a> for typed translations and adds a small <code>I18n</code> helper that picks the language for each request. The <a href="#complete-runnable-example">complete example</a> runs with Scala CLI.</p>
+     <h2 id="translations">Translations<a href="#translations" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Put one HOCON file per language on the classpath, named by its language tag, e.g. <code>resources/i18n/en.conf</code>:</p>
+     <pre><code class="language-hocon">title = "Customers"
+greeting = "Hello, {0}!"
+customers {
+  0 = "No customers yet."
+  1 = "One customer."
+  "*" = "{0} customers."
+}
+</code></pre>
+     <p>and <code>resources/i18n/de.conf</code>:</p>
+     <pre><code class="language-hocon">title = "Kunden"
+greeting = "Hallo, {0}!"
+customers {
+  0 = "Noch keine Kunden."
+  1 = "Ein Kunde."
+  "*" = "{0} Kunden."
+}
+</code></pre>
+     <p>Describe them with a case class. Babel decodes every file into it:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">io.taig::babel-generic:0.6.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">org.ekrich::sconfig:2.1.0</span>
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Messages</span>(<span class="hljs-params">title: <span class="hljs-type">String</span>, greeting: <span class="hljs-type">StringFormat1</span>, customers: <span class="hljs-type">Quantities</span>[<span class="hljs-type">StringFormat1</span>]</span>)</span>
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Messages</span></span>:
+  <span class="hljs-keyword">given</span> <span class="hljs-type">Decoder</span>[<span class="hljs-type">Messages</span>] = deriveDecoder[<span class="hljs-type">Messages</span>]
+</code></pre>
+     <ul>
+      <li><code>String</code> is plain text.</li>
+      <li><code>StringFormat1</code> ... <code>StringFormat22</code> take that many <code>String</code> arguments, <code>{0}</code>, <code>{1}</code>, ... in the text. The argument count is checked by the compiler, and each language can put them in its own order.</li>
+      <li><code>Quantities[T]</code> picks a text by number: exact numbers (<code>0</code>, <code>1</code>), ranges (<code>"2-4"</code>) and <code>"*"</code> for everything else.</li>
+     </ul>
+     <p>The translations are loaded once, at startup. A missing key, an extra placeholder or a missing default language stops the application with an error like <code>Missing key [title]</code>, instead of breaking a page later.</p>
+     <p>Babel's own loader needs cats-effect, so the example reads the files with <a href="https://github.com/ekrich/sconfig">sconfig</a> directly, in about ten lines, and depends only on <code>babel-core</code>, <code>babel-generic</code> and <code>sconfig</code>.</p>
+     <h2 id="picking-the-language">Picking the language<a href="#picking-the-language" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Create the helper with the supported languages and the default one, and wrap the route body in <code>withLang</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> i18n = <span class="hljs-type">I18n</span>[<span class="hljs-type">Messages</span>](<span class="hljs-string">"i18n"</span>, languages = <span class="hljs-type">Seq</span>(<span class="hljs-string">"en"</span>, <span class="hljs-string">"de"</span>, <span class="hljs-string">"bs"</span>), <span class="hljs-keyword">default</span> = <span class="hljs-string">"en"</span>)
+
+<span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>() =&gt;
+    i18n.withLang {
+      <span class="hljs-keyword">val</span> t = i18n.messages
+      <span class="hljs-type">Response</span>.withBody(<span class="hljs-string">html""</span><span class="hljs-string">"
+        &lt;html lang="</span>${i18n.locale.printLanguageTag}<span class="hljs-string">"&gt;
+          &lt;h1&gt;${t.title}&lt;/h1&gt;
+          &lt;p&gt;${t.greeting("</span><span class="hljs-type">D</span>ž<span class="hljs-string">emal")}&lt;/p&gt;
+          &lt;p&gt;<span class="hljs-subst">${t.customers(count)(count.toString)}</span>&lt;/p&gt;
+        &lt;/html&gt;
+      "</span><span class="hljs-string">""</span>)
+    }
+</code></pre>
+     <p><code>withLang</code> uses the first supported language from:</p>
+     <ol>
+      <li>the <code>?lang=de</code> query parameter, which is also remembered in a <code>lang</code> cookie, so a language switcher is a plain link;</li>
+      <li>the <code>lang</code> cookie;</li>
+      <li>the <code>Accept-Language</code> header, by quality: for <code>fr, de;q=0.5</code> and no French translations, German;</li>
+      <li>the default language.</li>
+     </ol>
+     <p>A regional language falls back to its base language: <code>Accept-Language: de-AT</code> uses <code>de.conf</code>. For Austrian texts, add <code>de-AT.conf</code> and list <code>"de-AT"</code> in <code>languages</code>. Texts missing from a language are not filled in from the default one; Babel requires every key in every file.</p>
+     <p>Inside <code>withLang</code>, <code>i18n.messages</code> and <code>i18n.locale</code> are available without passing anything around, because the language is a context parameter. Helpers that render page parts can ask for it too:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">footer</span></span>(<span class="hljs-keyword">using</span> i18n.<span class="hljs-type">Lang</span>): <span class="hljs-type">Html</span> = <span class="hljs-string">html"&lt;footer&gt;<span class="hljs-subst">${i18n.messages.title}</span>&lt;/footer&gt;"</span>
+</code></pre>
+     <h2 id="things-to-know">Things to know<a href="#things-to-know" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><strong>Plurals</strong>: <code>Quantities</code> matches exact numbers and ranges, not the <a href="https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html">CLDR plural rules</a>. That is enough for English or German. Languages like Bosnian, Russian or Arabic need more: <code>"2-4"</code> covers 3 but not 23, which also takes the "few" form.</li>
+      <li><strong>Numbers and dates</strong>: arguments are strings, so format numbers and dates for the language before passing them, e.g. with <code>java.text.NumberFormat.getInstance(java.util.Locale.forLanguageTag(i18n.locale.printLanguageTag))</code>.</li>
+      <li><strong>Caches</strong>: the same URL returns different languages. If a shared cache or CDN stores the pages, add <code>Vary: Accept-Language, Cookie</code>, or put the language in the URL (<code>/de/customers</code>) instead.</li>
+      <li><strong>Validation messages</strong>: Validson's messages are in English. Translate the fields you show, e.g. by mapping each error's path to a key in <code>Messages</code>.</li>
+      <li><strong>Platforms</strong>: Babel runs on the JVM and Scala.js, not on Scala Native.</li>
+     </ul>
+     <h2 id="complete-runnable-example">Complete runnable example<a href="#complete-runnable-example" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><a href="https://github.com/sake92/sharaf/tree/main/examples/scala-cli/i18n.sc">Source</a>, with the translations in <a href="https://github.com/sake92/sharaf/tree/main/examples/scala-cli/resources/i18n">examples/scala-cli/resources/i18n</a>. Run it with <code>scala-cli run i18n.sc</code> from <code>examples/scala-cli</code>, then open <a href="http://localhost:8181/?lang=de">http://localhost:8181/?lang=de</a>. The listing is synchronized from the source.</p>
+     <!-- example:start examples/scala-cli/i18n.sc -->
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.24.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">io.taig::babel-generic:0.6.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">org.ekrich::sconfig:2.1.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">resourceDir</span> <span class="hljs-string">resources</span>
+
+<span class="hljs-keyword">import</span> scala.jdk.<span class="hljs-type">CollectionConverters</span>.*
+<span class="hljs-keyword">import</span> org.ekrich.config.<span class="hljs-type">ConfigFactory</span>
+<span class="hljs-keyword">import</span> io.taig.babel.{<span class="hljs-type">Babel</span>, <span class="hljs-type">Decoder</span>, <span class="hljs-type">Locale</span>, <span class="hljs-type">NonEmptyTranslations</span>, <span class="hljs-type">Quantities</span>, <span class="hljs-type">StringFormat1</span>, <span class="hljs-type">Translation</span>, <span class="hljs-type">Translations</span>}
+<span class="hljs-keyword">import</span> io.taig.babel.generic.semiauto.deriveDecoder
+<span class="hljs-keyword">import</span> ba.sake.sharaf.{*, <span class="hljs-keyword">given</span>}
+<span class="hljs-keyword">import</span> ba.sake.sharaf.potateh.<span class="hljs-type">PotatehSharafServer</span>
+
+<span class="hljs-comment">// The app's texts: one case class, one HOCON file per language in resources/i18n/&lt;lang&gt;.conf</span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Messages</span>(<span class="hljs-params">title: <span class="hljs-type">String</span>, greeting: <span class="hljs-type">StringFormat1</span>, customers: <span class="hljs-type">Quantities</span>[<span class="hljs-type">StringFormat1</span>]</span>)</span>
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Messages</span></span>:
+  <span class="hljs-keyword">given</span> <span class="hljs-type">Decoder</span>[<span class="hljs-type">Messages</span>] = deriveDecoder[<span class="hljs-type">Messages</span>]
+
+<span class="hljs-keyword">val</span> i18n = <span class="hljs-type">I18n</span>[<span class="hljs-type">Messages</span>](<span class="hljs-string">"i18n"</span>, languages = <span class="hljs-type">Seq</span>(<span class="hljs-string">"en"</span>, <span class="hljs-string">"de"</span>, <span class="hljs-string">"bs"</span>), <span class="hljs-keyword">default</span> = <span class="hljs-string">"en"</span>)
+
+<span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>() =&gt;
+    i18n.withLang {
+      <span class="hljs-keyword">val</span> t = i18n.messages
+      <span class="hljs-keyword">val</span> count = <span class="hljs-type">Request</span>.current.queryParamsRaw.get(<span class="hljs-string">"n"</span>).flatMap(_.headOption).flatMap(_.toIntOption).getOrElse(<span class="hljs-number">3</span>)
+      <span class="hljs-type">Response</span>.withBody(<span class="hljs-string">html""</span><span class="hljs-string">"
+        &lt;!DOCTYPE html&gt;
+        &lt;html lang="</span>${i18n.locale.printLanguageTag}<span class="hljs-string">"&gt;
+        &lt;body&gt;
+          &lt;h1&gt;${t.title}&lt;/h1&gt;
+          &lt;p&gt;${t.greeting("</span><span class="hljs-type">D</span>ž<span class="hljs-string">emal")}&lt;/p&gt;
+          &lt;p&gt;<span class="hljs-subst">${t.customers(count)(count.toString)}</span>&lt;/p&gt;
+          &lt;p&gt;&lt;a href="</span>?lang=<span class="hljs-string">en"&gt;English&lt;/a&gt; | &lt;a href="</span>?lang=<span class="hljs-string">de"&gt;Deutsch&lt;/a&gt; | &lt;a href="</span>?lang=<span class="hljs-string">bs"&gt;Bosanski&lt;/a&gt;&lt;/p&gt;
+        &lt;/body&gt;
+        &lt;/html&gt;
+      "</span><span class="hljs-string">""</span>)
+    }
+
+<span class="hljs-type">PotatehSharafServer</span>(routes, <span class="hljs-string">"localhost"</span>, <span class="hljs-number">8181</span>).start()
+println(<span class="hljs-string">"Started at http://localhost:8181 (try ?lang=de, ?n=1, or an Accept-Language header)"</span>)
+
+<span class="hljs-comment">/** Translations of type `M`, loaded and checked once at startup: a missing key or a bad placeholder fails here, not on a
+  * page. Routes wrap their response in [[withLang]] and read [[messages]] inside it.
+  */</span>
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">I18n</span>[<span class="hljs-type">M</span>: <span class="hljs-type">Decoder</span>](<span class="hljs-params">directory: <span class="hljs-type">String</span>, languages: <span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>], default: <span class="hljs-type">String</span></span>)</span>:
+
+  <span class="hljs-comment">/** The language of the current request, available inside [[withLang]]. */</span>
+  <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Lang</span>(<span class="hljs-params">locale: <span class="hljs-type">Locale</span>, messages: <span class="hljs-type">M</span></span>)</span>
+
+  <span class="hljs-keyword">private</span> <span class="hljs-keyword">val</span> defaultLocale = parse(<span class="hljs-keyword">default</span>)
+
+  <span class="hljs-keyword">private</span> <span class="hljs-keyword">val</span> translations: <span class="hljs-type">NonEmptyTranslations</span>[<span class="hljs-type">M</span>] =
+    <span class="hljs-keyword">val</span> babels = <span class="hljs-type">Translations</span>.from(languages.map(parse).map(locale =&gt; <span class="hljs-type">Translation</span>(locale, load(locale))))
+    <span class="hljs-type">Decoder</span>[<span class="hljs-type">M</span>]
+      .decodeAll(babels)
+      .fold(error =&gt; sys.error(<span class="hljs-string">s"Invalid translations in <span class="hljs-subst">$directory</span>: <span class="hljs-subst">$error</span>"</span>), identity)
+      .withFallback(defaultLocale)
+      .getOrElse(sys.error(<span class="hljs-string">s"Translations for <span class="hljs-subst">$default</span> are missing"</span>))
+
+  <span class="hljs-comment">/** Runs `body` in the request's language: `?lang=` (remembered in a `lang` cookie), then the `lang` cookie, then the
+    * best `Accept-Language` match, then the default.
+    */</span>
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">withLang</span></span>(body: <span class="hljs-type">Lang</span> ?=&gt; <span class="hljs-type">Response</span>[?])(<span class="hljs-keyword">using</span> <span class="hljs-type">Request</span>): <span class="hljs-type">Response</span>[?] =
+    <span class="hljs-keyword">val</span> requested = <span class="hljs-type">Request</span>.current.queryParamsRaw.get(<span class="hljs-string">"lang"</span>).flatMap(_.headOption).filter(supported)
+    <span class="hljs-keyword">val</span> fromCookie = <span class="hljs-type">Request</span>.current.cookies.find(_.name == <span class="hljs-string">"lang"</span>).map(_.value).filter(supported)
+    <span class="hljs-keyword">val</span> locale = requested.orElse(fromCookie).map(parse).orElse(acceptLanguage).getOrElse(defaultLocale)
+    <span class="hljs-keyword">val</span> response = body(<span class="hljs-keyword">using</span> <span class="hljs-type">Lang</span>(locale, translations(locale)))
+    requested.fold(response)(lang =&gt; response.settingCookie(<span class="hljs-type">Cookie</span>(<span class="hljs-string">"lang"</span>, lang)))
+
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">messages</span></span>(<span class="hljs-keyword">using</span> lang: <span class="hljs-type">Lang</span>): <span class="hljs-type">M</span> = lang.messages
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">locale</span></span>(<span class="hljs-keyword">using</span> lang: <span class="hljs-type">Lang</span>): <span class="hljs-type">Locale</span> = lang.locale
+
+  <span class="hljs-keyword">private</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">supported</span></span>(tag: <span class="hljs-type">String</span>): <span class="hljs-type">Boolean</span> =
+    <span class="hljs-type">Locale</span>.parseLanguageTag(tag).exists(locale =&gt; translations.toTranslations.get(locale).isDefined)
+
+  <span class="hljs-comment">/** Languages from `Accept-Language`, best quality first, e.g. `de-AT,de;q=0.9,en;q=0.8`. */</span>
+  <span class="hljs-keyword">private</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">acceptLanguage</span></span>(<span class="hljs-keyword">using</span> <span class="hljs-type">Request</span>): <span class="hljs-type">Option</span>[<span class="hljs-type">Locale</span>] =
+    <span class="hljs-keyword">val</span> ranges = <span class="hljs-type">Request</span>.current.headers
+      .getOrElse(<span class="hljs-type">HttpString</span>(<span class="hljs-string">"Accept-Language"</span>), <span class="hljs-type">Seq</span>.empty)
+      .flatMap(_.split(','))
+      .flatMap { range =&gt;
+        <span class="hljs-keyword">val</span> parts = range.split(';').map(_.trim)
+        <span class="hljs-keyword">val</span> quality = parts.drop(<span class="hljs-number">1</span>).find(_.startsWith(<span class="hljs-string">"q="</span>)).flatMap(_.drop(<span class="hljs-number">2</span>).toDoubleOption).getOrElse(<span class="hljs-number">1.0</span>)
+        <span class="hljs-type">Option</span>.when(supported(parts.head))((locale = parse(parts.head), quality = quality))
+      }
+    ranges.filter(_.quality &gt; <span class="hljs-number">0</span>).sortBy(-_.quality).headOption.map(_.locale)
+
+  <span class="hljs-keyword">private</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">parse</span></span>(tag: <span class="hljs-type">String</span>): <span class="hljs-type">Locale</span> =
+    <span class="hljs-type">Locale</span>.parseLanguageTag(tag).getOrElse(sys.error(<span class="hljs-string">s"Invalid language tag: <span class="hljs-subst">$tag</span>"</span>))
+
+  <span class="hljs-comment">/** Reads `&lt;directory&gt;/&lt;lang&gt;.conf` from the classpath into Babel's tree of strings and objects. */</span>
+  <span class="hljs-keyword">private</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">load</span></span>(locale: <span class="hljs-type">Locale</span>): <span class="hljs-type">Babel</span> =
+    <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">convert</span></span>(value: <span class="hljs-type">AnyRef</span>): <span class="hljs-type">Babel</span> = value <span class="hljs-keyword">match</span>
+      <span class="hljs-keyword">case</span> text: <span class="hljs-type">String</span>             =&gt; <span class="hljs-type">Babel</span>.<span class="hljs-type">Value</span>(text)
+      <span class="hljs-keyword">case</span> obj: java.util.<span class="hljs-type">Map</span>[?, ?] =&gt; <span class="hljs-type">Babel</span>.from(obj.asScala.map((k, v) =&gt; (k.toString, convert(v.asInstanceOf[<span class="hljs-type">AnyRef</span>]))))
+      <span class="hljs-keyword">case</span> other                    =&gt; sys.error(<span class="hljs-string">s"Unsupported translation value in <span class="hljs-subst">$locale</span>: <span class="hljs-subst">$other</span>"</span>)
+    convert(<span class="hljs-type">ConfigFactory</span>.parseResourcesAnySyntax(<span class="hljs-string">s"<span class="hljs-subst">$directory</span>/<span class="hljs-subst">${locale.printLanguageTag}</span>"</span>).resolve().root.unwrapped)
+</code></pre>
+     <!-- example:end -->
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/sharaf/howtos/logging.html">⬅️ Logging and Request IDs</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/security-headers.html">Security Headers ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#internationalization-i18n">Internationalization (i18n)</a>
+         <ul>
+          <li><a href="#translations">Translations</a></li>
+          <li><a href="#picking-the-language">Picking the language</a></li>
+          <li><a href="#things-to-know">Things to know</a></li>
+          <li><a href="#complete-runnable-example">Complete runnable example</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <style>
+  body > footer.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+  }
+
+  .site-footer__identity {
+    display: grid;
+    gap: .1rem;
+  }
+
+  .site-footer__identity strong {
+    color: var(--pico-color);
+    font-size: 1rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: .7rem;
+    background: var(--pico-card-background-color);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+  }
+
+  .site-footer__links a:hover {
+    border-color: var(--pico-primary);
+    background: var(--pico-secondary-background);
+    color: var(--pico-color);
+    transform: translateY(-2px);
+  }
+
+  .site-footer__links a:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 3px;
+  }
+
+  .site-footer__links svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+  }
+
+  .site-footer__links a[href*="discord"] svg {
+    color: #5865f2;
+  }
+
+  @media (max-width: 600px) {
+    body > footer.site-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__links a { transition: none; }
+    .site-footer__links a:hover { transform: none; }
+  }
+</style>
+  <footer class="pico container site-footer">
+   <div class="site-footer__identity">
+    <strong>Sharaf</strong> <span>Scala 3 web framework</span>
+   </div>
+   <nav class="site-footer__links" aria-label="Community links">
+    <a href="https://github.com/sake92/sharaf" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23A10.94 10.94 0 0 1 12.03 5.79c1.02 0 2.04.135 3 .405 2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.595 21.795 24 17.31 24 12 24 5.37 18.63 0 12 0Z" />
+     </svg> 
+     <span>GitHub</span> 
+    </a> <a href="https://discord.gg/g9KVY3WkMG" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19.73 5.29a17.4 17.4 0 0 0-4.27-1.32 12.1 12.1 0 0 0-.55 1.12 16.1 16.1 0 0 0-4.82 0 12.1 12.1 0 0 0-.55-1.12 17.4 17.4 0 0 0-4.27 1.32C2.57 9.29 1.84 13.2 2.2 17.05a17.7 17.7 0 0 0 5.23 2.67c.42-.57.8-1.17 1.12-1.8a11 11 0 0 1-1.7-.82c.14-.1.27-.21.4-.32 3.28 1.54 6.83 1.54 10.07 0 .13.11.26.22.4.32-.54.32-1.11.59-1.7.82.32.63.7 1.23 1.12 1.8a17.7 17.7 0 0 0 5.24-2.67c.42-4.46-.72-8.34-3.1-11.76ZM8.94 14.68c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Zm6.12 0c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Z" />
+     </svg> 
+     <span>Discord</span> 
+    </a>
+   </nav>
+  </footer>
+  <script src="https://context7.com/widget.js" data-library="/sake92/sharaf" data-color="#059669" data-position="bottom-right" async></script>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/sharaf/scripts/code-copy.js"></script>
+ </body>
+</html>

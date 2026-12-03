@@ -6,6 +6,16 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Sharaf Tutorial Query Params">
   <title>Query Params | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/tutorials/query-params.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Query Params">
+  <meta property="og:description" content="Sharaf Tutorial Query Params">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/tutorials/query-params.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Query Params">
+  <meta name="twitter:description" content="Sharaf Tutorial Query Params">
   <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -90,6 +100,7 @@ println(<span class="hljs-string">s"Server started at http://localhost:8181"</sp
      <pre><code class="language- hljs language-ini" data-highlighted="yes"><span class="hljs-attr">params</span> = SearchParams(what,<span class="hljs-number">10</span>)
 </code></pre>
      <p>The <a href="https://sake92.github.io/sharaf/reference/request.html">request reference</a> lists the supported query parsing types.</p>
+     <p>A <code>TypedPath</code> can carry the query too: <code>root / "typed" ? query[SearchParams]</code> parses it in the route pattern, and <code>.url(SearchParams("scala", 10))</code> builds <code>/typed?q=scala&amp;perPage=10</code>. Define <code>SearchParams</code> outside the routes then. See <a href="https://sake92.github.io/sharaf/howtos/routes.html#how-to-build-links-that-cannot-break">how to build links that cannot break</a>.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/path-params.html">⬅️ Path Params</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/tutorials/static-files.html">Static Files ➡️</a>
      </div>

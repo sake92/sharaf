@@ -6,6 +6,16 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Configure Sharaf and pac4j authentication for a production deployment">
   <title>Secure a production application | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/howtos/security.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Secure a production application">
+  <meta property="og:description" content="Configure Sharaf and pac4j authentication for a production deployment">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/howtos/security.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Secure a production application">
+  <meta name="twitter:description" content="Configure Sharaf and pac4j authentication for a production deployment">
   <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -100,14 +110,31 @@ pac4jConfig.addMatcher(<span class="hljs-string">"publicRoutes"</span>, publicRo
      <p>Copy one of <code>schema-h2.sql</code>, <code>schema-mysql.sql</code>, <code>schema-postgresql.sql</code>, or <code>schema-sqlite.sql</code> from <code>sharaf-jdbc-session/resources/ba/sake/sharaf/session/jdbc/</code> into your application's migration directory and assign its own version. Published artifacts expose the same files on the classpath under <code>/ba/sake/sharaf/session/jdbc/schema-&lt;database&gt;.sql</code>; this is useful for tests or build tooling, but do not execute them at application startup. They are templates, not automatically-discovered Flyway migrations, so this library cannot interfere with an existing migration history. The store serializes each session value as JSON and atomically replaces the old ID when a session is regenerated. It enforces idle and absolute expiry on load; call <code>sessions.deleteExpired()</code> periodically to remove abandoned expired rows. Database and serialization failures are propagated, so monitor failed reads/writes. Encrypt access to the backing service, restrict it to the application network, and test it with two application instances: log in through one, use the cookie through the other, regenerate on login, then verify that logout and expiry invalidate both IDs.</p>
      <p>The handler emits a <code>SHARAF_SESSION</code> cookie with <code>Secure</code>, <code>HttpOnly</code>, <code>SameSite=Strict</code>, path <code>/</code>, and a 30-minute maximum age. <code>Secure</code> means browser login requires HTTPS. If cross-site login is a requirement, design the cookie and CSRF protections together rather than weakening <code>SameSite</code> by default.</p>
      <h2 id="protect-browser-forms">Protect browser forms<a href="#protect-browser-forms" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>For every state-changing browser endpoint, require a CSRF token tied to the authenticated session and verify it on the server before changing state. Render it as a hidden form input (or send it in a custom header for HTMX/AJAX) and use a constant-time comparison. Check <code>Origin</code> or <code>Referer</code> as defense in depth. Do not rely on <code>SameSite</code> alone, and do not apply browser CSRF rules to a bearer-token API whose credentials are not sent automatically by the browser.</p>
-     <p>Set a restrictive Content Security Policy for HTML responses and avoid inline scripts where practical. Pac4j's <code>SECURITYHEADERS</code> matcher supplies baseline headers, but it does not replace a CSP, HSTS, <code>Referrer-Policy</code>, or <code>Permissions-Policy</code> configured for your application.</p>
+     <p>Wrap your routes with <code>SharafHandler.csrf</code>, inside <code>SharafHandler.sessions</code>. It rejects POST, PUT, PATCH and DELETE requests that do not carry the session's CSRF token with <code>403 Forbidden</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.sessions(
+  <span class="hljs-type">SharafHandler</span>.exceptions(
+    <span class="hljs-type">SharafHandler</span>.csrf(<span class="hljs-type">SharafHandler</span>.routes(routes), exempt = _.params.path.segments.headOption.contains(<span class="hljs-string">"api"</span>))
+  )
+)
+</code></pre>
+     <p>Put the token in every form as a hidden <code>_csrf</code> field, and send it from htmx in the <code>X-CSRF-Token</code> header:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">html""</span><span class="hljs-string">"
+  &lt;body hx-headers='{"</span><span class="hljs-type">X</span>-<span class="hljs-type">CSRF</span>-<span class="hljs-type">Token</span><span class="hljs-string">": "</span>${<span class="hljs-type">Csrf</span>.token}<span class="hljs-string">"}'&gt;
+    &lt;form method="</span><span class="hljs-type">POST</span><span class="hljs-string">" action="</span>/<span class="hljs-string">customers"&gt;
+      &lt;input type="</span><span class="hljs-string">hidden" name="</span>_<span class="hljs-string">csrf" value="</span>${<span class="hljs-type">Csrf</span>.token}<span class="hljs-string">"&gt;
+      ...
+    &lt;/form&gt;
+  &lt;/body&gt;
+"</span><span class="hljs-string">""</span>
+</code></pre>
+     <p>The token is compared in constant time and belongs to one session ID: regenerating the session after login issues a new one. A token lasts as long as its session, so the session's idle and absolute timeouts also bound the token; it is not rotated on every request, which keeps the Back button, several tabs and htmx working. Do not rely on <code>SameSite</code> alone. Use <code>exempt</code> for a bearer-token API, whose credentials the browser does not send automatically.</p>
+     <p>Wrap the application with <code>SharafHandler.securityHeaders</code> for a restrictive Content Security Policy, HSTS, <code>Referrer-Policy</code> and related headers, and avoid inline scripts where practical. Tune the policy for your application and add a <code>Permissions-Policy</code>; see <a href="https://sake92.github.io/sharaf/howtos/security-headers.html">security headers</a>.</p>
      <h2 id="deploy-behind-a-trusted-proxy">Deploy behind a trusted proxy<a href="#deploy-behind-a-trusted-proxy" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Terminate TLS at a proxy you operate and permit traffic to the Sharaf process only from that proxy. Strip client-supplied <code>Forwarded</code>, <code>X-Forwarded-For</code>, <code>X-Forwarded-Host</code>, and <code>X-Forwarded-Proto</code> headers, then set trusted replacements at the proxy. Do not use forwarded headers received directly from the internet for redirect URLs, callback URLs, audit identity, or access-control decisions.</p>
      <p>Configure the external HTTPS URL explicitly in your OAuth/OIDC provider and pac4j client. Test login, callback, and logout through that URL—not only against <code>localhost</code>—before release.</p>
      <h2 id="keep-secrets-and-requests-bounded">Keep secrets and requests bounded<a href="#keep-secrets-and-requests-bounded" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Read signing keys, OAuth client secrets, database credentials, and encryption keys from the deployment environment or a secret manager. Validate that required values are present and sufficiently strong during startup, redact them from configuration dumps and errors, and rotate them with a documented procedure.</p>
-     <p>Set request and upload body-size limits at the reverse proxy and, where supported by the selected server adapter, at the server. Apply timeouts and rate limits at the proxy. Return a controlled <code>413 Payload Too Large</code> for requests exceeding the agreed limit; do not allow an oversized body to reach parsing or application code.</p>
+     <p>Sharaf rejects bodies over its <a href="https://sake92.github.io/sharaf/reference/request.html#body-size-limits">body size limits</a> with <code>413 Payload Too Large</code> before reading them in full; lower them to what your application needs. Also bound body size, timeouts and request rates at the reverse proxy.</p>
      <h2 id="test-the-real-security-boundary">Test the real security boundary<a href="#test-the-real-security-boundary" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Use a stateful HTTP client in integration tests and run the server through the same handler composition as production. At minimum, cover:</p>
      <ul>

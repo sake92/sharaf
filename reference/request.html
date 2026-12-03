@@ -6,6 +6,16 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Sharaf request API reference">
   <title>Request | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/reference/request.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Request">
+  <meta property="og:description" content="Sharaf request API reference">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/reference/request.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Request">
+  <meta name="twitter:description" content="Sharaf request API reference">
   <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -96,6 +106,10 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td><code>bodyFormValidated[T]</code></td>
         <td>Parsed and validated form data; also requires <code>Validator[T]</code></td>
        </tr>
+       <tr>
+        <td><code>bodyFormState[T]</code></td>
+        <td>A <code>FormState[T]</code> with the submitted values and per-field errors, for showing an HTML form again; does not throw for invalid input</td>
+       </tr>
       </tbody>
      </table>
      <p>The raw maps contain decoded names and values before typed conversion. URL-encoded parsing and error behavior are listed in <a href="https://sake92.github.io/sharaf/reference/parsing.html#query-strings-and-url-encoded-forms">Request parsing</a>.</p>
@@ -127,6 +141,43 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       </tbody>
      </table>
      <p>Named tuples do not currently support the validation methods. For validated input, use a case class with a <code>Validator</code> instance.</p>
+     <h2 id="body-size-limits">Body size limits<a href="#body-size-limits" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>The body readers stop at a size limit and answer <code>413 Payload Too Large</code>, before reading the rest of the body:</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Limit</th>
+        <th>Applies to</th>
+        <th>Default</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>maxBodyBytes</code></td>
+        <td><code>bodyString</code>, <code>bodyJson…</code></td>
+        <td>8 MB</td>
+       </tr>
+       <tr>
+        <td><code>maxFormBytes</code></td>
+        <td>URL-encoded forms</td>
+        <td>1 MB</td>
+       </tr>
+       <tr>
+        <td><code>maxMultipartBytes</code></td>
+        <td>whole multipart forms</td>
+        <td>32 MB</td>
+       </tr>
+       <tr>
+        <td><code>maxFileBytes</code></td>
+        <td>each uploaded file</td>
+        <td>16 MB</td>
+       </tr>
+      </tbody>
+     </table>
+     <p><code>bodyInputStream</code> is not limited. Change the limits on the server; the server's own limit is raised to match:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> limits = <span class="hljs-type">BodyLimits</span>.<span class="hljs-keyword">default</span>.withMaxFileBytes(<span class="hljs-number">100</span>L * <span class="hljs-number">1024</span> * <span class="hljs-number">1024</span>).withMaxMultipartBytes(<span class="hljs-number">110</span>L * <span class="hljs-number">1024</span> * <span class="hljs-number">1024</span>)
+<span class="hljs-type">UndertowSharafServer</span>(routes, bodyLimits = limits)    <span class="hljs-comment">// or PotatehSharafServer(routes, bodyLimits = limits)</span>
+</code></pre>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/reference/handlers.html">⬅️ Request handlers</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/reference/response.html">Response ➡️</a>
      </div>
@@ -136,7 +187,10 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#request">Request</a></li>
+        <li><a href="#request">Request</a>
+         <ul>
+          <li><a href="#body-size-limits">Body size limits</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>

@@ -6,6 +6,16 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Sharaf Tutorial Forms">
   <title>Forms | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/tutorials/forms.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Forms">
+  <meta property="og:description" content="Sharaf Tutorial Forms">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/tutorials/forms.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Forms">
+  <meta name="twitter:description" content="Sharaf Tutorial Forms">
   <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -89,6 +99,63 @@ println(<span class="hljs-string">"Server started at http://localhost:8181"</spa
      <p>When you click the "Submit" button you will see a response like this:</p>
      <pre><code class="language- hljs language-less" data-highlighted="yes"><span class="hljs-selector-tag">Got</span> <span class="hljs-selector-tag">form</span> <span class="hljs-selector-tag">data</span>: <span class="hljs-selector-tag">ContactUsForm</span>(Bob,bob<span class="hljs-variable">@example</span>.com)
 </code></pre>
+     <h2 id="show-the-form-again-with-errors">Show the form again with errors<a href="#show-the-form-again-with-errors" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>bodyForm</code> and <code>bodyFormValidated</code> throw on invalid input, which suits APIs. For an HTML form you usually want to show the same form again, with what the user typed and a message next to each wrong field. <code>Request.current.bodyFormState[T]</code> does that: it returns a <code>FormState[T]</code> instead of throwing.</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> sttp.model.<span class="hljs-type">StatusCode</span>
+<span class="hljs-keyword">import</span> ba.sake.formson.<span class="hljs-type">FormDataRW</span>
+<span class="hljs-keyword">import</span> ba.sake.validson.<span class="hljs-type">Validator</span>
+<span class="hljs-keyword">import</span> ba.sake.sharaf.{*, <span class="hljs-keyword">given</span>}
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">SignupForm</span>(<span class="hljs-params">name: <span class="hljs-type">String</span>, age: <span class="hljs-type">Int</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">FormDataRW</span></span>
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">SignupForm</span></span>:
+  <span class="hljs-keyword">given</span> <span class="hljs-type">Validator</span>[<span class="hljs-type">SignupForm</span>] = <span class="hljs-type">Validator</span>.derived[<span class="hljs-type">SignupForm</span>].minLength(_.name, <span class="hljs-number">2</span>).positive(_.age)
+
+<span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"signup"</span>) =&gt;
+    <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">SignupView</span>(<span class="hljs-type">FormState</span>.empty))
+  <span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"signup"</span>) =&gt;
+    <span class="hljs-keyword">val</span> form = <span class="hljs-type">Request</span>.current.bodyFormState[<span class="hljs-type">SignupForm</span>]
+    form.value <span class="hljs-keyword">match</span>
+      <span class="hljs-keyword">case</span> <span class="hljs-type">Some</span>(signup) =&gt; <span class="hljs-type">Response</span>.redirect(<span class="hljs-string">"/welcome"</span>)
+      <span class="hljs-keyword">case</span> <span class="hljs-type">None</span>         =&gt; <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">SignupView</span>(form)).withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">UnprocessableEntity</span>)
+
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">SignupView</span></span>(form: <span class="hljs-type">FormState</span>[<span class="hljs-type">SignupForm</span>]) =
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">field</span></span>(name: <span class="hljs-type">String</span>, label: <span class="hljs-type">String</span>) =
+    <span class="hljs-string">html""</span><span class="hljs-string">"
+      &lt;label&gt;${label} &lt;input name="</span>${name}<span class="hljs-string">" value="</span>${form.valueOf(name)}<span class="hljs-string">"&gt;&lt;/label&gt;
+      ${form.errorsOf(name).map(e =&gt; html"</span>&lt;small&gt;${e}&lt;/small&gt;<span class="hljs-string">")}
+    "</span><span class="hljs-string">""</span>
+  <span class="hljs-string">html""</span><span class="hljs-string">"
+    &lt;form action="</span>/<span class="hljs-string">signup" method="</span><span class="hljs-type">POST</span><span class="hljs-string">"&gt;
+      ${field("</span><span class="hljs-string">name", "</span><span class="hljs-type">Name</span><span class="hljs-string">")}
+      ${field("</span><span class="hljs-string">age", "</span><span class="hljs-type">Age</span><span class="hljs-string">")}
+      &lt;input type="</span><span class="hljs-string">submit" value="</span><span class="hljs-type">Sign</span> <span class="hljs-string">up"&gt;
+    &lt;/form&gt;
+  "</span><span class="hljs-string">""</span>
+</code></pre>
+     <ul>
+      <li><code>value</code> is <code>Some</code> only when the form parsed and passed validation.</li>
+      <li><code>valueOf(field)</code> / <code>valuesOf(field)</code> return the submitted text, even when it did not parse (e.g. <code>age=abc</code>).</li>
+      <li><code>errorsOf(field)</code> returns the messages of parsing errors (missing field, not a number) and validation errors.</li>
+      <li>Fields are named like the inputs: <code>address[street]</code> or <code>address.street</code>, <code>tags[0]</code> or <code>tags.0</code>.</li>
+      <li><code>FormState.filled(value)</code> prefills a form from an existing value, e.g. to edit a record.</li>
+     </ul>
+     <p>In an app with sessions, also add a hidden <code>_csrf</code> field with <code>Csrf.token</code> to every form and wrap the routes with <code>SharafHandler.csrf</code>; see <a href="https://sake92.github.io/sharaf/howtos/security.html#protect-browser-forms">protect browser forms</a>.</p>
+     <h2 id="confirm-a-successful-submit">Confirm a successful submit<a href="#confirm-a-successful-submit" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>After a successful POST, redirect instead of rendering a page, so a browser refresh does not submit the form again. To tell the user what happened on the page you redirect to, set a <code>Flash</code> message. It is shown once:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"signup"</span>) =&gt;
+  <span class="hljs-keyword">val</span> form = <span class="hljs-type">Request</span>.current.bodyFormState[<span class="hljs-type">SignupForm</span>]
+  form.value <span class="hljs-keyword">match</span>
+    <span class="hljs-keyword">case</span> <span class="hljs-type">Some</span>(signup) =&gt;
+      users.create(signup)
+      <span class="hljs-type">Flash</span>.set(<span class="hljs-string">"success"</span>, <span class="hljs-string">s"Welcome, <span class="hljs-subst">${signup.name}</span>!"</span>)
+      <span class="hljs-type">Response</span>.redirect(<span class="hljs-string">"/welcome"</span>)
+    <span class="hljs-keyword">case</span> <span class="hljs-type">None</span> =&gt; <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">SignupView</span>(form)).withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">UnprocessableEntity</span>)
+
+<span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"welcome"</span>) =&gt;
+  <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">WelcomeView</span>(<span class="hljs-type">Flash</span>.get(<span class="hljs-string">"success"</span>)))
+</code></pre>
+     <p>Flash messages are stored in the session, so wrap your handler with <code>SharafHandler.sessions</code>. A message stays until a request reads it with <code>Flash.get</code> or <code>Flash.all</code>. That request can read it any number of times, and it is deleted when the request ends. Requests that do not read flash, such as an htmx poll, leave it alone. Read flash in your page layout, so the next page the user sees shows it.</p>
      <p>The <a href="https://sake92.github.io/sharaf/reference/request.html">request reference</a> lists the supported form parsing types.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/html.html">⬅️ HTML</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/tutorials/json.html">JSON ➡️</a>
@@ -99,7 +166,11 @@ println(<span class="hljs-string">"Server started at http://localhost:8181"</spa
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#forms">Forms</a></li>
+        <li><a href="#forms">Forms</a>
+         <ul>
+          <li><a href="#show-the-form-again-with-errors">Show the form again with errors</a></li>
+          <li><a href="#confirm-a-successful-submit">Confirm a successful submit</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>

@@ -6,6 +6,16 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Sharaf How To Routes">
   <title>Routes | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/howtos/routes.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Routes">
+  <meta property="og:description" content="Sharaf How To Routes">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/howtos/routes.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Routes">
+  <meta name="twitter:description" content="Sharaf How To Routes">
   <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -123,6 +133,40 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     
 <span class="hljs-keyword">val</span> allRoutes = <span class="hljs-type">Routes</span>.merge(<span class="hljs-type">Seq</span>(<span class="hljs-keyword">new</span> <span class="hljs-type">MyController1</span>().routes, <span class="hljs-keyword">new</span> <span class="hljs-type">MyController2</span>().routes))
 </code></pre>
+     <h2 id="how-to-build-links-that-cannot-break">How to build links that cannot break?<a href="#how-to-build-links-that-cannot-break" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Write a route's path once, as a <code>TypedPath</code>, and use it both in the routes and to build links. When the path changes, every link changes with it, and a link with a missing or wrongly typed value does not compile:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.sharaf.*
+<span class="hljs-keyword">import</span> <span class="hljs-type">TypedPath</span>.*
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">SearchQuery</span>(<span class="hljs-params">q: <span class="hljs-type">String</span> = "", page: <span class="hljs-type">Int</span> = 1</span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
+
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Urls</span></span>:
+  <span class="hljs-keyword">val</span> <span class="hljs-type">Customers</span> = root / <span class="hljs-string">"customers"</span>
+  <span class="hljs-keyword">val</span> <span class="hljs-type">ShowCustomer</span> = root / <span class="hljs-string">"customers"</span> / arg[<span class="hljs-type">Int</span>](<span class="hljs-string">"id"</span>)
+  <span class="hljs-keyword">val</span> <span class="hljs-type">Order</span> = root / <span class="hljs-string">"customers"</span> / arg[<span class="hljs-type">Int</span>](<span class="hljs-string">"id"</span>) / <span class="hljs-string">"orders"</span> / arg[<span class="hljs-type">String</span>](<span class="hljs-string">"orderId"</span>)
+  <span class="hljs-keyword">val</span> <span class="hljs-type">Search</span> = root / <span class="hljs-string">"customers"</span> / <span class="hljs-string">"search"</span> ? query[<span class="hljs-type">SearchQuery</span>]
+
+<span class="hljs-keyword">import</span> <span class="hljs-type">Urls</span>.*
+
+<span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Customers</span>()          =&gt; ...
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">ShowCustomer</span>(id)     =&gt; ...  <span class="hljs-comment">// id: Int</span>
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Order</span>(id, orderId)   =&gt; ...  <span class="hljs-comment">// id: Int, orderId: String</span>
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Search</span>(query)        =&gt; ...  <span class="hljs-comment">// query: SearchQuery</span>
+
+<span class="hljs-type">Customers</span>.url                                 <span class="hljs-comment">// /customers</span>
+<span class="hljs-type">ShowCustomer</span>.url(<span class="hljs-number">42</span>)                          <span class="hljs-comment">// /customers/42</span>
+<span class="hljs-type">Order</span>.url((id = <span class="hljs-number">1</span>, orderId = <span class="hljs-string">"a b"</span>))          <span class="hljs-comment">// /customers/1/orders/a%20b</span>
+<span class="hljs-type">Search</span>.url(<span class="hljs-type">SearchQuery</span>(q = <span class="hljs-string">"džemal"</span>))         <span class="hljs-comment">// /customers/search?q=d%C5%BEemal&amp;page=1</span>
+</code></pre>
+     <ul>
+      <li><code>arg[T]("name")</code> is a path parameter of any type with a <a href="#how-to-bind-a-custom-path-parameter"><code>FromPathParam</code></a> instance: <code>String</code>, <code>Int</code>, <code>Long</code>, <code>UUID</code>, enums...</li>
+      <li><code>? query[Q]</code> ends the route with a query, parsed with Querson like <code>Request.current.queryParams[Q]</code>. A route has at most one query, and nothing can follow it. With path parameters, the query is the last value, named <code>query</code>: <code>ShowTab.url((id = 1, query = TabQuery("orders")))</code>.</li>
+      <li>A route without values matches as <code>Customers()</code>; with one value, the pattern binds it; with more, the pattern binds them in order. Links name every value, as a named tuple, so swapping two values of the same type does not compile silently.</li>
+      <li>Values are percent-encoded in links and decoded when matched, so <code>/</code> or spaces in a value are safe.</li>
+      <li>The method stays in the route (<code>GET -&gt; ...</code>), so one typed path can serve <code>GET</code> and <code>POST</code>.</li>
+     </ul>
+     <p>Typed paths and plain <code>Path(...)</code> patterns can be mixed in the same <code>Routes</code>.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/howtos/patch-requests.html">⬅️ PATCH Requests</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/upload-file.html">Upload File ➡️</a>
      </div>
@@ -140,6 +184,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
           <li><a href="#how-to-bind-path-parameter-as-a-regex">How to bind path parameter as a regex?</a></li>
           <li><a href="#how-to-bind-a-custom-path-parameter">How to bind a custom path parameter?</a></li>
           <li><a href="#how-to-split-routes">How to split Routes?</a></li>
+          <li><a href="#how-to-build-links-that-cannot-break">How to build links that cannot break?</a></li>
          </ul></li>
        </ul>
       </nav>

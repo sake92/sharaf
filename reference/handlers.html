@@ -6,6 +6,16 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Sharaf handler factories, defaults, and composition">
   <title>Request handlers | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/reference/handlers.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Request handlers">
+  <meta property="og:description" content="Sharaf handler factories, defaults, and composition">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/reference/handlers.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Request handlers">
+  <meta name="twitter:description" content="Sharaf handler factories, defaults, and composition">
   <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -53,8 +63,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td>Dispatches matching application routes and delegates unmatched requests to the fallback.</td>
        </tr>
        <tr>
-        <td><code>files(directoryPath, notFoundHandler)</code></td>
-        <td>Serves GET and HEAD from an existing filesystem directory and delegates missing files to the fallback. Honors single byte <code>Range</code> requests (with <code>If-Range</code>) on GET; <code>FilesHandler(..., enableRangeRequests = false)</code> turns them off.</td>
+        <td><code>files(directoryPath, notFoundHandler, directoryListing)</code></td>
+        <td>Serves GET and HEAD from an existing filesystem directory and delegates missing files to the fallback. A directory serves its <code>index.html</code>, after redirecting to a trailing <code>/</code>. Directory listing is off by default. Honors single byte <code>Range</code> requests (with <code>If-Range</code>) on GET; <code>FilesHandler(..., enableRangeRequests = false)</code> turns them off.</td>
        </tr>
        <tr>
         <td><code>classpathResources(rootPath, notFoundHandler)</code></td>
@@ -69,12 +79,28 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td>Handles CORS using <code>CorsSettings.default</code> by default. Passing <code>CorsSettings.disabled</code> returns the wrapped handler unchanged. Server routes convenience methods disable CORS by default.</td>
        </tr>
        <tr>
+        <td><code>accessLog(next)</code></td>
+        <td>Logs one line per request with Scribe and gives each request an ID (<code>X-Request-Id</code>, <code>RequestId.current</code>, Scribe MDC). Put it outermost. See <a href="https://sake92.github.io/sharaf/howtos/logging.html">logging and request IDs</a>.</td>
+       </tr>
+       <tr>
+        <td><code>csrf(next, exempt)</code></td>
+        <td>Rejects POST, PUT, PATCH and DELETE requests without the session's <code>Csrf.token</code> (form field <code>_csrf</code> or header <code>X-CSRF-Token</code>) with 403. Put it inside <code>sessions</code>. See <a href="https://sake92.github.io/sharaf/howtos/security.html#protect-browser-forms">security</a>.</td>
+       </tr>
+       <tr>
+        <td><code>securityHeaders(next, settings)</code></td>
+        <td>Adds CSP, HSTS, <code>X-Content-Type-Options</code>, <code>X-Frame-Options</code>, <code>Referrer-Policy</code> and <code>Cross-Origin-Opener-Policy</code> using <code>SecurityHeadersSettings.default</code> by default. Headers the response already sets or removes are left alone. See <a href="https://sake92.github.io/sharaf/howtos/security-headers.html">security headers</a>.</td>
+       </tr>
+       <tr>
         <td><code>gzip(next, settings)</code></td>
         <td>Streams gzip compression for eligible responses when the client accepts gzip. See <a href="https://sake92.github.io/sharaf/howtos/response-compression.html">response compression</a> for media types and settings.</td>
        </tr>
        <tr>
+        <td><code>compression(next, settings)</code></td>
+        <td>Streams eligible responses through the best of <code>settings.encoders</code> that the client accepts; gzip only by default. The optional JVM module <code>sharaf-brotli</code> adds a brotli encoder. See <a href="https://sake92.github.io/sharaf/howtos/response-compression.html">response compression</a>.</td>
+       </tr>
+       <tr>
         <td><code>sessions(next, store, config)</code></td>
-        <td>Enables sessions with <code>SessionConfig.default</code> and an in-memory store by default. Pass <code>Some(store)</code> to provide a session store.</td>
+        <td>Enables sessions with <code>SessionConfig.default</code> and an in-memory store by default. Pass <code>Some(store)</code> to provide a session store. Also needed for <code>Flash</code> messages.</td>
        </tr>
       </tbody>
      </table>
@@ -90,6 +116,14 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   )
 )
 </code></pre>
+     <h3 id="directories-and-listings">Directories and listings<a href="#directories-and-listings" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h3>
+     <p>When a request names a directory, <code>FilesHandler</code> serves its first existing <code>indexFiles</code> entry (by default <code>Seq("index.html")</code>). A directory URL without a trailing slash, such as <code>/blog</code>, is redirected with <code>301</code> to <code>./blog/</code> (the query string is kept), so relative links in the page resolve inside the directory.</p>
+     <p>With no index file, the request goes to the fallback, unless <code>directoryListing = true</code>. Then the handler renders a plain HTML listing with folders first, then files, each sorted by name, plus size and modification time. That is handy when previewing a static site locally. Names starting with <code>.</code> are left out of the listing unless <code>listHiddenFiles = true</code>. This only hides them from the listing: they are still served when requested by name. Symlinks that point outside the root are never listed.</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.nio.file.<span class="hljs-type">Paths</span>
+<span class="hljs-keyword">import</span> ba.sake.sharaf.*
+
+<span class="hljs-keyword">val</span> preview = <span class="hljs-type">SharafHandler</span>.files(<span class="hljs-type">Paths</span>.get(<span class="hljs-string">"site/output"</span>), directoryListing = <span class="hljs-literal">true</span>)
+</code></pre>
      <p>The optional JVM module <code>sharaf-pac4j</code> provides <code>Pac4jSecurityHandler</code> for authentication and authorization. It dispatches the configured callback and logout paths using <code>Pac4jCallbackHandler</code> and <code>Pac4jLogoutHandler</code>. See <a href="https://sake92.github.io/sharaf/howtos/security.html">production security</a> for configuration and persistent sessions.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/reference/routing.html">⬅️ Routing</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/reference/request.html">Request ➡️</a>
@@ -100,7 +134,10 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#request-handlers">Request handlers</a></li>
+        <li><a href="#request-handlers">Request handlers</a>
+         <ul>
+          <li><a href="#directories-and-listings">Directories and listings</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>

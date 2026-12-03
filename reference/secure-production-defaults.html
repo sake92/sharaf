@@ -6,6 +6,16 @@
   <meta name="color-scheme" content="light dark">
   <meta name="description" content="Production security baseline for Sharaf applications">
   <title>Secure production defaults | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/reference/secure-production-defaults.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Secure production defaults">
+  <meta property="og:description" content="Production security baseline for Sharaf applications">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/reference/secure-production-defaults.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Secure production defaults">
+  <meta name="twitter:description" content="Production security baseline for Sharaf applications">
   <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
@@ -82,11 +92,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
        <tr>
         <td>CSRF</td>
-        <td>Verify a session-bound token on every unsafe browser request; use <code>Origin</code>/<code>Referer</code> as defense in depth.</td>
+        <td>Wrap browser routes with <code>SharafHandler.csrf</code> and send <code>Csrf.token</code> from every form and htmx request; exempt only bearer-token APIs.</td>
        </tr>
        <tr>
         <td>Response headers</td>
-        <td>Enable <code>DefaultMatchers.SECURITYHEADERS</code>; add application-specific CSP, <code>Strict-Transport-Security</code>, <code>Referrer-Policy</code>, and <code>Permissions-Policy</code> at the proxy.</td>
+        <td>Wrap the application with <code>SharafHandler.securityHeaders</code>; tune its CSP for the application, add a <code>Permissions-Policy</code>, and enable HSTS <code>includeSubDomains</code> only once every subdomain serves HTTPS.</td>
        </tr>
        <tr>
         <td>Proxy trust</td>
