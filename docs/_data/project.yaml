@@ -65,6 +65,8 @@ howtos:
     url: "/howtos/external-config.html"
   - label: "Logging and Request IDs"
     url: "/howtos/logging.html"
+  - label: "Internationalization (i18n)"
+    url: "/howtos/i18n.html"
   - label: "Security Headers"
     url: "/howtos/security-headers.html"
   - label: "CORS"
