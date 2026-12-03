@@ -78,17 +78,17 @@ final class JdbcSessionStore(dataSource: DataSource, config: SessionConfig = Ses
         context.run {
           sql"""
             DELETE FROM sharaf_session
-            WHERE last_accessed_at < ${now.minus(maxAge).toEpochMilli} OR
-                  created_at < ${now.minus(absoluteTimeout).toEpochMilli}
+            WHERE last_accessed_at <= ${now.minus(maxAge).toEpochMilli} OR
+                  created_at <= ${now.minus(absoluteTimeout).toEpochMilli}
           """.update()
         }
       case (Some(maxAge), None) =>
         context.run {
-          sql"DELETE FROM sharaf_session WHERE last_accessed_at < ${now.minus(maxAge).toEpochMilli}".update()
+          sql"DELETE FROM sharaf_session WHERE last_accessed_at <= ${now.minus(maxAge).toEpochMilli}".update()
         }
       case (None, Some(absoluteTimeout)) =>
         context.run {
-          sql"DELETE FROM sharaf_session WHERE created_at < ${now.minus(absoluteTimeout).toEpochMilli}".update()
+          sql"DELETE FROM sharaf_session WHERE created_at <= ${now.minus(absoluteTimeout).toEpochMilli}".update()
         }
       case (None, None) => 0
 
@@ -119,8 +119,8 @@ final class JdbcSessionStore(dataSource: DataSource, config: SessionConfig = Ses
     ()
 
   private def isExpired(session: StoredSession, now: Instant): Boolean =
-    config.maxAge.exists(Instant.ofEpochMilli(session.last_accessed_at).plus(_).isBefore(now)) ||
-      config.absoluteTimeout.exists(Instant.ofEpochMilli(session.created_at).plus(_).isBefore(now))
+    config.maxAge.exists(timeout => !Instant.ofEpochMilli(session.last_accessed_at).plus(timeout).isAfter(now)) ||
+      config.absoluteTimeout.exists(timeout => !Instant.ofEpochMilli(session.created_at).plus(timeout).isAfter(now))
 
 private[jdbc] final case class StoredSession(
     session_id: String,
