@@ -46,12 +46,12 @@ private[potateh] object PotatehConversions {
       case HeaderUpdate.Set(name, headerValues) =>
         val headerName = name.toString
         ManagedHeader.of(headerName) match {
-          case Unmanaged         => headerValues.foreach(fields.add(headerName, _))
-          case Connection        => connection = headerValues
-          case KeepAlive         => ()
-          case Trailer           => trailer = headerValues
-          case ContentLength     => lengths = headerValues
-          case TransferEncoding  => transferEncoding = headerValues
+          case Unmanaged        => headerValues.foreach(fields.add(headerName, _))
+          case Connection       => connection = headerValues
+          case KeepAlive        => ()
+          case Trailer          => trailer = headerValues
+          case ContentLength    => lengths = headerValues
+          case TransferEncoding => transferEncoding = headerValues
           case Upgrade =>
             upgrade = headerValues
             // 426 responses must name the protocol to upgrade to.
