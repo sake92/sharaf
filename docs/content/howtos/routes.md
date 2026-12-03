@@ -119,3 +119,47 @@ class MyController2 extends SharafController:
     
 val allRoutes = Routes.merge(Seq(new MyController1().routes, new MyController2().routes))
 ```
+
+## How to build links that can't break?
+
+Write a route's path once, as a `TypedPath`, and use it both in the routes and to build links. When the path changes,
+every link changes with it, and a link with a missing or wrongly typed value does not compile:
+
+```scala
+import ba.sake.sharaf.*
+import TypedPath.*
+
+case class SearchQuery(q: String = "", page: Int = 1) derives QueryStringRW
+
+object Urls:
+  val Customers = root / "customers"
+  val ShowCustomer = root / "customers" / arg[Int]("id")
+  val Order = root / "customers" / arg[Int]("id") / "orders" / arg[String]("orderId")
+  val Search = root / "customers" / "search" ? query[SearchQuery]
+
+import Urls.*
+
+val routes = Routes:
+  case GET -> Customers()          => ...
+  case GET -> ShowCustomer(id)     => ...  // id: Int
+  case GET -> Order(id, orderId)   => ...  // id: Int, orderId: String
+  case GET -> Search(query)        => ...  // query: SearchQuery
+
+Customers.url                                 // /customers
+ShowCustomer.url(42)                          // /customers/42
+Order.url((id = 1, orderId = "a b"))          // /customers/1/orders/a%20b
+Search.url(SearchQuery(q = "džemal"))         // /customers/search?q=d%C5%BEemal&page=1
+```
+
+- `arg[T]("name")` is a path parameter of any type with a [`FromPathParam`](#how-to-bind-a-custom-path-parameter)
+  instance: `String`, `Int`, `Long`, `UUID`, enums...
+- `? query[Q]` ends the route with a query, parsed with Querson like `Request.current.queryParams[Q]`. A route has at
+  most one query, and nothing can follow it. With path parameters, the query is the last value, named `query`:
+  `ShowTab.url((id = 1, query = TabQuery("orders")))`.
+- A route without values matches as `Customers()`; with one value, the pattern binds it; with more, the pattern binds
+  them in order. Links name every value, as a named tuple, so swapping two values of the same type does not compile
+  silently.
+- Values are percent-encoded in links and decoded when matched, so `/` or spaces in a value are safe.
+- The method stays in the route (`GET -> ...`), so one typed path can serve `GET` and `POST`.
+
+Typed paths and plain `Path(...)` patterns can be mixed in the same `Routes`.

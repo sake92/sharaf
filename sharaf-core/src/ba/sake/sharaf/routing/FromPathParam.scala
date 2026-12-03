@@ -46,6 +46,9 @@ object FromPathParam {
     }
   }
 
+  given FromPathParam[String] with {
+    def parse(str: String): Option[String] = Some(str)
+  }
   given FromPathParam[Int] with {
     def parse(str: String): Option[Int] = str.toIntOption
   }

@@ -17,6 +17,9 @@ val Routes = ba.sake.sharaf.routing.Routes
 
 val Path = ba.sake.sharaf.routing.Path
 
+type TypedPath = ba.sake.sharaf.routing.TypedPath
+val TypedPath = ba.sake.sharaf.routing.TypedPath
+
 object param:
   def unapply[T](str: String)(using fp: FromPathParam[T]): Option[T] =
     fp.parse(str)

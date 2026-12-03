@@ -26,10 +26,12 @@ Out of scope on purpose: streaming, actors, background jobs, mailers, effect sys
 - [x] ~~**Asset fingerprinting / cache busting**~~: won't do, leave it to CDNs or nginx.
   Was: hashed asset paths (`app.3f2a.css`), a helper to produce the URLs,
   long-lived `Cache-Control` on fingerprinted files.
-- [ ] **i18n**: `Messages` lookup from properties files, locale from `Accept-Language` (with override), template helper.
+- [x] **i18n**: Babel example (`examples/scala-cli/i18n.sc`) and how-to.
+  Was: `Messages` lookup from properties files, locale from `Accept-Language` (with override), template helper.
 - [x] ~~**Dev loop**~~: won't do.
   Was: documented restart-on-change (deder watch?) and optional browser live-reload.
-- [ ] **Building URLs from routes**: links that can't silently break when a route changes, e.g. typed path helpers
+- [x] **Building URLs from routes**: `TypedPath` (`root / "customers" / arg[Int]("id") ? query[Q]`).
+  Was: links that can't silently break when a route changes, e.g. typed path helpers
   per controller (pattern-matched routes can't be reversed).
 
 

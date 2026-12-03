@@ -1,5 +1,6 @@
 
 ## Unreleased
+- add `TypedPath`: type-safe routes written once, used to match requests and build links (`root / "customers" / arg[Int]("id") ? query[Q]`)
 - serve precompressed static files (`SharafHandler.files(dir, precompressed = Seq("br", "gzip"))`)
 - static files are no longer sent with `Content-Disposition: attachment`, which made browsers download pages and images
 - add CSRF protection: `SharafHandler.csrf` and `Csrf.token`, bound to the session ID
