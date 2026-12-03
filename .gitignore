@@ -19,12 +19,12 @@ out/
 
 _site/
 .flatmark-cache
-
+_preview/
 
 .deder/
 
 .worktrees/
 
-docs/superpowers/
+
 .opencode/
 Lunacy/
