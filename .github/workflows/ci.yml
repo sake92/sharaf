@@ -11,6 +11,9 @@ jobs:
   test:
     name: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write # publish the JUnit test report
     env:
       # Recheck snapshot dependencies on every run; the restored Coursier cache can hold a stale snapshot.
       COURSIER_TTL: 0s
@@ -45,6 +48,12 @@ jobs:
         run: deder exec -t compile
       - name: Test
         run: deder exec -t test
+      - name: Publish Test Report
+        uses: mikepenz/action-junit-report@v6
+        if: success() || failure() # always run even if the previous step fails
+        with:
+          check_name: Test Report
+          report_paths: '.deder/out/**/reports/junit/TEST-*.xml'
       - name: Save Deder output cache
         if: ${{ success() && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.deder-output-cache.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6

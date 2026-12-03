@@ -108,6 +108,7 @@ local const validsonModules =
       publish = true
     }
     testTemplate = (baseTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps { "org.scalameta::munit::\(versions.munit)" }
     }
     jsTemplate = (template.asJs()) {
@@ -119,6 +120,7 @@ local const validsonModules =
       publish = true
     }
     jsTestTemplate = (jsTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps { "org.scalameta::munit::\(versions.munit)" }
     }
     nativeTemplate = (template.asNative()) {
@@ -130,6 +132,7 @@ local const validsonModules =
       publish = true
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps { "org.scalameta::munit::\(versions.munit)" }
     }
   }.get
@@ -147,6 +150,7 @@ local const quersonModules =
       publish = true
     }
     testTemplate = (baseTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps { "org.scalameta::munit::\(versions.munit)" }
     }
     jsTemplate = (template.asJs()) {
@@ -158,6 +162,7 @@ local const quersonModules =
       publish = true
     }
     jsTestTemplate = (jsTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps { "org.scalameta::munit::\(versions.munit)" }
     }
     nativeTemplate = (template.asNative()) {
@@ -169,6 +174,7 @@ local const quersonModules =
       publish = true
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps { "org.scalameta::munit::\(versions.munit)" }
     }
   }.get
@@ -186,6 +192,7 @@ local const formsonModules =
       publish = true
     }
     testTemplate = (baseTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps { "org.scalameta::munit::\(versions.munit)" }
     }
     jsTemplate = (template.asJs()) {
@@ -197,6 +204,7 @@ local const formsonModules =
       publish = true
     }
     jsTestTemplate = (jsTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps { "org.scalameta::munit::\(versions.munit)" }
     }
     nativeTemplate = (template.asNative()) {
@@ -208,6 +216,7 @@ local const formsonModules =
       publish = true
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps { "org.scalameta::munit::\(versions.munit)" }
     }
   }.get
@@ -240,6 +249,7 @@ local const sharafCoreModules =
       publish = true
     }
     testTemplate = (sharafCoreTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps {
         "org.scalameta::munit::\(versions.munit)"
         "org.webjars:jquery:\(versions.jquery)"
@@ -255,6 +265,7 @@ local const sharafCoreModules =
       publish = true
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps { "org.scalameta::munit::\(versions.munit)" }
     }
   }.get
@@ -277,6 +288,7 @@ local const sharafJdbcSessionModules =
       publish = true
     }
     testTemplate = (baseTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       moduleDeps {
         sharafCoreModules.jvm_test
       }
@@ -291,6 +303,7 @@ local const sharafJdbcSessionModules =
       publish = true
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       deps {
         "org.scalameta::munit::\(versions.munit)"
         "com.github.lolgab::scala-native-jdbc-sqlite::0.0.6"
@@ -332,6 +345,7 @@ local const sharafUndertowModules =
       publish = true
     }
     testTemplate = (baseTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       moduleDeps {
         sharafCoreModules.jvm_test
       }
@@ -358,6 +372,7 @@ local const sharafBrotliModules =
       publish = true
     }
     testTemplate = (baseTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       moduleDeps {
         sharafCoreModules.jvm_test
         sharafUndertowModules.main
@@ -386,6 +401,7 @@ local const sharafPac4jModules =
       publish = true
     }
     testTemplate = (baseTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       moduleDeps {
         sharafCoreModules.jvm_test
         sharafUndertowModules.main
@@ -416,6 +432,7 @@ local const sharafHttp4sModules =
       publish = publishingSnapshot
     }
     testTemplate = (baseTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       moduleDeps { sharafCoreModules.jvm_test }
       deps {
         "org.scalameta::munit::\(versions.munit)"
@@ -434,6 +451,7 @@ local const sharafHttp4sModules =
       publish = publishingSnapshot
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       // Real-server suites own threads and clients; keep Native suite execution bounded.
       testParallelism = 1
       moduleDeps { sharafCoreModules.native_test }
@@ -476,6 +494,7 @@ local const sharafPotatehModules =
       publish = true
     }
     testTemplate = (template.asTest()) {
+      junitXmlReport { enabled = true }
       moduleDeps { sharafCoreModules.jvm_test }
       deps { "org.scalameta::munit::\(versions.munit)" }
     }
@@ -486,6 +505,7 @@ local const sharafPotatehModules =
       publish = true
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
+      junitXmlReport { enabled = true }
       // Real-server suites own threads and clients; keep Native suite execution bounded.
       testParallelism = 1
       moduleDeps { sharafCoreModules.native_test }
