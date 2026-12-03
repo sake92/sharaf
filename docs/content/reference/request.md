@@ -22,6 +22,7 @@ Route handlers have a contextual `Request`; `Request.current` retrieves it.
 | `bodyFormRaw` | Raw form data map |
 | `bodyForm[T]` | Parsed form data; requires `FormDataRW[T]` |
 | `bodyFormValidated[T]` | Parsed and validated form data; also requires `Validator[T]` |
+| `bodyFormState[T]` | A `FormState[T]` with the submitted values and per-field errors, for showing an HTML form again; does not throw for invalid input |
 
 The raw maps contain decoded names and values before typed conversion. URL-encoded
 parsing and error behavior are listed in [Request parsing](/reference/parsing.html#query-strings-and-url-encoded-forms).

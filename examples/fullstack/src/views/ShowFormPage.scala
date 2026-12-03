@@ -1,27 +1,15 @@
 package fullstack.views
 
-import ba.sake.validson.ValidationError
 import ba.sake.sharaf.*
 import fullstack.CreateCustomerForm
 
-def ShowFormPage(formData: CreateCustomerForm, errors: Seq[ValidationError] = Seq.empty) = {
-  // errors are returned as JSON Path, hence the $. prefix below!
-  def withInputErrors(fieldName: String, extract: CreateCustomerForm => String)(
-      f: (String, String, Seq[String]) => Html
-  ) = {
-    val fieldErrors = errors.filter(_.path == s"$$.$fieldName").map(_.msg)
-    f(fieldName, extract(formData), fieldErrors)
-  }
-
-  val message =
-    if errors.isEmpty then html"Hello there!  Please fill in the following form:"
-    else html"There were some errors in the form, please fix them:"
-
-  val nameInput = withInputErrors("name", _.name) { (fieldName, fieldValue, fieldErrors) =>
+def ShowFormPage(form: FormState[CreateCustomerForm]) = {
+  def textInput(fieldName: String, label: String) = {
+    val fieldErrors = form.errorsOf(fieldName)
     html"""
     <label>
-    ${fieldName.capitalize}: 
-    <input type="text" name="${fieldName}" value="${fieldValue}" autofocus>
+    ${label}:
+    <input type="text" name="${fieldName}" value="${form.valueOf(fieldName)}" autofocus>
     ${
         if fieldErrors.isEmpty then html""
         else html"""<div class="card warn">${fieldErrors.map(e => html"<div>${e}</div>")}</div>"""
@@ -29,21 +17,15 @@ def ShowFormPage(formData: CreateCustomerForm, errors: Seq[ValidationError] = Se
     </label>
     """
   }
-  val hobbiesInputs = formData.hobbies.zipWithIndex.map { case (_, idx) =>
-    withInputErrors(s"hobbies[${idx}]", _.hobbies.applyOrElse(idx, _ => "")) {
-      case (fieldName, fieldValue, fieldErrors) =>
-        html"""
-        <label>
-        ${fieldName.capitalize}: 
-        <input type="text" name="${fieldName}" value="${fieldValue}" autofocus>
-        ${
-            if fieldErrors.isEmpty then html""
-            else html"""<div class="card warn">${fieldErrors.map(e => html"<div>${e}</div>")}</div>"""
-          }
-        </label>
-        """
-    }
-  }
+
+  val message =
+    if form.errors.isEmpty then html"Hello there!  Please fill in the following form:"
+    else html"There were some errors in the form, please fix them:"
+
+  val nameInput = textInput("name", "Name")
+  // one input per submitted hobby, at least one
+  val hobbyCount = Iterator.from(0).takeWhile(i => form.valuesOf(s"hobbies[$i]").nonEmpty).size.max(1)
+  val hobbiesInputs = (0 until hobbyCount).map(idx => textInput(s"hobbies[$idx]", s"Hobby ${idx + 1}"))
   html"""
     <!DOCTYPE html>
     <html>

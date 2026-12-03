@@ -1,7 +1,6 @@
 package fullstack
 
 import sttp.model.StatusCode
-import ba.sake.validson.*
 import ba.sake.sharaf.{*, given}
 import ba.sake.sharaf.undertow.UndertowSharafServer
 import fullstack.views.*
@@ -17,16 +16,16 @@ class FullstackModule(port: Int) {
 
   private val routes = Routes:
     case GET -> Path() =>
-      Response.withBody(ShowFormPage(CreateCustomerForm.empty))
+      Response.withBody(ShowFormPage(FormState.empty))
 
     case POST -> Path("form-submit") =>
-      // note that here we do the validation *manually* !!
-      val formData = Request.current.bodyForm[CreateCustomerForm]
-      formData.validate match
-        case Seq() =>
+      // invalid input does not throw: the form keeps what the user typed, plus the errors of each field
+      val form = Request.current.bodyFormState[CreateCustomerForm]
+      form.value match
+        case Some(formData) =>
           Response.withBody(SucessPage(formData))
-        case errors =>
-          Response.withBody(ShowFormPage(formData, errors)).withStatus(StatusCode.Ok)
+        case None =>
+          Response.withBody(ShowFormPage(form)).withStatus(StatusCode.UnprocessableEntity)
 
     case GET -> Path("sse-events") =>
       val sseSender = SseSender()

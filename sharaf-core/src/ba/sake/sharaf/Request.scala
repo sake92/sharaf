@@ -99,6 +99,13 @@ trait Request {
     try bodyForm[T].validateOrThrow
     catch case e: ValidsonException => throw RequestHandlingException(e)
 
+  /** Parses and validates the form without throwing for invalid input: the result keeps the submitted values and the
+    * field errors, so an HTML form can be shown again. See [[FormState]].
+    */
+  final def bodyFormState[T <: Product | AnyNamedTuple: FormDataRW: Validator]: FormState[T] =
+    try FormState.parse[T](bodyFormRaw)
+    catch case e: FormsonException => throw RequestHandlingException(e)
+
 }
 
 /** Enables multipart parsing for adapters that clean up uploads after response serialization. */

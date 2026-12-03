@@ -6,7 +6,7 @@ Out of scope on purpose: streaming, actors, background jobs, mailers, effect sys
 - [x] **Security headers handler**: `SharafHandler.securityHeaders(next, settings)` with safe defaults
   (CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`), alongside `cors`.
   Needed today because the only option is pac4j's `SECURITYHEADERS`.
-- [ ] **Form field error helpers**: e.g. `errors.forField("name")` so views stop filtering by `$.field` by hand
+- [x] **Form field error helpers**: e.g. `errors.forField("name")` so views stop filtering by `$.field` by hand
   (see `examples/fullstack/src/views/ShowFormPage.scala`). Keep submitted values when re-rendering the form.
 - [ ] **Flash messages**: one-request messages after a redirect, built on `Session`
   (write the message, then read and delete it on the next request). Helper for templates.

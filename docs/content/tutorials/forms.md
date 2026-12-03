@@ -65,4 +65,50 @@ When you click the "Submit" button you will see a response like this:
 Got form data: ContactUsForm(Bob,bob@example.com)
 ```
 
+## Show the form again with errors
+
+`bodyForm` and `bodyFormValidated` throw on invalid input, which suits APIs. For an HTML form you usually want to
+show the same form again, with what the user typed and a message next to each wrong field.
+`Request.current.bodyFormState[T]` does that: it returns a `FormState[T]` instead of throwing.
+
+```scala
+import sttp.model.StatusCode
+import ba.sake.formson.FormDataRW
+import ba.sake.validson.Validator
+import ba.sake.sharaf.{*, given}
+
+case class SignupForm(name: String, age: Int) derives FormDataRW
+object SignupForm:
+  given Validator[SignupForm] = Validator.derived[SignupForm].minLength(_.name, 2).positive(_.age)
+
+val routes = Routes:
+  case GET -> Path("signup") =>
+    Response.withBody(SignupView(FormState.empty))
+  case POST -> Path("signup") =>
+    val form = Request.current.bodyFormState[SignupForm]
+    form.value match
+      case Some(signup) => Response.redirect("/welcome")
+      case None         => Response.withBody(SignupView(form)).withStatus(StatusCode.UnprocessableEntity)
+
+def SignupView(form: FormState[SignupForm]) =
+  def field(name: String, label: String) =
+    html"""
+      <label>${label} <input name="${name}" value="${form.valueOf(name)}"></label>
+      ${form.errorsOf(name).map(e => html"<small>${e}</small>")}
+    """
+  html"""
+    <form action="/signup" method="POST">
+      ${field("name", "Name")}
+      ${field("age", "Age")}
+      <input type="submit" value="Sign up">
+    </form>
+  """
+```
+
+- `value` is `Some` only when the form parsed and passed validation.
+- `valueOf(field)` / `valuesOf(field)` return the submitted text, even when it did not parse (e.g. `age=abc`).
+- `errorsOf(field)` returns the messages of parsing errors (missing field, not a number) and validation errors.
+- Fields are named like the inputs: `address[street]` or `address.street`, `tags[0]` or `tags.0`.
+- `FormState.filled(value)` prefills a form from an existing value, e.g. to edit a record.
+
 The [request reference](/reference/request.html) lists the supported form parsing types.
