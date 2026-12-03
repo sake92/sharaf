@@ -11,8 +11,9 @@ brew install sake92/tap/deder
 # Common commands
 deder exec -t compile                      # compile all modules
 deder exec -t test                         # run all tests
-deder exec -t test -m sharaf-undertow      # test single module
-deder exec -t test -m sharaf-core -- --test=ba.sake.sharaf.routing.PathTest  # single test class
+deder exec -t test -m sharaf-undertow-test # test single module (use the *-test module)
+deder exec -t test -m sharaf-core-jvm-test-3.9.0 -- ba.sake.sharaf.routing.PathTest  # single test class
+# cross-built modules carry platform + Scala version: sharaf-core-{jvm,native}-test-3.9.0
 deder exec -t runMvnApp fmt                # format all sources with scalafmt
 deder exec -t publishLocal                 # publish jars to local ~/.ivy2
 ```
