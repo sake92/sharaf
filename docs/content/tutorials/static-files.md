@@ -44,3 +44,6 @@ scala static_files.sc  --resource-dir resources
 
 Go to http://localhost:8181/example.js.  
 You will see the `example.js` contents served.
+
+To serve `.br`/`.gz` files compressed at build time, pass `precompressed = Seq("br", "gzip")` to `SharafHandler.files`;
+see [precompressed static files](/howtos/response-compression.html#precompressed-static-files).

@@ -2,7 +2,6 @@ package ba.sake.sharaf.handlers
 
 import java.io.OutputStream
 import java.util.Locale
-
 import sttp.model.HeaderNames
 
 import ba.sake.sharaf.*
@@ -23,6 +22,7 @@ final class CompressionHandler(settings: CompressionSettings, next: SharafHandle
   private val etagHeader = HttpString(HeaderNames.Etag)
   private val varyHeader = HttpString(HeaderNames.Vary)
   private val encoders: Array[ContentEncoder] = settings.encoders.toArray
+  private val encoderNames: IndexedSeq[String] = encoders.toIndexedSeq.map(_.name)
 
   override def handle(context: RequestContext): Response[?] = {
     val response = next.handle(context)
@@ -87,49 +87,8 @@ final class CompressionHandler(settings: CompressionSettings, next: SharafHandle
 
   /** The accepted encoder with the highest quality, or null when none is acceptable. */
   private def selectEncoder(values: Option[Seq[String]]): ContentEncoder = {
-    // -1 marks a coding the request does not name.
-    val qualities = Array.fill(encoders.length)(-1.0)
-    var wildcardQuality = -1.0
-    values.foreach { headerValues =>
-      headerValues.foreach { value =>
-        value.split(',').foreach { token =>
-          val parts = token.split(';').map(_.trim)
-          val coding = parts.headOption.getOrElse("")
-          val qualityParameter = parts.iterator
-            .drop(1)
-            .find(_.toLowerCase(Locale.ROOT).startsWith("q="))
-          val quality = qualityParameter match {
-            case None => 1.0
-            case Some(parameter) =>
-              parameter
-                .drop(2)
-                .toDoubleOption
-                .map(q => q.max(0.0).min(1.0))
-                .getOrElse(0.0)
-          }
-          if coding == "*" then wildcardQuality = quality
-          else {
-            var i = 0
-            while i < encoders.length do {
-              if encoders(i).name.equalsIgnoreCase(coding) then qualities(i) = quality
-              i += 1
-            }
-          }
-        }
-      }
-    }
-    var selected: ContentEncoder = null
-    var selectedQuality = 0.0
-    var i = 0
-    while i < encoders.length do {
-      val quality = if qualities(i) >= 0.0 then qualities(i) else wildcardQuality
-      if quality > selectedQuality then {
-        selected = encoders(i)
-        selectedQuality = quality
-      }
-      i += 1
-    }
-    selected
+    val index = AcceptEncoding.select(values, encoderNames)
+    if index < 0 then null else encoders(index)
   }
 
   private def variesOnAcceptEncoding(values: Seq[String]): Boolean =

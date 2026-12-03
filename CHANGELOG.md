@@ -1,5 +1,7 @@
 
 ## Unreleased
+- serve precompressed static files (`SharafHandler.files(dir, precompressed = Seq("br", "gzip"))`)
+- static files are no longer sent with `Content-Disposition: attachment`, which made browsers download pages and images
 - add CSRF protection: `SharafHandler.csrf` and `Csrf.token`, bound to the session ID
 - add configurable `BodyLimits`; JSON and text bodies are limited too (8 MB by default), on every server adapter
 - add `SharafHandler.accessLog` and `RequestId`; log with Scribe, including unhandled exceptions (was `printStackTrace`)

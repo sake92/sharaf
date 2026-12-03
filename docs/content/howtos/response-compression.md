@@ -73,3 +73,21 @@ val settings = CompressionSettings.default.withEncoders(encoders*)
 ```
 
 Brotli is not available on Scala Native.
+
+## Precompressed static files
+
+Static files do not need to be compressed on every request. Compress them once at build time, at the highest quality
+(for example `brotli -q 11 app.js` and `gzip -9 -k app.js`), and let `SharafHandler.files` serve the compressed
+siblings:
+
+```scala
+val handler = SharafHandler.files(Paths.get("public"), precompressed = Seq("br", "gzip"))
+```
+
+For `app.js`, the handler serves `app.js.br` or `app.js.gz` when the request accepts that encoding, choosing by
+`Accept-Encoding` quality as `SharafHandler.compression` does. Supported codings are `br` (`.br`), `gzip` (`.gz`) and
+`zstd` (`.zst`). The response keeps the original's `Content-Type`, adds `Content-Encoding` and
+`Vary: Accept-Encoding`, and has its own `ETag`, so caching and range requests work on the compressed file. Files
+without a sibling are served as they are, and a sibling older than its file is ignored, so a stale build output never
+replaces newer content. Precompressed responses already have a `Content-Encoding`, so a `compression` or `gzip` handler
+around them leaves them alone.

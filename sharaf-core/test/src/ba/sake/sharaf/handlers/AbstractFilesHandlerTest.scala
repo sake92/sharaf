@@ -301,4 +301,89 @@ abstract class AbstractFilesHandlerTest extends munit.FunSuite with ServerFixtur
     }
   }
 
+
+  /** app.js with "BR" and "GZ" siblings (stand-ins for compressed bytes), and plain.txt without any. */
+  private def withPrecompressed(check: (String, java.nio.file.Path) => Unit): Unit = {
+    val root = Files.createTempDirectory("sharaf-precompressed-")
+    val names = Seq("app.js", "app.js.br", "app.js.gz", "plain.txt")
+    try {
+      Files.write(root.resolve("app.js"), "console.log(1)".getBytes(UTF_8))
+      Files.write(root.resolve("app.js.br"), "BR".getBytes(UTF_8))
+      Files.write(root.resolve("app.js.gz"), "GZ".getBytes(UTF_8))
+      Files.write(root.resolve("plain.txt"), "plain".getBytes(UTF_8))
+      val handler = SharafHandler.files(root, precompressed = Seq("br", "gzip"))
+      withHandler(SharafHandler.exceptions(handler))(base => check(base, root))
+    } finally {
+      names.foreach(name => Files.deleteIfExists(root.resolve(name)))
+      Files.delete(root)
+    }
+  }
+
+  private def get(baseUrl: String, path: String, headers: (String, String)*): HttpConnection.Response = {
+    val address = java.net.URI.create(baseUrl)
+    val connection = new HttpConnection(new java.net.InetSocketAddress(address.getHost, address.getPort))
+    try connection.request("GET", path, headers = headers)
+    finally connection.close()
+  }
+
+  test("precompressed siblings are served by Accept-Encoding quality") {
+    withPrecompressed { (base, _) =>
+      val br = get(base, "/app.js", "Accept-Encoding" -> "br;q=1, gzip;q=0.8")
+      assertEquals(br.body, "BR")
+      assertEquals(br.headers.get("content-encoding"), Some("br"))
+      assertEquals(br.headers.get("content-type"), Some("text/javascript"))
+      assertEquals(br.headers.get("content-length"), Some("2"))
+      assertEquals(br.headers.get("vary"), Some("Accept-Encoding"))
+      val gzip = get(base, "/app.js", "Accept-Encoding" -> "br;q=0.5, gzip")
+      assertEquals((gzip.body, gzip.headers.get("content-encoding")), ("GZ", Some("gzip")))
+      val identity = get(base, "/app.js")
+      assertEquals((identity.body, identity.headers.get("content-encoding")), ("console.log(1)", None))
+      assertEquals(identity.headers.get("vary"), Some("Accept-Encoding"))
+      val refused = get(base, "/app.js", "Accept-Encoding" -> "br;q=0, gzip;q=0")
+      assertEquals(refused.body, "console.log(1)")
+    }
+  }
+
+  test("a missing sibling falls back to the next accepted coding, then to the file") {
+    withPrecompressed { (base, root) =>
+      Files.delete(root.resolve("app.js.br"))
+      assertEquals(get(base, "/app.js", "Accept-Encoding" -> "br, gzip;q=0.5").body, "GZ")
+      assertEquals(get(base, "/plain.txt", "Accept-Encoding" -> "br, gzip").body, "plain")
+    }
+  }
+
+  test("a sibling older than the file is not served") {
+    withPrecompressed { (base, root) =>
+      val original = Files.getLastModifiedTime(root.resolve("app.js")).toMillis
+      Files.setLastModifiedTime(root.resolve("app.js.br"), java.nio.file.attribute.FileTime.fromMillis(original - 60000))
+      assertEquals(get(base, "/app.js", "Accept-Encoding" -> "br").body, "console.log(1)")
+    }
+  }
+
+  test("each representation has its own ETag, and ranges apply to the encoded bytes") {
+    withPrecompressed { (base, _) =>
+      val identityTag = get(base, "/app.js").headers("etag")
+      val brTag = get(base, "/app.js", "Accept-Encoding" -> "br").headers("etag")
+      assertNotEquals(brTag, identityTag)
+      assert(!brTag.startsWith("W/"), brTag)
+      val revalidated = get(base, "/app.js", "Accept-Encoding" -> "br", "If-None-Match" -> brTag)
+      assertEquals(revalidated.status, StatusCode.NotModified.code)
+      val partial = get(base, "/app.js", "Accept-Encoding" -> "br", "Range" -> "bytes=1-1")
+      assertEquals((partial.status, partial.body), (StatusCode.PartialContent.code, "R"))
+      assertEquals(partial.headers.get("content-range"), Some("bytes 1-1/2"))
+    }
+  }
+
+  test("served files are shown inline, not downloaded as attachments") {
+    withFiles { baseUrl =>
+      val res = request.get(uri"$baseUrl/text_file.txt").send(httpBackend)
+      assertEquals(res.header(HeaderNames.ContentDisposition), None)
+    }
+  }
+
+  test("unknown precompressed codings are rejected") {
+    intercept[IllegalArgumentException](
+      FilesHandler(Files.createTempDirectory("sharaf-x-"), SharafHandler.DefaultNotFoundHandler, precompressed = Seq("x"))
+    )
+  }
 }

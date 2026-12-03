@@ -1,6 +1,7 @@
 package ba.sake.sharaf.handlers
 
-import java.nio.file.{Files, Path}
+import java.nio.file.{Files, LinkOption, Path}
+import java.nio.file.attribute.BasicFileAttributes
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import java.io.{OutputStream, RandomAccessFile}
@@ -16,6 +17,10 @@ import sttp.model.*
   * a trailing `/` is redirected to one, so relative links in the index page and the listing resolve inside it. The
   * listing leaves out names starting with `.` unless `listHiddenFiles = true`; this only hides them from the listing,
   * it does not block requests for them.
+  *
+  * With `precompressed` codings (`br`, `gzip`, `zstd`), a file such as `app.js` is served as its `app.js.br`,
+  * `app.js.gz` or `app.js.zst` sibling when the request accepts that coding (best `Accept-Encoding` quality first) and the
+  * sibling is a regular file at least as new as the original.
   */
 final class FilesHandler(
     rootPath: Path,
@@ -25,8 +30,17 @@ final class FilesHandler(
     enableRangeRequests: Boolean = true,
     indexFiles: Seq[String] = FilesHandler.DefaultIndexFiles,
     directoryListing: Boolean = false,
-    listHiddenFiles: Boolean = false
+    listHiddenFiles: Boolean = false,
+    precompressed: Seq[String] = Seq.empty
 ) extends SharafHandler {
+
+  precompressed.foreach { coding =>
+    require(
+      FilesHandler.PrecompressedExtensions.contains(coding),
+      s"Unsupported precompressed coding '$coding', use one of ${FilesHandler.PrecompressedExtensions.keys.mkString(", ")}"
+    )
+  }
+  private val precompressedCodings: IndexedSeq[String] = precompressed.distinct.toIndexedSeq
 
   private val absoluteRoot = rootPath.toAbsolutePath.normalize()
   if !Files.exists(absoluteRoot) then throw IllegalArgumentException(s"Root path does not exist: $absoluteRoot")
@@ -49,13 +63,16 @@ final class FilesHandler(
 
   private def serve(relativePath: String, withBody: Boolean)(using Request): Response[?] = {
     val filePath = resolvePath(relativePath)
-    if !Files.exists(filePath) then throw NotFoundException("File")
-    val realPath = filePath.toRealPath()
+    val realPath =
+      try filePath.toRealPath()
+      catch { case _: java.io.IOException => throw NotFoundException("File") }
     if !realPath.startsWith(realRoot) then throw RejectedException("Invalid path", "Path traversal attempt")
-    if Files.isDirectory(realPath) then serveDirectory(realPath, relativePath, withBody)
-    else if !Files.isRegularFile(realPath) then throw RejectedException("Invalid path", "Not a regular file")
+    // One stat for type, size and modification time.
+    val attributes = Files.readAttributes(realPath, classOf[BasicFileAttributes])
+    if attributes.isDirectory then serveDirectory(realPath, relativePath, withBody)
+    else if !attributes.isRegularFile then throw RejectedException("Invalid path", "Not a regular file")
     else if !Files.isReadable(realPath) then throw RejectedException("Invalid path", "File not readable")
-    else serveFile(realPath, FileMimeTypes.forPath(filePath), withBody)
+    else serveFile(realPath, attributes, FileMimeTypes.forPath(filePath), withBody)
   }
 
   private def serveDirectory(directory: Path, relativePath: String, withBody: Boolean)(using
@@ -75,7 +92,8 @@ final class FilesHandler(
       Response.redirect(s"./$lastSegment/$query")
     } else
       indexFile match {
-        case Some(index) => serveFile(index, FileMimeTypes.forPath(index), withBody)
+        case Some(index) =>
+          serveFile(index, Files.readAttributes(index, classOf[BasicFileAttributes]), FileMimeTypes.forPath(index), withBody)
         case None        => serveListing(directory, relativePath, withBody)
       }
   }
@@ -134,15 +152,19 @@ final class FilesHandler(
   }
 
   private def serveFile(
-      filePath: Path,
+      originalPath: Path,
+      originalAttributes: BasicFileAttributes,
       mimeType: String,
       withBody: Boolean
   )(using request: Request): Response[?] = {
-    val fileSize = Files.size(filePath)
-    val lastModified = Files.getLastModifiedTime(filePath).toInstant
+    val representation = selectRepresentation(originalPath, originalAttributes)
+    val filePath = representation.path
+    val fileSize = representation.attributes.size
+    val lastModified = representation.attributes.lastModifiedTime.toInstant
+    val encoding = representation.encoding
 
     val etag = Option.when(enableCaching) {
-      generateETag(fileSize, lastModified)
+      generateETag(fileSize, lastModified, encoding)
     }
     val matchingETag = etag.filter { tag =>
       request.headers.get(HttpString(HeaderNames.IfNoneMatch)).exists(ETags.noneMatch(_, tag))
@@ -160,13 +182,13 @@ final class FilesHandler(
           else None
         range match {
           case Some(FilesHandler.ByteRange.Satisfiable(start, end)) =>
-            servePartialFile(filePath, fileSize, start, end, mimeType, etag, lastModified)
+            servePartialFile(filePath, fileSize, start, end, mimeType, etag, lastModified, encoding)
           case Some(FilesHandler.ByteRange.Unsatisfiable) =>
             Response
               .withStatus(StatusCode.RangeNotSatisfiable)
               .settingHeader("Content-Range", s"bytes */$fileSize")
           case Some(FilesHandler.ByteRange.Ignored) | None =>
-            serveFullFile(filePath, fileSize, mimeType, etag, lastModified, withBody)
+            serveFullFile(filePath, fileSize, mimeType, etag, lastModified, encoding, withBody)
         }
     }
   }
@@ -177,11 +199,15 @@ final class FilesHandler(
       mimeType: String,
       etag: Option[String],
       lastModified: Instant,
+      encoding: Option[String],
       withBody: Boolean
   ): Response[?] = {
-    val headers = representationHeaders(mimeType, etag, lastModified) :+ ("Content-Length" -> fileSize.toString)
+    val headers =
+      representationHeaders(mimeType, etag, lastModified, encoding) :+ ("Content-Length" -> fileSize.toString)
     val finalHeaders = headers.map((k, v) => (HttpString(k), Seq(v)))
-    if withBody then Response.withBody(filePath).settingHeaders(finalHeaders)
+    // A Path body would add `Content-Disposition: attachment`, making browsers download pages and images.
+    if withBody then
+      Response.withBody(filePath).settingHeaders(finalHeaders).removingHeader(FilesHandler.ContentDispositionHeader)
     else Response.default.settingHeaders(finalHeaders)
   }
 
@@ -193,10 +219,11 @@ final class FilesHandler(
       end: Long,
       mimeType: String,
       etag: Option[String],
-      lastModified: Instant
+      lastModified: Instant,
+      encoding: Option[String]
   ): Response[?] = {
     val length = end - start + 1
-    val headers = representationHeaders(mimeType, etag, lastModified) ++ Seq(
+    val headers = representationHeaders(mimeType, etag, lastModified, encoding) ++ Seq(
       "Content-Length" -> length.toString,
       "Content-Range" -> s"bytes $start-$end/$fileSize"
     )
@@ -210,12 +237,16 @@ final class FilesHandler(
   private def representationHeaders(
       mimeType: String,
       etag: Option[String],
-      lastModified: Instant
+      lastModified: Instant,
+      encoding: Option[String]
   ): Seq[(String, String)] = {
     var headers = Seq(
       "Content-Type" -> mimeType,
       "Last-Modified" -> HttpDates.format(lastModified)
     )
+    encoding.foreach(coding => headers = headers.appended("Content-Encoding" -> coding))
+    // The response depends on Accept-Encoding whenever siblings may be served, identity responses included.
+    if precompressedCodings.nonEmpty then headers = headers.appended("Vary" -> "Accept-Encoding")
     if enableRangeRequests then headers = headers.appended("Accept-Ranges" -> "bytes")
     if enableCaching && etag.isDefined then
       headers = headers.appended("ETag" -> etag.get)
@@ -238,10 +269,54 @@ final class FilesHandler(
     }
 
   /** A strong tag from size and nanosecond mtime, like nginx, Apache and Caddy use for static files. It is strong so
-    * that `If-Range` (which requires strong comparison) works; GzipHandler weakens it for encoded bodies.
+    * that `If-Range` (which requires strong comparison) works; GzipHandler weakens it for encoded bodies. A
+    * precompressed sibling is a different representation, so its coding is part of the tag.
     */
-  private def generateETag(size: Long, lastModified: Instant): String =
-    s""""$size-${lastModified.getEpochSecond}-${lastModified.getNano}""""
+  private def generateETag(size: Long, lastModified: Instant, encoding: Option[String]): String =
+    s""""$size-${lastModified.getEpochSecond}-${lastModified.getNano}${encoding.fold("")("-" + _)}""""
+
+  /** The original file, or the best accepted precompressed sibling: a regular file (not a symlink) that is readable
+    * and not older than the original. Siblings that do not exist cost one failed stat each, in quality order.
+    */
+  private def selectRepresentation(originalPath: Path, originalAttributes: BasicFileAttributes)(using
+      request: Request
+  ): FilesHandler.Representation = {
+    val original = FilesHandler.Representation(originalPath, originalAttributes, None)
+    if precompressedCodings.isEmpty then original
+    else {
+      val acceptEncoding = request.headerValues(FilesHandler.AcceptEncodingHeader)
+      if acceptEncoding.isEmpty then original
+      else {
+        var remaining = precompressedCodings
+        var selected = Option.empty[FilesHandler.Representation]
+        while selected.isEmpty && remaining.nonEmpty do {
+          val index = AcceptEncoding.select(acceptEncoding, remaining)
+          if index < 0 then remaining = IndexedSeq.empty
+          else {
+            val coding = remaining(index)
+            selected = sibling(originalPath, originalAttributes, coding)
+            remaining = remaining.patch(index, Nil, 1)
+          }
+        }
+        selected.getOrElse(original)
+      }
+    }
+  }
+
+  private def sibling(
+      originalPath: Path,
+      originalAttributes: BasicFileAttributes,
+      coding: String
+  ): Option[FilesHandler.Representation] = {
+    val path = originalPath.resolveSibling(originalPath.getFileName.toString + FilesHandler.PrecompressedExtensions(coding))
+    try {
+      val attributes = Files.readAttributes(path, classOf[BasicFileAttributes], LinkOption.NOFOLLOW_LINKS)
+      val usable = attributes.isRegularFile &&
+        attributes.lastModifiedTime.compareTo(originalAttributes.lastModifiedTime) >= 0 &&
+        Files.isReadable(path)
+      Option.when(usable)(FilesHandler.Representation(path, attributes, Some(coding)))
+    } catch { case _: java.io.IOException => None }
+  }
 
 }
 
@@ -250,6 +325,15 @@ object FilesHandler {
   val DefaultMaxCacheAge: Long = 86400 // 24 hours
 
   val DefaultIndexFiles: Seq[String] = Seq("index.html")
+
+  /** File extensions of the precompressed siblings, by content coding. */
+  val PrecompressedExtensions: Map[String, String] = Map("br" -> ".br", "gzip" -> ".gz", "zstd" -> ".zst")
+
+  private val AcceptEncodingHeader = HttpString(HeaderNames.AcceptEncoding)
+  private val ContentDispositionHeader = HttpString(HeaderNames.ContentDisposition)
+
+  /** The file a response serves, with its coding when it is a precompressed sibling. */
+  private final case class Representation(path: Path, attributes: BasicFileAttributes, encoding: Option[String])
 
   /** A listed file, or a directory when `size` is empty. */
   private[sharaf] final case class ListingEntry(name: String, size: Option[Long], lastModified: Instant) {

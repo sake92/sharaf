@@ -20,14 +20,16 @@ object SharafHandler:
     RoutesHandler(routess, notFoundHandler)
 
   /** Serves files from `directoryPath`; see [[ba.sake.sharaf.handlers.FilesHandler]]. A directory serves its
-    * `index.html`; set `directoryListing = true` to list directories that have none (off by default).
+    * `index.html`; set `directoryListing = true` to list directories that have none (off by default). With
+    * `precompressed = Seq("br", "gzip")`, `app.js.br` or `app.js.gz` is served for `app.js` when the client accepts it.
     */
   def files(
       directoryPath: java.nio.file.Path,
       notFoundHandler: SharafHandler = DefaultNotFoundHandler,
-      directoryListing: Boolean = false
+      directoryListing: Boolean = false,
+      precompressed: Seq[String] = Seq.empty
   ): SharafHandler =
-    FilesHandler(directoryPath, notFoundHandler, directoryListing = directoryListing)
+    FilesHandler(directoryPath, notFoundHandler, directoryListing = directoryListing, precompressed = precompressed)
 
   def classpathResources(
       rootPath: String,
