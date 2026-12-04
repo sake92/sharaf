@@ -107,9 +107,47 @@ abstract class AbstractSessionHandlerTest extends munit.FunSuite with ServerFixt
     val config = SessionConfig.default.withSecure(false).withCookiePath("/account")
     val handler = SharafHandler.sessions(SharafHandler.routes(routes), config = config)
     withHandler(handler) { base =>
-      val response = request.get(uri"$base/invalidate-session").send(httpBackend)
+      val id = request.get(uri"$base/session-id").send(httpBackend).body
+      val response = request.get(uri"$base/invalidate-session").header("Cookie", s"SESSION=$id").send(httpBackend)
       val cookie = response.header("Set-Cookie").getOrElse(fail("Missing Set-Cookie"))
       assert(cookie.contains("Path=/account"), cookie)
+    }
+  }
+
+  test("a request that stores nothing creates no session and gets no cookie") {
+    val store = CountingStore()
+    val handler = SharafHandler.sessions(SharafHandler.routes(routes), store = Some(store))
+    withHandler(handler) { base =>
+      for path <- Seq("getopt-session-value", "flash-get", "invalidate-session", "regenerate-session") do
+        val response = request.get(uri"$base/$path").send(httpBackend)
+        assertEquals(response.header("Set-Cookie"), None, path)
+      assertEquals(store.created, 0)
+    }
+  }
+
+  test("setting a value creates the session and sets its cookie") {
+    val store = CountingStore()
+    val handler = SharafHandler.sessions(SharafHandler.routes(routes), store = Some(store))
+    withHandler(handler) { base =>
+      val response = request.get(uri"$base/set-session-value/abc").send(httpBackend)
+      val cookie = response.header("Set-Cookie").getOrElse(fail("Missing Set-Cookie"))
+      assert(cookie.startsWith("SESSION="), cookie)
+      assertEquals(store.created, 1)
+      val id = cookie.stripPrefix("SESSION=").takeWhile(_ != ';')
+      val value = request.get(uri"$base/getopt-session-value").header("Cookie", s"SESSION=$id").send(httpBackend)
+      assertEquals(value.body, "abc")
+    }
+  }
+
+  test("a cookie naming no valid session is cleared when no session is created") {
+    val store = CountingStore()
+    val handler = SharafHandler.sessions(SharafHandler.routes(routes), store = Some(store))
+    withHandler(handler) { base =>
+      val response = request.get(uri"$base/getopt-session-value").header("Cookie", "SESSION=unknown").send(httpBackend)
+      val cookie = response.header("Set-Cookie").getOrElse(fail("Missing Set-Cookie"))
+      assert(cookie.startsWith("SESSION=;"), cookie)
+      assert(cookie.contains("Expires=Thu, 01 Jan 1970"), cookie)
+      assertEquals(store.created, 0)
     }
   }
 
@@ -196,5 +234,17 @@ abstract class AbstractSessionHandlerTest extends munit.FunSuite with ServerFixt
       client.send("set-session-value/value1")
       assertEquals(client.send("getopt-session-value"), "value1")
     }
+  }
+
+  /** An in-memory store that counts the sessions it creates. */
+  private final class CountingStore extends SessionStore {
+    private val underlying = InMemorySessionStore(SessionConfig.default)
+    @volatile var created = 0
+    override def create(): Session =
+      created += 1
+      underlying.create()
+    override def load(sessionId: String): Option[Session] = underlying.load(sessionId)
+    override def save(session: Session): Unit = underlying.save(session)
+    override def delete(sessionId: String): Unit = underlying.delete(sessionId)
   }
 }

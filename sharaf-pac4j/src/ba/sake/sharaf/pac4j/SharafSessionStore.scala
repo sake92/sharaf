@@ -5,7 +5,7 @@ import java.util.{Base64, Optional}
 import scala.util.Using
 import org.pac4j.core.context.{FrameworkParameters, WebContext}
 import org.pac4j.core.context.session.{SessionStore as Pac4jSessionStore, SessionStoreFactory}
-import ba.sake.sharaf.session.{SessionStore as SharafSessionStoreTrait, SessionHolder}
+import ba.sake.sharaf.session.{LazySession, Session, SessionStore as SharafSessionStoreTrait, SessionHolder}
 
 /** Adapts a Sharaf [[SharafSessionStoreTrait]] to pac4j's [[Pac4jSessionStore]].
   *
@@ -16,18 +16,24 @@ final class SharafSessionStore(store: SharafSessionStoreTrait) extends Pac4jSess
 
   private val prefix = "pac4j."
 
+  /** The request's session, if it exists: a lazy session that created nothing yet does not. */
+  private def existingSession: Option[Session] =
+    SessionHolder.get.flatMap(LazySession.resolve)
+
   override def getSessionId(context: WebContext, createSession: Boolean): Optional[String] =
-    val currentSession = SessionHolder.get
-    currentSession match
+    existingSession match
       case Some(s) => Optional.of(s.id)
       case None if createSession =>
-        val newSession = store.create()
-        SessionHolder.set(newSession)
-        Optional.of(newSession.id)
+        SessionHolder.get match
+          case Some(lazySession: LazySession) => Optional.of(lazySession.id) // creates it
+          case _ =>
+            val newSession = store.create()
+            SessionHolder.set(newSession)
+            Optional.of(newSession.id)
       case _ => Optional.empty()
 
   override def get(context: WebContext, key: String): Optional[AnyRef] =
-    SessionHolder.get match
+    existingSession match
       case Some(session) =>
         session.getOpt[String](s"$prefix$key") match
           case Some(encoded) => Optional.ofNullable(deserialize(encoded))
@@ -42,7 +48,7 @@ final class SharafSessionStore(store: SharafSessionStoreTrait) extends Pac4jSess
     }
 
   override def destroySession(context: WebContext): Boolean =
-    SessionHolder.get match
+    existingSession match
       case Some(session) =>
         store.delete(session.id)
         session.invalidate()
@@ -50,7 +56,7 @@ final class SharafSessionStore(store: SharafSessionStoreTrait) extends Pac4jSess
       case None => false
 
   override def renewSession(context: WebContext): Boolean =
-    SessionHolder.get match
+    existingSession match
       case Some(session) =>
         session.regenerate()
         store.save(session)
@@ -59,7 +65,7 @@ final class SharafSessionStore(store: SharafSessionStoreTrait) extends Pac4jSess
       case None => false
 
   override def getTrackableSession(context: WebContext): Optional[AnyRef] =
-    SessionHolder.get match
+    existingSession match
       case Some(session) => Optional.of(session.id)
       case None          => Optional.empty()
 

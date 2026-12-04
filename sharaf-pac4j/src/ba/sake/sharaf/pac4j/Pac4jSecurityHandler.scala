@@ -7,7 +7,7 @@ import org.pac4j.core.context.session.SessionStore as Pac4jSessionStore
 import org.pac4j.core.engine.SecurityGrantedAccessAdapter
 import org.pac4j.core.profile.UserProfile
 import ba.sake.sharaf.{Cookie, HttpMethod, RequestContext, Response, SharafHandler}
-import ba.sake.sharaf.session.{NoOpSessionStore, SessionConfig, SessionHolder}
+import ba.sake.sharaf.session.{LazySession, NoOpSessionStore, SessionConfig, SessionHolder}
 
 object Pac4jSecurityHandler:
   private[pac4j] val currentProfiles = new ThreadLocal[List[UserProfile]]()
@@ -68,7 +68,7 @@ final class Pac4jSecurityHandler(
       }
 
   private def saveSession(res: Response[?]): Response[?] =
-    (SessionHolder.get, securityConfig.sessionStore) match
+    (SessionHolder.get.flatMap(LazySession.resolve), securityConfig.sessionStore) match
       case (None, _) | (_, _: NoOpSessionStore) => res
       case (Some(session), store) =>
         store.save(session)
