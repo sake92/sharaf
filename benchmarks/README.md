@@ -3,6 +3,8 @@
 The JMH-style benchmarks in `src/` measure hot paths in Sharaf core and the Potateh adapter on the JVM and Scala
 Native, with [SMH](https://github.com/WojciechMazur/scala-microbench-harness) through Deder's `microbench` plugin.
 Inputs and outputs are in memory, so they measure CPU cost, not socket I/O. Run them from the repository root.
+Querson's parsing benchmarks live in [its repository](https://github.com/sake92/querson); the results in `results/`
+still include them.
 
 | Module | Platform |
 |---|---|
@@ -22,10 +24,9 @@ Arguments after `--` are JMH options on both platforms, including `-p shape=text
 | --- | --- |
 | `BodyReadBenchmark` | `Request.bodyString` on a body stream that, like Potateh 0.6.0's, does not override `readAllBytes`. |
 | `BrotliBenchmark` | JVM only: `CompressionHandler` with brotli (qualities 1, 4, 5) and gzip (levels 1, 6) on the same JSON as `GzipBenchmark`. |
+| `FormContentTypeBenchmark` | Detecting urlencoded form Content-Types. |
 | `GzipBenchmark` | `GzipHandler` at level 3, compared with the uncompressed response and with deflating on a reused `Deflater`. |
 | `HeaderUpdatesBenchmark` | Resolving a response's header updates against its body's default headers. |
-| `QueryParseBenchmark` | Parsing a flat query map into a case class, and detecting urlencoded form Content-Types. |
-| `QuersonBenchmark` | Querson's intermediate tree (`ast`) and full case-class parsing (`parse`) for flat, nested, indexed and repeated keys. |
 | `RequestDecodingBenchmark` | Request-path decoding into route segments. |
 | `UrlQueryBenchmark` | Decoding a raw query string: plain, percent-escaped, repeated and empty values. |
 | `ToResponseBenchmark` | Sharaf-to-Potateh response conversion; `toResponseAndWrite` also writes the head and body. |
@@ -48,7 +49,6 @@ Reference run at `6f4d0bf` on an Apple M1 Pro (macOS 27.2): JDK 21.0.13, Scala N
 
 | Benchmark | JVM | Native | Native / JVM |
 |---|---:|---:|---:|
-| `QuersonBenchmark.parse`, `nested_dot` | 1.53 µs | 2.92 µs | 1.9× |
 | `UrlQueryBenchmark.query`, `a=hello%20world&b=x%2By` | 246 ns | 812 ns | 3.3× |
 | `RequestDecodingBenchmark.path`, `/api/v1/items/42` | 108 ns | 107 ns | 1.0× |
 | `HeaderUpdatesBenchmark.resolve`, `json_with_headers` | 95 ns | 136 ns | 1.4× |
