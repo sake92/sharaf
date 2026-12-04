@@ -83,8 +83,8 @@ scala <span class="hljs-built_in">test</span> 05_relationships.scala 05_relation
      <p><a href="https://github.com/sake92/sharaf/tree/main/examples/scala-cli/authorization/05_relationships.scala">Source</a>. The listing is synchronized from the tested source.</p>
      <!-- example:start examples/scala-cli/authorization/05_relationships.scala -->
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
-<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-undertow:0.21.0</span>
-<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-pac4j:0.21.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.24.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-pac4j:0.24.0</span>
 <span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">org.pac4j:pac4j-http:6.5.8</span>
 
 <span class="hljs-keyword">package</span> authorization.relationships
@@ -100,7 +100,7 @@ scala <span class="hljs-built_in">test</span> 05_relationships.scala 05_relation
 <span class="hljs-keyword">import</span> ba.sake.sharaf.*
 <span class="hljs-keyword">import</span> ba.sake.sharaf.pac4j.*
 <span class="hljs-keyword">import</span> ba.sake.sharaf.session.<span class="hljs-type">NoOpSessionStore</span>
-<span class="hljs-keyword">import</span> ba.sake.sharaf.undertow.<span class="hljs-type">UndertowSharafServer</span>
+<span class="hljs-keyword">import</span> ba.sake.sharaf.potateh.<span class="hljs-type">PotatehSharafServer</span>
 
 <span class="hljs-keyword">import</span> ba.sake.tupson.<span class="hljs-type">JsonRW</span>
 <span class="hljs-keyword">import</span> ba.sake.sharaf.exceptions.{<span class="hljs-type">NotFoundException</span>, <span class="hljs-type">RejectedException</span>}
@@ -199,8 +199,8 @@ scala <span class="hljs-built_in">test</span> 05_relationships.scala 05_relation
     }
     <span class="hljs-type">SharafHandler</span>.exceptions(authenticated(<span class="hljs-type">SharafHandler</span>.routes(routes)), <span class="hljs-type">ExceptionMapper</span>.json)
 
-  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">server</span></span>(port: <span class="hljs-type">Int</span> = <span class="hljs-number">8181</span>): <span class="hljs-type">UndertowSharafServer</span> =
-    <span class="hljs-type">UndertowSharafServer</span>(<span class="hljs-string">"localhost"</span>, port, handler())
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">server</span></span>(port: <span class="hljs-type">Int</span> = <span class="hljs-number">8181</span>): <span class="hljs-type">PotatehSharafServer</span> =
+    <span class="hljs-type">PotatehSharafServer</span>(handler(), <span class="hljs-string">"localhost"</span>, port)
 
   <span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">runRelationships</span></span>(): <span class="hljs-type">Unit</span> =
     <span class="hljs-keyword">val</span> app = server()

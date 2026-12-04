@@ -55,7 +55,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Create a file <code>json_api.test.scala</code> and paste this code into it:</p>
      <!-- example:start examples/scala-cli/json_api.test.scala -->
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
-<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::tupson:0.18.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::tupson:0.34.0</span>
 <span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">com.softwaremill.sttp.client4::core::4.0.13</span>
 <span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">test.dep</span> <span class="hljs-string">org.scalameta::munit::1.2.1</span>
 
@@ -79,7 +79,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
     locally {
       <span class="hljs-keyword">val</span> body = <span class="hljs-type">Car</span>(<span class="hljs-string">"Mercedes"</span>, <span class="hljs-string">"ML350"</span>, <span class="hljs-number">1</span>)
-      <span class="hljs-keyword">val</span> res = quickRequest.post(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/cars"</span>).body(body.toJson).send()
+      <span class="hljs-keyword">val</span> res = quickRequest.post(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/cars"</span>).body(body.toJson()).send()
       assertEquals(res.code.code, <span class="hljs-number">200</span>)
     }
 

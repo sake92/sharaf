@@ -135,7 +135,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <h2 id="how-to-build-links-that-cannot-break">How to build links that cannot break?<a href="#how-to-build-links-that-cannot-break" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Write a route's path once, as a <code>TypedPath</code>, and use it both in the routes and to build links. When the path changes, every link changes with it, and a link with a missing or wrongly typed value does not compile:</p>
-     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.sharaf.*
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.<span class="hljs-type">QueryStringRW</span>
+<span class="hljs-keyword">import</span> ba.sake.sharaf.*
 <span class="hljs-keyword">import</span> <span class="hljs-type">TypedPath</span>.*
 
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">SearchQuery</span>(<span class="hljs-params">q: <span class="hljs-type">String</span> = "", page: <span class="hljs-type">Int</span> = 1</span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
