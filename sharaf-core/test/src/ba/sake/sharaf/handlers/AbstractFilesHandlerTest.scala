@@ -360,6 +360,18 @@ abstract class AbstractFilesHandlerTest extends munit.FunSuite with ServerFixtur
     }
   }
 
+  test("a sibling that copied the file's mtime without its sub-second part is served") {
+    withPrecompressed { (base, root) =>
+      // gzip -k and brotli -k copy the mtime at a coarser precision than the file system keeps
+      val original = Files.getLastModifiedTime(root.resolve("app.js")).toInstant
+      val withNanos = original.truncatedTo(java.time.temporal.ChronoUnit.SECONDS).plusNanos(999_999_999)
+      Files.setLastModifiedTime(root.resolve("app.js"), java.nio.file.attribute.FileTime.from(withNanos))
+      val truncated = withNanos.truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+      Files.setLastModifiedTime(root.resolve("app.js.br"), java.nio.file.attribute.FileTime.from(truncated))
+      assertEquals(get(base, "/app.js", "Accept-Encoding" -> "br").body, "BR")
+    }
+  }
+
   test("each representation has its own ETag, and ranges apply to the encoded bytes") {
     withPrecompressed { (base, _) =>
       val identityTag = get(base, "/app.js").headers("etag")

@@ -4,6 +4,7 @@ import java.nio.file.{Files, LinkOption, Path}
 import java.nio.file.attribute.BasicFileAttributes
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import java.util.concurrent.TimeUnit
 import java.io.{OutputStream, RandomAccessFile}
 import java.nio.charset.StandardCharsets.UTF_8
 import ba.sake.sharaf.*
@@ -13,14 +14,14 @@ import sttp.model.*
 /** Serves GET and HEAD from a filesystem directory.
   *
   * A request for a directory serves its first existing `indexFiles` entry. Without one, `directoryListing = true`
-  * renders an HTML listing of the directory; otherwise the request goes to `notFoundHandler`. A directory URL without
-  * a trailing `/` is redirected to one, so relative links in the index page and the listing resolve inside it. The
+  * renders an HTML listing of the directory; otherwise the request goes to `notFoundHandler`. A directory URL without a
+  * trailing `/` is redirected to one, so relative links in the index page and the listing resolve inside it. The
   * listing leaves out names starting with `.` unless `listHiddenFiles = true`; this only hides them from the listing,
   * it does not block requests for them.
   *
   * With `precompressed` codings (`br`, `gzip`, `zstd`), a file such as `app.js` is served as its `app.js.br`,
-  * `app.js.gz` or `app.js.zst` sibling when the request accepts that coding (best `Accept-Encoding` quality first) and the
-  * sibling is a regular file at least as new as the original.
+  * `app.js.gz` or `app.js.zst` sibling when the request accepts that coding (best `Accept-Encoding` quality first) and
+  * the sibling is a regular file at least as new as the original.
   */
 final class FilesHandler(
     rootPath: Path,
@@ -93,8 +94,13 @@ final class FilesHandler(
     } else
       indexFile match {
         case Some(index) =>
-          serveFile(index, Files.readAttributes(index, classOf[BasicFileAttributes]), FileMimeTypes.forPath(index), withBody)
-        case None        => serveListing(directory, relativePath, withBody)
+          serveFile(
+            index,
+            Files.readAttributes(index, classOf[BasicFileAttributes]),
+            FileMimeTypes.forPath(index),
+            withBody
+          )
+        case None => serveListing(directory, relativePath, withBody)
       }
   }
 
@@ -172,7 +178,7 @@ final class FilesHandler(
 
     matchingETag match {
       case Some(tag) => Response.withStatus(StatusCode.NotModified).settingHeader("ETag", tag)
-      case None =>
+      case None      =>
         // RFC 9110 defines range handling only for GET, so HEAD gets the full representation's headers.
         val range =
           if enableRangeRequests && withBody && ifRangeMatches(etag, lastModified) then
@@ -264,7 +270,7 @@ final class FilesHandler(
       case None                                  => true
       case Some(value) if value.startsWith("W/") => false
       case Some(value) if value.startsWith("\"") => etag.contains(value)
-      case Some(value)                           =>
+      case Some(value) =>
         HttpDates.parse(value).exists(_.getEpochSecond == lastModified.getEpochSecond)
     }
 
@@ -275,8 +281,9 @@ final class FilesHandler(
   private def generateETag(size: Long, lastModified: Instant, encoding: Option[String]): String =
     s""""$size-${lastModified.getEpochSecond}-${lastModified.getNano}${encoding.fold("")("-" + _)}""""
 
-  /** The original file, or the best accepted precompressed sibling: a regular file (not a symlink) that is readable
-    * and not older than the original. Siblings that do not exist cost one failed stat each, in quality order.
+  /** The original file, or the best accepted precompressed sibling: a regular file (not a symlink) that is readable and
+    * not older than the original, to the second. Siblings that do not exist cost one failed stat each, in quality
+    * order.
     */
   private def selectRepresentation(originalPath: Path, originalAttributes: BasicFileAttributes)(using
       request: Request
@@ -308,11 +315,13 @@ final class FilesHandler(
       originalAttributes: BasicFileAttributes,
       coding: String
   ): Option[FilesHandler.Representation] = {
-    val path = originalPath.resolveSibling(originalPath.getFileName.toString + FilesHandler.PrecompressedExtensions(coding))
+    val path =
+      originalPath.resolveSibling(originalPath.getFileName.toString + FilesHandler.PrecompressedExtensions(coding))
     try {
       val attributes = Files.readAttributes(path, classOf[BasicFileAttributes], LinkOption.NOFOLLOW_LINKS)
       val usable = attributes.isRegularFile &&
-        attributes.lastModifiedTime.compareTo(originalAttributes.lastModifiedTime) >= 0 &&
+        // Whole seconds: gzip -k and brotli -k copy the original's mtime without its nanoseconds.
+        attributes.lastModifiedTime.to(TimeUnit.SECONDS) >= originalAttributes.lastModifiedTime.to(TimeUnit.SECONDS) &&
         Files.isReadable(path)
       Option.when(usable)(FilesHandler.Representation(path, attributes, Some(coding)))
     } catch { case _: java.io.IOException => None }
@@ -429,12 +438,12 @@ object FilesHandler {
       if specs.length != 1 then ByteRange.Ignored
       else
         specs.head match {
-          case SingleByteRange("", "")       => ByteRange.Ignored
-          case SingleByteRange("", suffix)   =>
+          case SingleByteRange("", "") => ByteRange.Ignored
+          case SingleByteRange("", suffix) =>
             val suffixLength = parseLength(suffix)
             if suffixLength == 0 || fileSize == 0 then ByteRange.Unsatisfiable
             else ByteRange.Satisfiable((fileSize - suffixLength).max(0), fileSize - 1)
-          case SingleByteRange(first, last)  =>
+          case SingleByteRange(first, last) =>
             val start = parseLength(first)
             val end = if last.isEmpty then Long.MaxValue else parseLength(last)
             if end < start then ByteRange.Ignored
@@ -450,8 +459,7 @@ object FilesHandler {
     digits.toLongOption.getOrElse(Long.MaxValue)
 
   /** Streams `length` bytes of a file starting at `start`, without loading them into memory. */
-  private[sharaf] final class FileSlice(path: Path, start: Long, length: Long, mimeType: String)
-      extends geny.Writable {
+  private[sharaf] final class FileSlice(path: Path, start: Long, length: Long, mimeType: String) extends geny.Writable {
     override def httpContentType: Option[String] = Some(mimeType)
     override def contentLength: Option[Long] = Some(length)
     override def writeBytesTo(out: OutputStream): Unit = {
