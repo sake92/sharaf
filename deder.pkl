@@ -9,15 +9,17 @@ import "examples.pkl" as Examples
 
 local const versions = new {
   scala = "3.9.0"
-  scalaJs = "1.22.0"
   scalaNative = "0.5.13"
-  fastparse = "3.1.1"
   sourcecode = "0.4.4"
   scalaJavaTime = "2.7.0"
   munit = "1.3.6"
   tupson = "0.34.0"
   potateh = "0.7.0"
   scribe = "3.19.1"
+  // validson, querson and formson live in their own repos (github.com/sake92/<name>)
+  validson = "0.24.1-SNAPSHOT"
+  querson = "0.24.1-SNAPSHOT"
+  formson = "0.24.1-SNAPSHOT"
   sttp = "4.0.27"
   twirl = "2.1.0-M9"
   undertow = "2.4.3.Final"
@@ -95,132 +97,6 @@ local const baseTemplate: ScalaModule = new {
   }
 }
 
-local const validsonModules =
-  new CreateCrossModules {
-    root = "validson"
-    template = (baseTemplate) {
-      pomSettings {
-        artifactId = "validson"
-        name = "Validson"
-        description = "Sharaf validation library"
-      }
-      deps { "com.lihaoyi::sourcecode::\(versions.sourcecode)" }
-      publish = true
-    }
-    testTemplate = (baseTemplate.asTest()) {
-      junitXmlReport { enabled = true }
-      deps { "org.scalameta::munit::\(versions.munit)" }
-    }
-    jsTemplate = (template.asJs()) {
-      scalaJsVersion = versions.scalaJs
-      deps {
-        "com.lihaoyi::sourcecode::\(versions.sourcecode)"
-        "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
-      }
-      publish = true
-    }
-    jsTestTemplate = (jsTemplate.asTest()) {
-      junitXmlReport { enabled = true }
-      deps { "org.scalameta::munit::\(versions.munit)" }
-    }
-    nativeTemplate = (template.asNative()) {
-      scalaNativeVersion = versions.scalaNative
-      deps {
-        "com.lihaoyi::sourcecode::\(versions.sourcecode)"
-        "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
-      }
-      publish = true
-    }
-    nativeTestTemplate = (nativeTemplate.asTest()) {
-      junitXmlReport { enabled = true }
-      deps { "org.scalameta::munit::\(versions.munit)" }
-    }
-  }.get
-
-local const quersonModules =
-  new CreateCrossModules {
-    root = "querson"
-    template = (baseTemplate) {
-      pomSettings {
-        artifactId = "querson"
-        name = "Querson"
-        description = "Sharaf query params library"
-      }
-      deps { "com.lihaoyi::fastparse::\(versions.fastparse)" }
-      publish = true
-    }
-    testTemplate = (baseTemplate.asTest()) {
-      junitXmlReport { enabled = true }
-      deps { "org.scalameta::munit::\(versions.munit)" }
-    }
-    jsTemplate = (template.asJs()) {
-      scalaJsVersion = versions.scalaJs
-      deps {
-        "com.lihaoyi::fastparse::\(versions.fastparse)"
-        "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
-      }
-      publish = true
-    }
-    jsTestTemplate = (jsTemplate.asTest()) {
-      junitXmlReport { enabled = true }
-      deps { "org.scalameta::munit::\(versions.munit)" }
-    }
-    nativeTemplate = (template.asNative()) {
-      scalaNativeVersion = versions.scalaNative
-      deps {
-        "com.lihaoyi::fastparse::\(versions.fastparse)"
-        "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
-      }
-      publish = true
-    }
-    nativeTestTemplate = (nativeTemplate.asTest()) {
-      junitXmlReport { enabled = true }
-      deps { "org.scalameta::munit::\(versions.munit)" }
-    }
-  }.get
-
-local const formsonModules =
-  new CreateCrossModules {
-    root = "formson"
-    template = (baseTemplate) {
-      pomSettings {
-        artifactId = "formson"
-        name = "Formson"
-        description = "Sharaf form binding library"
-      }
-      deps { "com.lihaoyi::fastparse::\(versions.fastparse)" }
-      publish = true
-    }
-    testTemplate = (baseTemplate.asTest()) {
-      junitXmlReport { enabled = true }
-      deps { "org.scalameta::munit::\(versions.munit)" }
-    }
-    jsTemplate = (template.asJs()) {
-      scalaJsVersion = versions.scalaJs
-      deps {
-        "com.lihaoyi::fastparse::\(versions.fastparse)"
-        "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
-      }
-      publish = true
-    }
-    jsTestTemplate = (jsTemplate.asTest()) {
-      junitXmlReport { enabled = true }
-      deps { "org.scalameta::munit::\(versions.munit)" }
-    }
-    nativeTemplate = (template.asNative()) {
-      scalaNativeVersion = versions.scalaNative
-      deps {
-        "com.lihaoyi::fastparse::\(versions.fastparse)"
-        "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
-      }
-      publish = true
-    }
-    nativeTestTemplate = (nativeTemplate.asTest()) {
-      junitXmlReport { enabled = true }
-      deps { "org.scalameta::munit::\(versions.munit)" }
-    }
-  }.get
-
 local const sharafCoreTemplate = (baseTemplate) {
   pomSettings {
     artifactId = "sharaf-core"
@@ -232,17 +108,15 @@ local const sharafCoreTemplate = (baseTemplate) {
     "com.lihaoyi::geny::1.1.1"
     "com.softwaremill.sttp.client4::core::\(versions.sttp)"
     "com.outr::scribe::\(versions.scribe)"
+    "ba.sake::validson::\(versions.validson)"
+    "ba.sake::querson::\(versions.querson)"
+    "ba.sake::formson::\(versions.formson)"
   }
 }
 local const sharafCoreModules =
   new CreateCrossModules {
     root = "sharaf-core"
     template = (sharafCoreTemplate) {
-      moduleDeps {
-        validsonModules.jvm
-        quersonModules.jvm
-        formsonModules.jvm
-      }
       deps {
         "org.playframework.twirl::twirl-api:\(versions.twirl)"
       }
@@ -257,11 +131,6 @@ local const sharafCoreModules =
     }
     nativeTemplate = (sharafCoreTemplate.asNative()) {
       scalaNativeVersion = versions.scalaNative
-      moduleDeps {
-        validsonModules.native
-        quersonModules.native
-        formsonModules.native
-      }
       publish = true
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
@@ -552,13 +421,6 @@ local function checkPublishable(m: DederModule): DederModule =
   else m
 
 local const allModules: Listing<DederModule> = new {
-  ...validsonModules.all
-  ...quersonModules.all
-  formsonModules.jvm
-  formsonModules.jvm_test
-  // java.nio.Path not supported in Scala.js
-  formsonModules.native
-  formsonModules.native_test
   sharafHepekComponents
   sharafCoreModules.jvm
   sharafCoreModules.jvm_test

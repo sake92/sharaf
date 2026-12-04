@@ -1,7 +1,6 @@
 package ba.sake.sharaf.handlers
 
-import java.time.{Instant, ZonedDateTime}
-import java.time.format.DateTimeFormatter
+import java.time.Instant
 import sttp.client4.quick.*
 import sttp.model.StatusCode
 import ba.sake.sharaf.*
@@ -76,10 +75,7 @@ abstract class AbstractCookieTest extends munit.FunSuite with ServerFixture {
       assert(cookies.contains("theme=dark"))
       val session = cookies.find(_.startsWith("session=")).get.split("; *").toSet
       val expiry = session.find(_.startsWith("Expires=")).get.stripPrefix("Expires=")
-      assertEquals(
-        ZonedDateTime.parse(expiry, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant,
-        Instant.parse("2030-01-02T03:04:05Z")
-      )
+      assertEquals(HttpDates.parse(expiry), Some(Instant.parse("2030-01-02T03:04:05Z")))
       assertEquals(
         session.filterNot(_.startsWith("Expires=")),
         Set(
@@ -104,7 +100,7 @@ abstract class AbstractCookieTest extends munit.FunSuite with ServerFixture {
       assert(cookies.contains("empty="))
       val removed = cookies.find(_.startsWith("session=")).get.split("; *").toSet
       val expiry = removed.find(_.startsWith("Expires=")).get.stripPrefix("Expires=")
-      assertEquals(ZonedDateTime.parse(expiry, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant, Instant.EPOCH)
+      assertEquals(HttpDates.parse(expiry), Some(Instant.EPOCH))
       assertEquals(removed.filterNot(_.startsWith("Expires=")), Set("session="))
     }
   }

@@ -21,9 +21,9 @@ deder exec -t publishLocal                 # publish jars to local ~/.ivy2
 ## Architecture
 
 - **Scala 3 only** — no Scala 2 support; use the version in `deder.pkl` (currently 3.9.0)
-- **Multi-module monorepo** with ~10 library modules + ~10 example modules (see `deder.pkl`)
-- **sharaf-core** is the central module. Server modules (undertow, http4s, potateh, snunit) adapt it to specific HTTP servers. Companion libraries (validson, querson, formson) provide validation/parsing
-- **Cross-platform**: JVM except snunit; Scala.js for querson/validson (formson JS disabled due to `java.nio.Path`); Scala Native for core, http4s, potateh, snunit, jdbc-session, formson/querson/validson. Check enabled modules and platform versions in `deder.pkl`; keep JVM APIs out of shared/Native sources.
+- **Multi-module monorepo** with ~8 library modules + ~10 example modules (see `deder.pkl`)
+- **sharaf-core** is the central module. Server modules (undertow, http4s, potateh, snunit) adapt it to specific HTTP servers. Companion libraries validson, querson and formson provide validation/parsing; they live in their own repos (sibling checkouts `../validson`, `../querson`, `../formson`) and sharaf-core depends on their published artifacts (versions in `deder.pkl`). To test a local change, `deder exec -t publishLocal` there and bump the version here.
+- **Cross-platform**: JVM except snunit; Scala Native for core, http4s, potateh, snunit, jdbc-session. Check enabled modules and platform versions in `deder.pkl`; keep JVM APIs out of shared/Native sources.
 - **Source layout** differs from standard sbt: `src/` (shared code), `src-jvm/` (JVM-only), `src-native/` (Native-only). Server modules follow this pattern too
 
 ## Testing
@@ -72,9 +72,6 @@ deder exec -t publishLocal                 # publish jars to local ~/.ivy2
 | `sharaf-pac4j` | `ba.sake.sharaf.pac4j` |
 | `sharaf-brotli` | `ba.sake.sharaf.brotli` |
 | `sharaf-jdbc-session` | `ba.sake.sharaf.session.jdbc` |
-| `validson` | `ba.sake.validson` |
-| `querson` | `ba.sake.querson` |
-| `formson` | `ba.sake.formson` |
 
 ## Development Workflow
 

@@ -15,6 +15,12 @@ class HttpDatesTest extends munit.FunSuite {
     val expected = Some(Instant.parse("2026-12-02T14:09:19Z"))
     assertEquals(HttpDates.parse("Wed, 02 Dec 2026 14:09:19 GMT"), expected)
     assertEquals(HttpDates.parse("Wed, 2 Dec 2026 14:09:19 GMT"), expected)
+    assertEquals(HttpDates.parse("2 Dec 2026 14:09:19 GMT"), expected)
+    assertEquals(HttpDates.parse(HttpDates.format(Instant.EPOCH)), Some(Instant.EPOCH))
     assertEquals(HttpDates.parse("garbage"), None)
+    assertEquals(HttpDates.parse("Thu, 02 Dec 2026 14:09:19 GMT"), None) // wrong day name
+    assertEquals(HttpDates.parse("Wed, 31 Feb 2026 14:09:19 GMT"), None)
+    assertEquals(HttpDates.parse("Wed, 02 Foo 2026 14:09:19 GMT"), None)
+    assertEquals(HttpDates.parse("Wed, 02 Dec 2026 24:09:19 GMT"), None)
   }
 }
