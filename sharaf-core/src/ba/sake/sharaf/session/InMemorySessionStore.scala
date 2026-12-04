@@ -24,10 +24,10 @@ final class InMemorySessionStore(config: SessionConfig) extends SessionStore {
     Option(store.get(sessionId)).flatMap { session =>
       val now = Instant.now()
       val idleExpired = config.maxAge.exists { maxAge =>
-        session.lastAccessedAt.plus(maxAge).isBefore(now)
+        !session.lastAccessedAt.plus(maxAge).isAfter(now)
       }
       val absoluteExpired = config.absoluteTimeout.exists { timeout =>
-        session.createdAt.plus(timeout).isBefore(now)
+        !session.createdAt.plus(timeout).isAfter(now)
       }
       if idleExpired || absoluteExpired then
         store.remove(sessionId)
