@@ -1,4 +1,4 @@
-amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
+amends "https://sake92.github.io/deder/config/v0.24.0/DederProject.pkl"
 
 import
   "https://sake92.github.io/deder-plugins/config/deder-web-dashboard/v0.6.0/WebDashboardPlugin.pkl"

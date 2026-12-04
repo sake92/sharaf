@@ -1,4 +1,4 @@
-import "https://sake92.github.io/deder/config/early-access/DederProject.pkl" as D
+import "https://sake92.github.io/deder/config/v0.24.0/DederProject.pkl" as D
 
 class Examples {
   libraryTemplate: D.ScalaModule
