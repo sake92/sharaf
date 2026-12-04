@@ -56,7 +56,9 @@ object Response {
 
   private val LocationHeader = HttpString("Location")
 
-  private val DefaultHeaders = HeaderUpdates(Seq(HeaderUpdate.Set(HttpString("X-Content-Type-Options"), Seq("nosniff"))))
+  private val DefaultHeaders = HeaderUpdates(
+    Seq(HeaderUpdate.Set(HttpString("X-Content-Type-Options"), Seq("nosniff")))
+  )
 
   /** The default response includes a nosniff header, which applications can override or remove. */
   val default: Response[String] =
@@ -90,7 +92,12 @@ object Response {
     case Some(value) => withBody(value)
     case None        => throw exceptions.NotFoundException(name)
 
+  /** `303 See Other` to `location`: the client follows it with a GET, as after a form POST. */
   def redirect(location: String): Response[String] =
+    default.withStatus(StatusCode.SeeOther).settingHeader(LocationHeader, location)
+
+  /** `301 Moved Permanently` to `location`, for URLs that moved for good. Browsers may cache it indefinitely. */
+  def redirectPermanent(location: String): Response[String] =
     default.withStatus(StatusCode.MovedPermanently).settingHeader(LocationHeader, location)
 
 }

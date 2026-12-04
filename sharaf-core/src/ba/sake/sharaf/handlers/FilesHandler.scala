@@ -89,7 +89,7 @@ final class FilesHandler(
       // Relative, so it works under any mount prefix; "./" keeps a segment like "a:b" from reading as a scheme.
       val lastSegment = rawPath.substring(rawPath.lastIndexOf('/') + 1)
       val query = request.queryStringRaw.fold("")("?" + _)
-      Response.redirect(s"./$lastSegment/$query")
+      Response.redirectPermanent(s"./$lastSegment/$query")
     } else
       indexFile match {
         case Some(index) =>

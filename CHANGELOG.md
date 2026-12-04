@@ -2,6 +2,7 @@
 ## Unreleased
 
 ### Breaking
+- `Response.redirect` sends `303 See Other` (was `301`); use `Response.redirectPermanent` for `301`
 - `Patch` moved to Tupson: import `ba.sake.tupson.Patch` instead of `ba.sake.sharaf.Patch`
 - static files are no longer sent with `Content-Disposition: attachment`
 - JSON and text request bodies are now size-limited too (8 MB by default, see `BodyLimits`)

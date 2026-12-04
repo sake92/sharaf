@@ -22,7 +22,8 @@ Responses include `X-Content-Type-Options: nosniff` by default. Override it with
 | `.settingCookie(cookie)` | Sets a cookie |
 | `.removingCookie(name)` | Removes a cookie |
 | `.withBody(value)` | Replaces the body |
-| `Response.redirect(location)` | `301 Moved Permanently` with a `Location` header |
+| `Response.redirect(location)` | `303 See Other` with a `Location` header |
+| `Response.redirectPermanent(location)` | `301 Moved Permanently` with a `Location` header |
 
 `ResponseWritable[T]` defines `write(value: T, outputStream: OutputStream): Unit` and `headers(value: T): Seq[(HttpString, Seq[String])]`. Instances include strings, byte arrays, JSON-serializable types, streams, file paths, and server-sent events. See [custom response bodies](/howtos/response-body.html).
 
