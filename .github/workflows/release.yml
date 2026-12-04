@@ -39,9 +39,9 @@ jobs:
         run: brew install sake92/tap/deder
       # Exclude test and example modules.
       - name: Publish
-        run: deder exec -t publish -m '~%-test%' -m '~examples%'
+        run: deder exec -t publish -m '~%-test%' -m '~examples%' --format=json > "$RUNNER_TEMP/publish.json"
       - name: Dependency update prompt
-        run: bash scripts/release-prompt.sh
+        run: bash scripts/release-prompt.sh "$RUNNER_TEMP/publish.json"
       - name: Deder output
         if: always()
         uses: actions/upload-artifact@v7
