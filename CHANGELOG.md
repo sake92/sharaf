@@ -1,20 +1,48 @@
 
 ## Unreleased
-- add `TypedPath`: type-safe routes written once, used to match requests and build links (`root / "customers" / arg[Int]("id") ? query[Q]`)
-- serve precompressed static files (`SharafHandler.files(dir, precompressed = Seq("br", "gzip"))`)
-- static files are no longer sent with `Content-Disposition: attachment`, which made browsers download pages and images
-- add CSRF protection: `SharafHandler.csrf` and `Csrf.token`, bound to the session ID
-- add configurable `BodyLimits`; JSON and text bodies are limited too (8 MB by default), on every server adapter
-- add `SharafHandler.accessLog` and `RequestId`; log with Scribe, including unhandled exceptions (was `printStackTrace`)
-- add one-time `Flash` messages, stored in the session and deleted after the request that reads them
-- add `Request.bodyFormState` and `FormState` for showing HTML forms again with submitted values and per-field errors
-- add `SharafHandler.securityHeaders` with `SecurityHeadersSettings` (CSP, HSTS, `nosniff`, frame options, referrer and opener policies)
-- add `SharafHandler.compression` with pluggable `ContentEncoder`s, chosen by `Accept-Encoding` quality
-- add the JVM `sharaf-brotli` module with a brotli4j-based `br` encoder
-- disable CORS by default on server route convenience methods
-- add `CorsSettings.disabled` for explicitly removing CORS processing
-- reduce CORS hot-path header lookups
-- remove the Helidon and JDK HTTP server integrations
+
+### Breaking
+- `Patch` moved to Tupson: import `ba.sake.tupson.Patch` instead of `ba.sake.sharaf.Patch`
+- static files are no longer sent with `Content-Disposition: attachment`
+- JSON and text request bodies are now size-limited too (8 MB by default, see `BodyLimits`)
+- `sharaf-http4s` and `sharaf-snunit` are published only as snapshots
+
+### New
+- `TypedPath`: routes written once, used both to match requests and to build links
+- CSRF protection: `SharafHandler.csrf` and `Csrf.token`
+- `Flash` messages, and `FormState` for showing a form again with values and errors
+- `SharafHandler.securityHeaders` (CSP, HSTS, frame options, referrer and opener policies)
+- `SharafHandler.accessLog` with request IDs; logging goes through Scribe
+- `SharafHandler.compression` with pluggable encoders, and the JVM `sharaf-brotli` module
+- static files: range requests, strong ETags, precompressed files, directory index files and listings
+- configurable `BodyLimits`; binary request bodies as `InputStream`
+- `Pac4jSecurityConfig.withCentralLogout`
+- Querson and Formson no longer need `-Yretain-trees` for default values
+- i18n how-to and example
+
+### Fixes
+- sessions expire once their age reaches the timeout (it used to be strictly after)
+
+## 0.24.0
+- breaking: server constructors take routes first, with named `host`/`port`; Undertow defaults to `127.0.0.1` and a random port
+- breaking: Helidon and JDK HttpServer adapters removed
+- breaking: CORS is off by default; `RequestParams` is a named tuple
+- Potateh server adapter (JVM and Native), now the default in examples
+- TLS config shared by Undertow, Potateh and http4s
+- streaming gzip and streamed JSON responses
+- security hardening: `nosniff` by default, bounded request parsing, safer static files and sessions
+
+## 0.20.0
+- JDBC session store
+- common validators in validson
+
+## 0.19.0
+- `sharaf-pac4j` module
+- `SseSender.startPing` for keep-alive
+
+## 0.18.0
+- build moved to deder
+- http4s on Scala Native
 
 ## 0.16.0
 - add static files handler

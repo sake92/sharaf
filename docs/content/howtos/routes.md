@@ -126,6 +126,7 @@ Write a route's path once, as a `TypedPath`, and use it both in the routes and t
 every link changes with it, and a link with a missing or wrongly typed value does not compile:
 
 ```scala
+import ba.sake.querson.QueryStringRW
 import ba.sake.sharaf.*
 import TypedPath.*
 

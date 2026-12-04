@@ -1,5 +1,5 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-undertow:0.21.0
+//> using dep ba.sake::sharaf-potateh:0.24.0
 
 // https://htmx.org/examples/click-to-load/
 
@@ -7,7 +7,7 @@ import java.util.UUID
 
 import ba.sake.querson.QueryStringRW
 import ba.sake.sharaf.{*, given}
-import ba.sake.sharaf.undertow.UndertowSharafServer
+import ba.sake.sharaf.potateh.PotatehSharafServer
 
 val PageSize = 5
 
@@ -24,7 +24,7 @@ val routes = Routes:
     val contactsSlice = allContacts.slice(qp.page * PageSize, qp.page * PageSize + PageSize)
     Response.withBody(views.contactsRowsWithButton(contactsSlice, qp.page))
 
-UndertowSharafServer("localhost", 8181, routes).start()
+PotatehSharafServer(routes, host = "localhost", port = 8181).start()
 
 println("Server started at http://localhost:8181")
 

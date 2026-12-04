@@ -1,11 +1,11 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-undertow:0.21.0
+//> using dep ba.sake::sharaf-potateh:0.24.0
 
 // https://htmx.org/examples/bulk-update/
 
 
 import ba.sake.sharaf.{*, given}
-import ba.sake.sharaf.undertow.UndertowSharafServer
+import ba.sake.sharaf.potateh.PotatehSharafServer
 import ba.sake.formson.FormDataRW
 
 val routes = Routes:
@@ -24,7 +24,7 @@ val routes = Routes:
     }
     Response.withBody(views.contactsRows(currentContacts, AffectedContacts(formData.ids, false)))
 
-UndertowSharafServer("localhost", 8181, routes).start()
+PotatehSharafServer(routes, host = "localhost", port = 8181).start()
 
 println("Server started at http://localhost:8181")
 

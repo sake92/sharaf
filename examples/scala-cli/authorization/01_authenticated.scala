@@ -1,6 +1,6 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-undertow:0.21.0
-//> using dep ba.sake::sharaf-pac4j:0.21.0
+//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-pac4j:0.24.0
 //> using dep org.pac4j:pac4j-http:6.5.8
 
 package authorization.authentication
@@ -17,7 +17,7 @@ import org.pac4j.http.client.direct.DirectBasicAuthClient
 import ba.sake.sharaf.*
 import ba.sake.sharaf.pac4j.*
 import ba.sake.sharaf.session.NoOpSessionStore
-import ba.sake.sharaf.undertow.UndertowSharafServer
+import ba.sake.sharaf.potateh.PotatehSharafServer
 
 object AuthenticationExample:
   // Development credentials only: each listed username uses the password "demo".
@@ -56,8 +56,8 @@ object AuthenticationExample:
     }
     authenticated(SharafHandler.routes(routes))
 
-  def server(port: Int = 8181): UndertowSharafServer =
-    UndertowSharafServer("localhost", port, handler())
+  def server(port: Int = 8181): PotatehSharafServer =
+    PotatehSharafServer(handler(), "localhost", port)
 
   @main def runAuthentication(): Unit =
     val app = server()

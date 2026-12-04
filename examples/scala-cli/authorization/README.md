@@ -1,7 +1,7 @@
 # Authorization examples
 
 Run these from the repository root with Scala CLI and a supported JDK. Each example is self-contained and starts
-Undertow on `localhost:8181`. Run one at a time; Ctrl-C stops it. There is no startup side effect when tests import an
+Potateh on `localhost:8181`. Run one at a time; Ctrl-C stops it. There is no startup side effect when tests import an
 example. Pinned directives are intentionally repeated so each file can be downloaded and run independently.
 
 | Example | Tests | Concept | Development users (password `demo`) |
@@ -48,7 +48,7 @@ scala test 04_abac.scala 04_abac.test.scala HttpExampleSuite.test.scala --server
 scala test 05_relationships.scala 05_relationships.test.scala HttpExampleSuite.test.scala --server=false
 ```
 
-The suites own real Undertow servers on free ports and uses sttp client4. It checks positive and negative access,
+The suites own real Potateh servers on free ports and uses sttp client4. It checks positive and negative access,
 forged fields, unchanged state after rejected mutations, and cross-course boundaries. State is reset for each scenario.
 CI runs all five suites.
 

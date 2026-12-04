@@ -5,11 +5,11 @@ package authorization
 import sttp.client4.quick.*
 import sttp.model.Method
 import ba.sake.tupson.*
-import ba.sake.sharaf.undertow.UndertowSharafServer
+import ba.sake.sharaf.potateh.PotatehSharafServer
 import scala.concurrent.duration.*
 
 abstract class HttpExampleSuite extends munit.FunSuite:
-  protected final def withServer(make: Int => UndertowSharafServer)(check: String => Unit): Unit =
+  protected final def withServer(make: Int => PotatehSharafServer)(check: String => Unit): Unit =
     val server = make(0)
     try
       server.start()

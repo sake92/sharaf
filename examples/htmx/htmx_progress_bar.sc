@@ -1,12 +1,12 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-undertow:0.21.0
+//> using dep ba.sake::sharaf-potateh:0.24.0
 
 // https://htmx.org/examples/progress-bar/
 
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
 import ba.sake.sharaf.{*, given}
-import ba.sake.sharaf.undertow.UndertowSharafServer
+import ba.sake.sharaf.potateh.PotatehSharafServer
 import ba.sake.sharaf.htmx.ResponseHeaders
 
 var percentage = 0
@@ -37,7 +37,7 @@ val routes = Routes:
     then Response.withBody(bar).settingHeader(ResponseHeaders.Trigger, "done")
     else Response.withBody(bar)
 
-UndertowSharafServer("localhost", 8181, routes).start()
+PotatehSharafServer(routes, host = "localhost", port = 8181).start()
 
 println(s"Server started at http://localhost:8181")
 

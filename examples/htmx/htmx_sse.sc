@@ -1,8 +1,8 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-undertow:0.21.0
+//> using dep ba.sake::sharaf-potateh:0.24.0
 
 import ba.sake.sharaf.{*, given}
-import ba.sake.sharaf.undertow.UndertowSharafServer
+import ba.sake.sharaf.potateh.PotatehSharafServer
 
 val routes = Routes {
   case GET -> Path() =>
@@ -49,5 +49,5 @@ val routes = Routes {
     Response.withBody(sseSender)
 }
 
-UndertowSharafServer("localhost", 8181, routes).start()
+PotatehSharafServer(routes, host = "localhost", port = 8181).start()
 println(s"Server started at http://localhost:8181")

@@ -1,10 +1,10 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-undertow:0.21.0
+//> using dep ba.sake::sharaf-potateh:0.24.0
 
 // https://htmx.org/examples/inline-validation/
 
 import ba.sake.sharaf.{*, given}
-import ba.sake.sharaf.undertow.UndertowSharafServer
+import ba.sake.sharaf.potateh.PotatehSharafServer
 import ba.sake.formson.FormDataRW
 
 val routes = Routes:
@@ -19,7 +19,7 @@ val routes = Routes:
     val formData = Request.current.bodyForm[ContactForm]
     Response.withBody(views.contactForm(formData))
 
-UndertowSharafServer("localhost", 8181, routes).start()
+PotatehSharafServer(routes, host = "localhost", port = 8181).start()
 
 println(s"Server started at http://localhost:8181")
 

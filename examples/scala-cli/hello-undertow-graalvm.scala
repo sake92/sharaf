@@ -5,7 +5,7 @@
 // curl http://localhost:8181/hello/Scala
 // curl -H 'Content-Type: application/json' -d '{"name":"Scala"}' http://localhost:8181/hello
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-undertow:0.21.0
+//> using dep ba.sake::sharaf-undertow:0.24.0
 //> using resourceDir graalvm-resources
 
 import ba.sake.tupson.JsonRW
@@ -25,5 +25,5 @@ val routes = Routes:
     Response.withBody(Greeting(s"Hello ${request.name}"))
 
 @main def run(): Unit =
-  UndertowSharafServer("127.0.0.1", 8181, routes, exceptionMapper = ExceptionMapper.json).start()
+  UndertowSharafServer(routes, host = "127.0.0.1", port = 8181, exceptionMapper = ExceptionMapper.json).start()
   println("Server started at http://localhost:8181")

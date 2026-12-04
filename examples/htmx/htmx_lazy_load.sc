@@ -1,10 +1,10 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-undertow:0.21.0
+//> using dep ba.sake::sharaf-potateh:0.24.0
 
 // https://htmx.org/examples/lazy-load/
 
 import ba.sake.sharaf.{*, given}
-import ba.sake.sharaf.undertow.UndertowSharafServer
+import ba.sake.sharaf.potateh.PotatehSharafServer
 
 val routes = Routes:
   case GET -> Path() =>
@@ -14,7 +14,7 @@ val routes = Routes:
     val graph = html""" <img src="/img/tokyo.png" """
     Response.withBody(graph)
 
-UndertowSharafServer("localhost", 8181, routes).start()
+PotatehSharafServer(routes, host = "localhost", port = 8181).start()
 
 println("Server started at http://localhost:8181")
 

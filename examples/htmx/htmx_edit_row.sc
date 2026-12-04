@@ -1,12 +1,12 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-undertow:0.21.0
+//> using dep ba.sake::sharaf-potateh:0.24.0
 
 // https://htmx.org/examples/edit-row/
 
 
 import ba.sake.formson.FormDataRW
 import ba.sake.sharaf.{*, given}
-import ba.sake.sharaf.undertow.UndertowSharafServer
+import ba.sake.sharaf.potateh.PotatehSharafServer
 
 var allContacts = Seq(
   Contact("1", "Joe Smith", "joe@smith.org"),
@@ -36,7 +36,7 @@ val routes = Routes:
     allContacts = allContacts.updated(idx, updatedContact)
     Response.withBody(views.viewContactRow(updatedContact))
 
-UndertowSharafServer("localhost", 8181, routes).start()
+PotatehSharafServer(routes, host = "localhost", port = 8181).start()
 
 println(s"Server started at http://localhost:8181")
 

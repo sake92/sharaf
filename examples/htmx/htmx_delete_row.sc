@@ -1,10 +1,10 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-undertow:0.21.0
+//> using dep ba.sake::sharaf-potateh:0.24.0
 
 // https://htmx.org/examples/delete-row/
 
 import ba.sake.sharaf.{*, given}
-import ba.sake.sharaf.undertow.UndertowSharafServer
+import ba.sake.sharaf.potateh.PotatehSharafServer
 
 var allContacts = Seq(
   Contact("1", "Angie MacDowell", "angie@macdowell.org"),
@@ -19,7 +19,7 @@ val routes = Routes:
     allContacts = allContacts.filterNot(_.id == id)
     Response.withBody("") // empty string, remove that <tr>
 
-UndertowSharafServer("localhost", 8181, routes).start()
+PotatehSharafServer(routes, host = "localhost", port = 8181).start()
 
 println(s"Server started at http://localhost:8181")
 
