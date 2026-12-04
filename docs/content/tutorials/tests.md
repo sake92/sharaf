@@ -13,7 +13,7 @@ Create a file `json_api.test.scala` and paste this code into it:
 <!-- example:start examples/scala-cli/json_api.test.scala -->
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::tupson:0.18.0
+//> using dep ba.sake::tupson:0.34.0
 //> using dep com.softwaremill.sttp.client4::core::4.0.13
 //> using test.dep org.scalameta::munit::1.2.1
 
@@ -37,7 +37,7 @@ class JsonApiSuite extends munit.FunSuite {
 
     locally {
       val body = Car("Mercedes", "ML350", 1)
-      val res = quickRequest.post(uri"$baseUrl/cars").body(body.toJson).send()
+      val res = quickRequest.post(uri"$baseUrl/cars").body(body.toJson()).send()
       assertEquals(res.code.code, 200)
     }
 

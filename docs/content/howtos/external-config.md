@@ -11,7 +11,7 @@ For JVM applications, including those packaged with GraalVM Native Image, add
 [Typesafe Config](https://github.com/lightbend/config) into Scala case classes:
 
 ```scala
-//> using dep ba.sake::tupson-config:0.32.1
+//> using dep ba.sake::tupson-config:0.34.0
 ```
 
 Use the equivalent dependency declaration in your build tool. Typesafe Config is included transitively;

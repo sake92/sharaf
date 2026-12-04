@@ -59,8 +59,8 @@ abstract class AbstractErrorHandlerTest extends munit.FunSuite with ServerFixtur
       path = "json",
       body = "",
       status = StatusCode.BadRequest,
-      text = "JSON parsing exception",
-      problem = ProblemDetails(400, "JSON parsing error", "JSON parsing exception")
+      text = "Invalid JSON at byte 0: unexpected end of input",
+      problem = ProblemDetails(400, "JSON parsing error", "Invalid JSON at byte 0: unexpected end of input")
     ),
     (
       name = "JSON validation",

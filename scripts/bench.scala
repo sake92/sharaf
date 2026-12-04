@@ -1,5 +1,5 @@
 //> using scala 3.9.0
-//> using dep ba.sake::tupson:0.32.1
+//> using dep ba.sake::tupson:0.34.0
 //> using dep com.lihaoyi::os-lib:0.11.10
 
 // Benchmark helpers (SMH via deder-microbench). Run from the repository root:
