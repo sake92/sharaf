@@ -1,7 +1,7 @@
 package fullstack
 
 import sttp.model.StatusCode
-import ba.sake.sharaf.{*, given}
+import ba.sake.sharaf.*
 import ba.sake.sharaf.undertow.UndertowSharafServer
 import fullstack.views.*
 

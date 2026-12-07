@@ -1,6 +1,6 @@
 package demo
 
-import ba.sake.sharaf.{*, given}
+import ba.sake.sharaf.*
 import ba.sake.sharaf.pac4j.SecurityService
 
 class AppRoutes() {

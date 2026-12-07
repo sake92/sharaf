@@ -1,6 +1,6 @@
 package userpassform
 
-import ba.sake.sharaf.{*, given}
+import ba.sake.sharaf.*
 import ba.sake.querson.QueryStringRW
 import ba.sake.sharaf.pac4j.SecurityService
 import org.pac4j.core.profile.UserProfile

@@ -16,7 +16,6 @@ Sharaf brings together several libraries that can also be used independently:
 - [tupson](https://github.com/sake92/tupson) for JSON
 - [formson]({{site.data.project.gh.sourcesUrl}}/formson) for forms
 - [validson]({{site.data.project.gh.sourcesUrl}}/validson) for validation
-- [Twirl](https://github.com/playframework/twirl) for HTML
 - [sttp](https://sttp.softwaremill.com/en/latest/) for HTTP client requests
 - [Typesafe Config](https://github.com/lightbend/config) for configuration
 

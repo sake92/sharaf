@@ -27,6 +27,9 @@ object param:
   def unapply[T](str: String)(using fp: FromPathParam[T]): Option[T] =
     fp.parse(str)
 
+// html and xml interpolators
+export ba.sake.sharaf.html.{Html, Xml, StringInterpolation}
+
 // session re-exports
 export ba.sake.sharaf.session.{
   Session,

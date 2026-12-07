@@ -11,8 +11,10 @@
 - query strings and URL-encoded forms hold at most 1000 params each by default (`BodyLimits.maxQueryParams`, `maxFormParams`); more are a 400
 - core depends on sttp model instead of sttp client; `toSttpMultipart` is removed
 - `Request.queryParamsRaw` is a `Map[String, Seq[String]]` (Querson removed `QueryStringMap`); parse errors read like `name: missing`
+- `Html` and `Xml` are now `ba.sake.sharaf.html.{Html, Xml}` (adapted from Twirl) instead of `play.twirl.api`; `twirl-api` is no longer a dependency, and `Txt`, `JavaScript` and the `js""` interpolator are gone
 
 ### New
+- `html""` and `xml""` interpolators work on Scala Native too; add your own format by implementing `ba.sake.sharaf.html.Format`
 - `TypedPath`: routes written once, used both to match requests and to build links
 - CSRF protection: `SharafHandler.csrf` and `Csrf.token`
 - `Flash` messages, and `FormState` for showing a form again with values and errors

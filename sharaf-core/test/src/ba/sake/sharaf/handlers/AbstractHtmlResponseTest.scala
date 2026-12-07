@@ -2,7 +2,7 @@ package ba.sake.sharaf.handlers
 
 import sttp.client4.quick.*
 import sttp.model.HeaderNames
-import ba.sake.sharaf.{*, given}
+import ba.sake.sharaf.*
 
 abstract class AbstractTwirlResponseTest extends munit.FunSuite with ServerFixture {
   private val routes = Routes {

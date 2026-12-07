@@ -22,7 +22,6 @@ local const versions = new {
   formson = "0.24.1-SNAPSHOT"
   sttpModel = "1.8.1"
   sttp = "4.0.27"
-  twirl = "2.1.0-M9"
   undertow = "2.4.3.Final"
   brotli4j = "1.24.0"
   pac4j = "6.5.8"
@@ -118,9 +117,6 @@ local const sharafCoreModules =
   new CreateCrossModules {
     root = "sharaf-core"
     template = (sharafCoreTemplate) {
-      deps {
-        "org.playframework.twirl::twirl-api:\(versions.twirl)"
-      }
       publish = true
     }
     testTemplate = (sharafCoreTemplate.asTest()) {

@@ -30,6 +30,15 @@ object ResponseWritable extends LowPriResponseWritableInstances {
     )
   }
 
+  /** [[html.Html]], [[html.Xml]] and any other [[html.Content]], with its content type in UTF-8. */
+  given ResponseWritable[html.Content] with {
+    override def write(value: html.Content, outputStream: OutputStream): Unit =
+      outputStream.write(value.body.getBytes(StandardCharsets.UTF_8))
+    override def headers(value: html.Content): Seq[(HttpString, Seq[String])] = Seq(
+      ContentTypeHttpString -> Seq(s"${value.contentType}; charset=utf-8")
+    )
+  }
+
   given ResponseWritable[Array[Byte]] with {
     override def write(value: Array[Byte], outputStream: OutputStream): Unit =
       outputStream.write(value)
