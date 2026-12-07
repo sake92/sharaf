@@ -102,6 +102,30 @@ println(<span class="hljs-string">s"Server started at http://localhost:8181"</sp
      <p>Go to <a href="http://localhost:8181">http://localhost:8181</a>
       <br>
       to see how it works.</p>
+     <h2 id="escaping">Escaping<a href="#escaping" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Values interpolated into <code>html""</code> are HTML-escaped, so <code>&lt;script&gt;</code> from a user becomes harmless text. Nested <code>Html</code> is kept as is, which is how you compose views. <code>Option</code>s, collections and arrays display their elements, and <code>None</code> displays nothing.
+      <br>
+      Use <code>Html(text)</code> to include a trusted string without escaping.</p>
+     <p>There is also an <code>xml""</code> interpolator, served as <code>application/xml</code>, e.g. for RSS feeds and sitemaps.</p>
+     <h2 id="your-own-format">Your own format<a href="#your-own-format" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Both interpolators are built on <code>ba.sake.sharaf.html.Format</code>. Implement it to get an interpolator with your own escaping rules, and Sharaf can send it as a response body:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> scala.collection.immutable
+<span class="hljs-keyword">import</span> ba.sake.sharaf.html.{<span class="hljs-type">BufferedContent</span>, <span class="hljs-type">Format</span>}
+
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Css</span>(<span class="hljs-params">elements: immutable.<span class="hljs-type">Seq</span>[<span class="hljs-type">Css</span>], text: <span class="hljs-type">String</span></span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">BufferedContent</span>[<span class="hljs-type">Css</span>](<span class="hljs-params">elements, text</span>)</span>:
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">contentType</span> </span>= <span class="hljs-string">"text/css"</span>
+
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">CssFormat</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">Format</span>[<span class="hljs-type">Css</span>]</span>:
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">raw</span></span>(text: <span class="hljs-type">String</span>) = <span class="hljs-type">Css</span>(<span class="hljs-type">Nil</span>, text)
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">escape</span></span>(text: <span class="hljs-type">String</span>) = <span class="hljs-type">Css</span>(<span class="hljs-type">Nil</span>, text.filter(c =&gt; c.isLetterOrDigit || c == '-' || c == '#'))
+  <span class="hljs-keyword">val</span> empty = raw(<span class="hljs-string">""</span>)
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">fill</span></span>(elements: immutable.<span class="hljs-type">Seq</span>[<span class="hljs-type">Css</span>]) = <span class="hljs-type">Css</span>(elements, <span class="hljs-string">""</span>)
+
+<span class="hljs-keyword">extension</span> (sc: <span class="hljs-type">StringContext</span>) <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">css</span></span>(args: <span class="hljs-type">Any</span>*): <span class="hljs-type">Css</span> = <span class="hljs-type">CssFormat</span>.interpolate(sc, args)
+
+<span class="hljs-keyword">val</span> color = <span class="hljs-string">"#ff0000"</span>
+<span class="hljs-type">Response</span>.withBody(<span class="hljs-string">css"h1 { color: <span class="hljs-subst">$color</span>; }"</span>)
+</code></pre>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/static-files.html">⬅️ Static Files</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/tutorials/forms.html">Forms ➡️</a>
      </div>
@@ -111,7 +135,11 @@ println(<span class="hljs-string">s"Server started at http://localhost:8181"</sp
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#html">HTML</a></li>
+        <li><a href="#html">HTML</a>
+         <ul>
+          <li><a href="#escaping">Escaping</a></li>
+          <li><a href="#your-own-format">Your own format</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>
