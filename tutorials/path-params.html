@@ -81,7 +81,7 @@ println(<span class="hljs-string">s"Server started at http://localhost:8181"</sp
       Sharaf will <em>try to extract</em> an <code>Int</code> from the path parameter.
       <br>
       If it doesn't match, it will fall through, try the next route.</p>
-     <p>To build links to these routes without repeating the path, define it once as a <code>TypedPath</code>: <code>root / "int" / arg[Int]("id")</code> matches like the route above and builds <code>/int/123</code> with <code>.url(123)</code>. See <a href="https://sake92.github.io/sharaf/howtos/routes.html#how-to-build-links-that-cannot-break">how to build links that cannot break</a>.</p>
+     <p>To build links to these routes without repeating the path, define it once as a <code>TypedPath</code>: <code>root / "int" / param[Int]("id")</code> matches like the route above and builds <code>/int/123</code> with <code>.url(123)</code>. See <a href="https://sake92.github.io/sharaf/howtos/routes.html#how-to-build-links-that-cannot-break">how to build links that cannot break</a>.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/hello-world.html">⬅️ Hello World</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/tutorials/query-params.html">Query Params ➡️</a>
      </div>

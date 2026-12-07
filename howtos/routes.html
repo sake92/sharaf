@@ -143,8 +143,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 
 <span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Urls</span></span>:
   <span class="hljs-keyword">val</span> <span class="hljs-type">Customers</span> = root / <span class="hljs-string">"customers"</span>
-  <span class="hljs-keyword">val</span> <span class="hljs-type">ShowCustomer</span> = root / <span class="hljs-string">"customers"</span> / arg[<span class="hljs-type">Int</span>](<span class="hljs-string">"id"</span>)
-  <span class="hljs-keyword">val</span> <span class="hljs-type">Order</span> = root / <span class="hljs-string">"customers"</span> / arg[<span class="hljs-type">Int</span>](<span class="hljs-string">"id"</span>) / <span class="hljs-string">"orders"</span> / arg[<span class="hljs-type">String</span>](<span class="hljs-string">"orderId"</span>)
+  <span class="hljs-keyword">val</span> <span class="hljs-type">ShowCustomer</span> = root / <span class="hljs-string">"customers"</span> / param[<span class="hljs-type">Int</span>](<span class="hljs-string">"id"</span>)
+  <span class="hljs-keyword">val</span> <span class="hljs-type">Order</span> = root / <span class="hljs-string">"customers"</span> / param[<span class="hljs-type">Int</span>](<span class="hljs-string">"id"</span>) / <span class="hljs-string">"orders"</span> / param[<span class="hljs-type">String</span>](<span class="hljs-string">"orderId"</span>)
   <span class="hljs-keyword">val</span> <span class="hljs-type">Search</span> = root / <span class="hljs-string">"customers"</span> / <span class="hljs-string">"search"</span> ? query[<span class="hljs-type">SearchQuery</span>]
 
 <span class="hljs-keyword">import</span> <span class="hljs-type">Urls</span>.*
@@ -161,7 +161,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 <span class="hljs-type">Search</span>.url(<span class="hljs-type">SearchQuery</span>(q = <span class="hljs-string">"džemal"</span>))         <span class="hljs-comment">// /customers/search?q=d%C5%BEemal&amp;page=1</span>
 </code></pre>
      <ul>
-      <li><code>arg[T]("name")</code> is a path parameter of any type with a <a href="#how-to-bind-a-custom-path-parameter"><code>FromPathParam</code></a> instance: <code>String</code>, <code>Int</code>, <code>Long</code>, <code>UUID</code>, enums...</li>
+      <li><code>param[T]("name")</code> is a path parameter of any type with a <a href="#how-to-bind-a-custom-path-parameter"><code>FromPathParam</code></a> instance: <code>String</code>, <code>Int</code>, <code>Long</code>, <code>UUID</code>, enums... It is the same <code>param</code> that reads path parameters in <code>Path(...)</code> patterns.</li>
       <li><code>? query[Q]</code> ends the route with a query, parsed with Querson like <code>Request.current.queryParams[Q]</code>. A route has at most one query, and nothing can follow it. With path parameters, the query is the last value, named <code>query</code>: <code>ShowTab.url((id = 1, query = TabQuery("orders")))</code>.</li>
       <li>A route without values matches as <code>Customers()</code>; with one value, the pattern binds it; with more, the pattern binds them in order. Links name every value, as a named tuple, so swapping two values of the same type does not compile silently.</li>
       <li>Values are percent-encoded in links and decoded when matched, so <code>/</code> or spaces in a value are safe.</li>
