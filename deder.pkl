@@ -18,8 +18,8 @@ local const versions = new {
   scribe = "3.19.1"
   // validson, querson and formson live in their own repos (github.com/sake92/<name>)
   validson = "0.24.1-SNAPSHOT"
-  querson = "0.25.0-LOCAL-SNAPSHOT"
-  formson = "0.25.0-LOCAL-SNAPSHOT"
+  querson = "0.24.1-SNAPSHOT"
+  formson = "0.24.1-SNAPSHOT"
   sttpModel = "1.8.1"
   sttp = "4.0.27"
   twirl = "2.1.0-M9"
