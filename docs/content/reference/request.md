@@ -49,6 +49,8 @@ The body readers stop at a size limit and answer `413 Payload Too Large`, before
 | `maxMultipartBytes` | whole multipart forms | 32 MB |
 | `maxFileBytes` | each uploaded file | 16 MB |
 
+A query string or URL-encoded form with more than `maxQueryParams` or `maxFormParams` params (1000 each, repeated names included) is rejected with `400 Bad Request`.
+
 `bodyInputStream` is not limited. Change the limits on the server; the server's own limit is raised to match:
 
 ```scala

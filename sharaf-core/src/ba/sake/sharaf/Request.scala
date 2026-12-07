@@ -90,7 +90,7 @@ trait Request {
   private lazy val decodedBodyForm: FormDataMap = {
     val contentType = bodyContentType
     if Multipart.isMultipart(contentType) then readMultipartForm(contentType)
-    else if UrlEncoded.isForm(contentType) then UrlEncoded.form(bodyString)
+    else if UrlEncoded.isForm(contentType) then UrlEncoded.form(bodyString, bodyLimits.maxFormParams)
     else throw UnsupportedMediaTypeException("Expected application/x-www-form-urlencoded or multipart/form-data")
   }
 

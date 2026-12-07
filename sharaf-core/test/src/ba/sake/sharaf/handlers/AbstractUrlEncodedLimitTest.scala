@@ -8,7 +8,12 @@ import sttp.model.StatusCode
 import ba.sake.sharaf.*
 
 abstract class AbstractUrlEncodedLimitTest extends munit.FunSuite with ServerFixture {
+
+  /** http4s decodes the query itself, so the adapter does not apply `maxQueryParams`. */
+  protected def limitsQueryParams: Boolean = true
+
   private val routes = Routes {
+    case GET -> Path("query") => Response.withBody(Request.current.queryParamsRaw.size.toString)
     case POST -> Path("form") => Response.withBody(Request.current.bodyFormRaw("x").size.toString)
     case POST -> Path("body") => Response.withBody(Request.current.bodyString.length.toString)
     case POST -> Path("multipart") => Response.withBody(Request.current.bodyFormRaw.size.toString)
@@ -32,6 +37,22 @@ abstract class AbstractUrlEncodedLimitTest extends munit.FunSuite with ServerFix
       val form = "application/x-www-form-urlencoded"
       assertEquals(post(base, "form", form, "x=" + "a" * 14).body, "1")
       assertEquals(post(base, "form", form, "x=" + "a" * 15).code, StatusCode.PayloadTooLarge)
+    }
+  }
+
+  test("URL-encoded forms use the configured param limit") {
+    withLimits(BodyLimits.default.withMaxFormParams(3)) { base =>
+      val form = "application/x-www-form-urlencoded"
+      assertEquals(post(base, "form", form, "x=1&x=2&x=3").body, "3")
+      assertEquals(post(base, "form", form, "x=1&x=2&x=3&x=4").code, StatusCode.BadRequest)
+    }
+  }
+
+  test("query strings use the configured param limit") {
+    assume(limitsQueryParams, "the adapter does not decode the query itself")
+    withLimits(BodyLimits.default.withMaxQueryParams(3)) { base =>
+      assertEquals(request.get(uri"$base/query?a=1&b=2&c=3").send(httpBackend).body, "3")
+      assertEquals(request.get(uri"$base/query?a=1&b=2&c=3&d=4").send(httpBackend).code, StatusCode.BadRequest)
     }
   }
 

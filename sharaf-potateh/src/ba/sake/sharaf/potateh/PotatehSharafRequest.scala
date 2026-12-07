@@ -20,7 +20,7 @@ final class PotatehSharafRequest(
   override def rawPath: String = underlying.rawPath.getOrElse("/")
 
   override lazy val queryParamsRaw: Map[String, Seq[String]] =
-    UrlEncoded.query(underlying.rawQuery.getOrElse(""))
+    UrlEncoded.query(underlying.rawQuery.getOrElse(""), bodyLimits.maxQueryParams)
 
   override def queryStringRaw: Option[String] =
     underlying.rawQuery.filter(_.nonEmpty)

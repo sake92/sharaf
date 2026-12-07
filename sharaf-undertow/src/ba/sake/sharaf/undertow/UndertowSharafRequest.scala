@@ -20,7 +20,7 @@ final class UndertowSharafRequest(
     java.net.URI.create(underlyingHttpServerExchange.getRequestURI).getRawPath
 
   override lazy val queryParamsRaw: Map[String, Seq[String]] =
-    UrlEncoded.query(underlyingHttpServerExchange.getQueryString)
+    UrlEncoded.query(underlyingHttpServerExchange.getQueryString, bodyLimits.maxQueryParams)
 
   override def queryStringRaw: Option[String] =
     Option(underlyingHttpServerExchange.getQueryString).filter(_.nonEmpty)

@@ -49,12 +49,20 @@ class UrlEncodedTest extends munit.FunSuite {
     assertEquals(UrlEncoded.query("="), Map("" -> Seq("")))
   }
 
-  test("query accepts many bare fields and decodes repeated names") {
+  test("query accepts many bare fields up to the limit and decodes repeated names") {
     val bare = (1 to 2000).map(i => s"k$i").mkString("&")
-    val parsed = UrlEncoded.query(s"$bare&a=1&%61=2")
+    val parsed = UrlEncoded.query(s"$bare&a=1&%61=2", maxParams = 2002)
     assertEquals(parsed.size, 2001)
     assertEquals(parsed("k2000"), Seq(""))
     assertEquals(parsed("a"), Seq("1", "2"))
+  }
+
+  test("more params than the limit are bad requests, repeated names included") {
+    assertEquals(UrlEncoded.query("a=1&a=2&b=3", maxParams = 3).size, 2)
+    intercept[BadRequestException](UrlEncoded.query("a=1&a=2&b=3", maxParams = 2))
+    assertEquals(UrlEncoded.form("a=1&a=2&b=3", maxParams = 3).size, 2)
+    intercept[BadRequestException](UrlEncoded.form("a=1&a=2&b=3", maxParams = 2))
+    intercept[BadRequestException](UrlEncoded.query((1 to 1001).map(i => s"k$i").mkString("&")))
   }
 
   test("malformed percent escapes in names or values are bad requests") {
@@ -64,13 +72,14 @@ class UrlEncodedTest extends munit.FunSuite {
     }
   }
 
-  test("URLDecoder replaces malformed encoded UTF-8 bytes") {
+  test("malformed encoded UTF-8 bytes are replaced as the WHATWG Encoding standard does") {
     for encoded <- Seq("%FF", "%C0", "%C4") do {
       assertEquals(UrlEncoded.query(s"x=$encoded"), Map("x" -> Seq("�")))
       assertEquals(UrlEncoded.form(s"x=$encoded")("x"), Seq(FormValue.Str("�")))
     }
     assertEquals(UrlEncoded.query("x=%C0%AF"), Map("x" -> Seq("��")))
-    assertEquals(UrlEncoded.query("x=%ED%A0%80"), Map("x" -> Seq("�")))
+    // an encoded surrogate: ED cannot be followed by A0, so each byte is replaced
+    assertEquals(UrlEncoded.query("x=%ED%A0%80"), Map("x" -> Seq("���")))
     assertEquals(UrlEncoded.query("x=%EF%BF%BD"), Map("x" -> Seq("�")))
     assertEquals(UrlEncoded.query("x=é+%FF%2B%C4%87+%C4"), Map("x" -> Seq("é �+ć �")))
   }

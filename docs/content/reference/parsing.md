@@ -27,12 +27,16 @@ when cookies are read.
 
 ## Query strings and URL-encoded forms
 
-Undertow, Potateh and snunit share raw query and
-`application/x-www-form-urlencoded` parsing. Names and values are decoded once
+Undertow, Potateh and snunit decode raw query strings with Querson, and every
+adapter decodes `application/x-www-form-urlencoded` bodies with Formson. Names and values are decoded once
 with UTF-8 after splitting on `&` and the first `=`. Repeated fields, empty names
 and empty values are retained; empty separator entries are ignored. Form keys
 retain their first insertion order. `+` represents a space; `%2B` represents `+`.
 Form media types are case-insensitive and may include parameters.
+
+A query string or form may hold at most 1000 params, repeated names included
+(`BodyLimits.maxQueryParams` and `maxFormParams`). More return 400 through the
+configured exception mapper.
 
 Undertow and Potateh limit URL-encoded request bodies to 1 MiB when reading
 `bodyString` or parsing a form. Larger bodies return 413 through the configured
@@ -40,13 +44,10 @@ exception mapper. Other adapters do not apply this Sharaf-side limit.
 
 Malformed percent escapes return 400 through the configured exception mapper.
 Unsupported form media types return 415. Malformed UTF-8
-bytes are replaced with `�`, following Java's
-[URLDecoder contract](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URLDecoder.html)
-and the UTF-8 replacement policy in the
-[web form parsing standard](https://url.spec.whatwg.org/#application/x-www-form-urlencoded-parsing).
-Broken percent escapes are rejected more strictly than that standard's parser.
-Potateh previously rejected malformed query/form UTF-8 with 400; it now uses the
-same replacement policy as the other adapters.
+bytes are replaced with `�` as the
+[web form parsing standard](https://url.spec.whatwg.org/#application/x-www-form-urlencoded-parsing)
+does, one per maximal invalid subsequence: an encoded surrogate such as `%ED%A0%80`
+becomes three. Broken percent escapes are rejected more strictly than that standard's parser.
 
 http4s uses its server-library query parser and the shared URL-encoded form parser.
 Undertow, http4s and Potateh split raw paths into segments

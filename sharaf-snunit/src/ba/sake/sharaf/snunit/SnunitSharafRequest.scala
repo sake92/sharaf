@@ -29,7 +29,7 @@ class SnunitSharafRequest(
     if queryAt < 0 then target else target.substring(0, queryAt)
 
   override lazy val queryParamsRaw: Map[String, Seq[String]] =
-    UrlEncoded.query(underlyingRequest.query)
+    UrlEncoded.query(underlyingRequest.query, bodyLimits.maxQueryParams)
 
   override def queryStringRaw: Option[String] =
     Option(underlyingRequest.query).filter(_.nonEmpty)
