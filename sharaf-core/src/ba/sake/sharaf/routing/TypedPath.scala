@@ -9,8 +9,8 @@ import ba.sake.sharaf.Request
   * {{{
   * import TypedPath.*
   *
-  * val ShowCustomer = root / "customers" / arg[Int]("id")
-  * val Order = root / "customers" / arg[Int]("id") / "orders" / arg[String]("orderId")
+  * val ShowCustomer = root / "customers" / param[Int]("id")
+  * val Order = root / "customers" / param[Int]("id") / "orders" / param[String]("orderId")
   * val Search = root / "customers" ? query[SearchQuery]
   *
   * Routes {
@@ -65,20 +65,18 @@ object TypedPath {
   sealed trait Segment
   private[routing] final case class Literal(value: String) extends Segment
 
-  /** A typed path parameter, created with [[arg]]. */
+  /** A typed path parameter, created with [[ba.sake.sharaf.param]]. */
   final class Param[N <: String, T] private[routing] (val name: N, private[routing] val parse: String => Option[T])
       extends Segment {
 
-    /** Ends the route with a query: `root / "customers" / arg[Int]("id") ? query[Tab]`. */
+    /** Ends the route with a query: `root / "customers" / param[Int]("id") ? query[Tab]`. */
     def ?[Q](query: QueryPart[Q]): ParamWithQuery[N, T, Q] = ParamWithQuery(this, query)
   }
 
-  final class ParamOf[T] private[routing] (parse: FromPathParam[T]) {
+  /** A path parameter of type `T`, before it is named: `param[Int]` in `param[Int]("id")`. */
+  final class ParamOf[T] private[sharaf] (parse: FromPathParam[T]) {
     def apply[N <: String & Singleton](name: N): Param[N, T] = Param(name, parse.parse)
   }
-
-  /** A path parameter of type `T`, bound as `name`: `arg[Int]("id")`. */
-  def arg[T](using parse: FromPathParam[T]): ParamOf[T] = ParamOf(parse)
 
   /** A route's query, parsed into `Q` with Querson. Created with [[query]]. */
   final class QueryPart[Q] private[routing] (

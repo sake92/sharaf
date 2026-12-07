@@ -20,7 +20,12 @@ val Path = ba.sake.sharaf.routing.Path
 type TypedPath = ba.sake.sharaf.routing.TypedPath
 val TypedPath = ba.sake.sharaf.routing.TypedPath
 
+/** A path parameter of type `T`. Declares one in a [[TypedPath]]: `root / "users" / param[Int]("id")`, and reads one in
+  * a [[Path]] pattern: `case Path("users", param[Int](id))`.
+  */
 object param:
+  def apply[T](using parse: FromPathParam[T]): TypedPath.ParamOf[T] = TypedPath.ParamOf(parse)
+
   def unapply[T](str: String)(using fp: FromPathParam[T]): Option[T] =
     fp.parse(str)
 

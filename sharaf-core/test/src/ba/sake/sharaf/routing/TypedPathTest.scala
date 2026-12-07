@@ -90,11 +90,11 @@ object TypedPathTest {
   val Home = root
   val Customers = root / "customers"
   val Search = root / "customers" / "search" ? query[SearchQuery]
-  val ShowCustomer = root / "customers" / arg[Int]("id")
-  val CustomerTab = root / "customers" / arg[Int]("id") ? query[TabQuery]
-  val Order = root / "customers" / arg[Int]("id") / "orders" / arg[String]("orderId")
-  val OrderItems = root / "customers" / arg[Int]("id") / "orders" / arg[String]("orderId") / "items" ? query[TabQuery]
-  val Three = root / arg[Int]("a") / arg[Int]("b") / arg[Int]("c")
+  val ShowCustomer = root / "customers" / param[Int]("id")
+  val CustomerTab = root / "customers" / param[Int]("id") ? query[TabQuery]
+  val Order = root / "customers" / param[Int]("id") / "orders" / param[String]("orderId")
+  val OrderItems = root / "customers" / param[Int]("id") / "orders" / param[String]("orderId") / "items" ? query[TabQuery]
+  val Three = root / param[Int]("a") / param[Int]("b") / param[Int]("c")
   val RootSearch = root ? query[SearchQuery]
-  val Named = root / "x" / arg[Int]("a") / arg[Int]("b") / arg[Int]("c") / "y" ? query[TabQuery]
+  val Named = root / "x" / param[Int]("a") / param[Int]("b") / param[Int]("c") / "y" ? query[TabQuery]
 }

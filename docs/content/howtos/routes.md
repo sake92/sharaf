@@ -134,8 +134,8 @@ case class SearchQuery(q: String = "", page: Int = 1) derives QueryStringRW
 
 object Urls:
   val Customers = root / "customers"
-  val ShowCustomer = root / "customers" / arg[Int]("id")
-  val Order = root / "customers" / arg[Int]("id") / "orders" / arg[String]("orderId")
+  val ShowCustomer = root / "customers" / param[Int]("id")
+  val Order = root / "customers" / param[Int]("id") / "orders" / param[String]("orderId")
   val Search = root / "customers" / "search" ? query[SearchQuery]
 
 import Urls.*
@@ -152,8 +152,9 @@ Order.url((id = 1, orderId = "a b"))          // /customers/1/orders/a%20b
 Search.url(SearchQuery(q = "džemal"))         // /customers/search?q=d%C5%BEemal&page=1
 ```
 
-- `arg[T]("name")` is a path parameter of any type with a [`FromPathParam`](#how-to-bind-a-custom-path-parameter)
-  instance: `String`, `Int`, `Long`, `UUID`, enums...
+- `param[T]("name")` is a path parameter of any type with a [`FromPathParam`](#how-to-bind-a-custom-path-parameter)
+  instance: `String`, `Int`, `Long`, `UUID`, enums... It is the same `param` that reads path parameters in `Path(...)`
+  patterns.
 - `? query[Q]` ends the route with a query, parsed with Querson like `Request.current.queryParams[Q]`. A route has at
   most one query, and nothing can follow it. With path parameters, the query is the last value, named `query`:
   `ShowTab.url((id = 1, query = TabQuery("orders")))`.

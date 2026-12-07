@@ -46,5 +46,5 @@ If it doesn't match, it will fall through, try the next route.
     
 
 To build links to these routes without repeating the path, define it once as a `TypedPath`:
-`root / "int" / arg[Int]("id")` matches like the route above and builds `/int/123` with `.url(123)`.
+`root / "int" / param[Int]("id")` matches like the route above and builds `/int/123` with `.url(123)`.
 See [how to build links that cannot break](/howtos/routes.html#how-to-build-links-that-cannot-break).
