@@ -18,8 +18,9 @@ local const versions = new {
   scribe = "3.19.1"
   // validson, querson and formson live in their own repos (github.com/sake92/<name>)
   validson = "0.24.1-SNAPSHOT"
-  querson = "0.24.1-SNAPSHOT"
-  formson = "0.24.1-SNAPSHOT"
+  querson = "0.25.0-LOCAL-SNAPSHOT"
+  formson = "0.25.0-LOCAL-SNAPSHOT"
+  sttpModel = "1.8.1"
   sttp = "4.0.27"
   twirl = "2.1.0-M9"
   undertow = "2.4.3.Final"
@@ -106,7 +107,7 @@ local const sharafCoreTemplate = (baseTemplate) {
   deps {
     "ba.sake::tupson::\(versions.tupson)"
     "com.lihaoyi::geny::1.1.1"
-    "com.softwaremill.sttp.client4::core::\(versions.sttp)"
+    "com.softwaremill.sttp.model::core::\(versions.sttpModel)"
     "com.outr::scribe::\(versions.scribe)"
     "ba.sake::validson::\(versions.validson)"
     "ba.sake::querson::\(versions.querson)"
@@ -126,6 +127,7 @@ local const sharafCoreModules =
       junitXmlReport { enabled = true }
       deps {
         "org.scalameta::munit::\(versions.munit)"
+        "com.softwaremill.sttp.client4::core::\(versions.sttp)"
         "org.webjars:jquery:\(versions.jquery)"
       }
     }
@@ -135,7 +137,10 @@ local const sharafCoreModules =
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
       junitXmlReport { enabled = true }
-      deps { "org.scalameta::munit::\(versions.munit)" }
+      deps {
+        "org.scalameta::munit::\(versions.munit)"
+        "com.softwaremill.sttp.client4::core::\(versions.sttp)"
+      }
     }
   }.get
 

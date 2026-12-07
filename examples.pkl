@@ -19,7 +19,10 @@ class Examples {
       }
       testTemplate = (baseExampleTemplate.asTest()) {
         junitXmlReport { enabled = true }
-        deps { "org.scalameta::munit::\(dependencyVersions.munit)" }
+        deps {
+          "org.scalameta::munit::\(dependencyVersions.munit)"
+          "com.softwaremill.sttp.client4::core::\(dependencyVersions.sttp)"
+        }
       }
     }.get
 
@@ -31,7 +34,10 @@ class Examples {
       }
       testTemplate = (baseExampleTemplate.asTest()) {
         junitXmlReport { enabled = true }
-        deps { "org.scalameta::munit::\(dependencyVersions.munit)" }
+        deps {
+          "org.scalameta::munit::\(dependencyVersions.munit)"
+          "com.softwaremill.sttp.client4::core::\(dependencyVersions.sttp)"
+        }
       }
     }.get
 
@@ -50,7 +56,10 @@ class Examples {
       }
       testTemplate = (baseExampleTemplate.asTest()) {
         junitXmlReport { enabled = true }
-        deps { "org.scalameta::munit::\(dependencyVersions.munit)" }
+        deps {
+          "org.scalameta::munit::\(dependencyVersions.munit)"
+          "com.softwaremill.sttp.client4::core::\(dependencyVersions.sttp)"
+        }
       }
     }.get
 
@@ -89,6 +98,7 @@ class Examples {
         junitXmlReport { enabled = true }
         deps {
           "org.scalameta::munit::\(dependencyVersions.munit)"
+          "com.softwaremill.sttp.client4::core::\(dependencyVersions.sttp)"
           "no.nav.security:mock-oauth2-server:\(dependencyVersions.mockOauth2Server)"
         }
       }

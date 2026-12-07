@@ -5,7 +5,6 @@ import java.io.{ByteArrayOutputStream, InputStream}
 import java.nio.charset.StandardCharsets.{ISO_8859_1, UTF_8}
 import scala.collection.immutable.SeqMap
 import ba.sake.formson.*
-import ba.sake.querson.QueryStringMap
 import ba.sake.sharaf.exceptions.{BadRequestException, PayloadTooLargeException}
 
 /** Internal parsing of raw query strings and URL-encoded forms, never paths or whole URLs. */
@@ -40,7 +39,7 @@ private[sharaf] object UrlEncoded {
     new String(output.toByteArray, UTF_8)
   }
 
-  def query(raw: String): QueryStringMap = {
+  def query(raw: String): Map[String, Seq[String]] = {
     val values = scala.collection.mutable.Map.empty[String, scala.collection.mutable.ArrayBuffer[String]]
     var start = 0
     while (start < raw.length) {

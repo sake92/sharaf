@@ -3,7 +3,6 @@ package ba.sake.sharaf.undertow
 import java.io.InputStream
 import scala.jdk.CollectionConverters.*
 import io.undertow.server.HttpServerExchange
-import ba.sake.querson.*
 import ba.sake.sharaf.*
 
 final class UndertowSharafRequest(
@@ -20,7 +19,7 @@ final class UndertowSharafRequest(
   override lazy val rawPath: String =
     java.net.URI.create(underlyingHttpServerExchange.getRequestURI).getRawPath
 
-  override lazy val queryParamsRaw: QueryStringMap =
+  override lazy val queryParamsRaw: Map[String, Seq[String]] =
     UrlEncoded.query(underlyingHttpServerExchange.getQueryString)
 
   override def queryStringRaw: Option[String] =

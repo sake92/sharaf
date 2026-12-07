@@ -4,7 +4,6 @@ import java.io.{FilterInputStream, InputStream}
 import cats.effect.*
 import cats.effect.unsafe.implicits.global
 import ba.sake.formson.*
-import ba.sake.querson.*
 import ba.sake.sharaf.*
 
 class Http4sSharafRequest(
@@ -35,7 +34,7 @@ class Http4sSharafRequest(
     underlyingRequest.uri.path.renderString
 
   /* *** QUERY *** */
-  override lazy val queryParamsRaw: QueryStringMap =
+  override lazy val queryParamsRaw: Map[String, Seq[String]] =
     underlyingRequest.uri.query.multiParams
 
   override def queryStringRaw: Option[String] =

@@ -3,21 +3,20 @@ package ba.sake.sharaf
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets.UTF_8
 import ba.sake.formson.FormValue
-import ba.sake.querson.QueryStringMap
 import ba.sake.sharaf.exceptions.{PayloadTooLargeException, UnsupportedMediaTypeException}
 
 class RequestDefaultsTest extends munit.FunSuite {
   private def request(requestHeaders: Map[HttpString, Seq[String]], body: String): Request = new Request {
     def headers: Map[HttpString, Seq[String]] = requestHeaders
     def rawPath: String = "/"
-    def queryParamsRaw: QueryStringMap = Map.empty
+    def queryParamsRaw: Map[String, Seq[String]] = Map.empty
     override def bodyString: String = body
   }
 
   private def streamedRequest(contentType: String, input: ByteArrayInputStream): Request = new Request {
     def headers: Map[HttpString, Seq[String]] = Map(HttpString("Content-Type") -> Seq(contentType))
     def rawPath: String = "/"
-    def queryParamsRaw: QueryStringMap = Map.empty
+    def queryParamsRaw: Map[String, Seq[String]] = Map.empty
     override def bodyInputStream: ByteArrayInputStream = input
   }
 

@@ -1,7 +1,6 @@
 package ba.sake.sharaf.potateh
 
 import java.io.InputStream
-import ba.sake.querson.*
 import ba.sake.sharaf.*
 
 final class PotatehSharafRequest(
@@ -20,7 +19,7 @@ final class PotatehSharafRequest(
 
   override def rawPath: String = underlying.rawPath.getOrElse("/")
 
-  override lazy val queryParamsRaw: QueryStringMap =
+  override lazy val queryParamsRaw: Map[String, Seq[String]] =
     UrlEncoded.query(underlying.rawQuery.getOrElse(""))
 
   override def queryStringRaw: Option[String] =

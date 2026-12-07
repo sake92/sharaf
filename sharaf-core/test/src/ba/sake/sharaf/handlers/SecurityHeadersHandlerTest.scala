@@ -1,6 +1,5 @@
 package ba.sake.sharaf.handlers
 
-import ba.sake.querson.QueryStringMap
 import ba.sake.sharaf.*
 import ba.sake.sharaf.routing.Path
 
@@ -9,7 +8,7 @@ class SecurityHeadersHandlerTest extends munit.FunSuite {
   private object TestRequest extends Request {
     def headers: Map[HttpString, Seq[String]] = Map.empty
     def rawPath: String = "/"
-    def queryParamsRaw: QueryStringMap = Map.empty
+    def queryParamsRaw: Map[String, Seq[String]] = Map.empty
   }
 
   /** The effective response headers when `app` is wrapped with `settings`. */

@@ -4,7 +4,6 @@ import java.nio.file.Path
 import scala.compiletime.uninitialized
 import sttp.model.*
 import sttp.client4.quick.*
-import ba.sake.sharaf.*
 
 class FullstackSuite extends munit.FunSuite {
 
@@ -16,9 +15,8 @@ class FullstackSuite extends munit.FunSuite {
 
     val exampleFile = Path.of(getClass.getClassLoader.getResource("example.txt").toURI())
 
-    val reqBody =
-      CreateCustomerForm("Džemal", exampleFile, List("hobby1", "hobby2"))
-    val res = quickRequest.post(uri"${module.baseUrl}/form-submit").multipartBody(reqBody.toSttpMultipart()).send()
+    val reqBody = customerFormParts("Džemal", exampleFile, Seq("hobby1", "hobby2"))
+    val res = quickRequest.post(uri"${module.baseUrl}/form-submit").multipartBody(reqBody).send()
 
     assertEquals(res.code, StatusCode.Ok)
     val resBody = res.body
@@ -33,8 +31,8 @@ class FullstackSuite extends munit.FunSuite {
 
     val exampleFile = Path.of(getClass.getClassLoader.getResource("example.txt").toURI())
 
-    val reqBody = CreateCustomerForm("D", exampleFile, List("hobby1", "hobby2"))
-    val res = quickRequest.post(uri"${module.baseUrl}/form-submit").multipartBody(reqBody.toSttpMultipart()).send()
+    val reqBody = customerFormParts("D", exampleFile, Seq("hobby1", "hobby2"))
+    val res = quickRequest.post(uri"${module.baseUrl}/form-submit").multipartBody(reqBody).send()
 
     assertEquals(res.code, StatusCode.UnprocessableEntity)
     val resBody = res.body
@@ -42,6 +40,12 @@ class FullstackSuite extends munit.FunSuite {
     assert(resBody.contains("""name="hobbies[1]" value="hobby2""""), "Hobby inputs do not keep the submitted values")
     assert(resBody.contains("""class="card warn""""), "Name error is not shown")
   }
+
+  /** The multipart body the HTML form sends, with inputs named as `CreateCustomerForm` reads them. */
+  private def customerFormParts(name: String, file: Path, hobbies: Seq[String]) =
+    Seq(multipart("name", name), multipartFile("file", file.toFile)).appendedAll(
+      hobbies.zipWithIndex.map((hobby, i) => multipart(s"hobbies[$i]", hobby))
+    )
 
   val moduleFixture = new Fixture[FullstackModule]("FullstackModule") {
     private var module: FullstackModule = uninitialized

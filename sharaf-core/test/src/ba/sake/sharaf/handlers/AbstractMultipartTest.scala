@@ -156,8 +156,8 @@ abstract class AbstractMultipartTest extends munit.FunSuite with ServerFixture {
             val problem = text.parseJson[ProblemDetails]
             assertEquals(problem.status, 400)
             assertEquals(problem.title, "Form parsing errors")
-            assert(problem.invalidArguments.exists(arg => arg.path == "name" && arg.reason == "is missing"))
-          } else assert(text.contains("Key 'name' is missing"))
+            assert(problem.invalidArguments.exists(arg => arg.path == "name" && arg.reason == "missing"))
+          } else assert(text.contains("name: missing"))
         }
       }
     }

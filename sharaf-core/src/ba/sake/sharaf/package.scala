@@ -1,10 +1,8 @@
 package ba.sake.sharaf
 
-import sttp.client4.*
-import sttp.model.*
+import sttp.model.QueryParams
 import ba.sake.sharaf.routing.FromPathParam
-import ba.sake.{formson, querson}
-import formson.*
+import ba.sake.querson
 import querson.*
 
 export HttpMethod.*
@@ -41,19 +39,7 @@ export ba.sake.sharaf.session.{
   NoOpSessionStore
 }
 
-// conversions to STTP
-extension [T](value: T)(using rw: formson.FormDataRW[T])
-  def toSttpMultipart(config: formson.Config = formson.DefaultFormsonConfig): Seq[Part[BasicBodyPart]] =
-    val multiParts = value.toFormDataMap(config).toSeq.flatMap { case (key, values) =>
-      values.map {
-        case formson.FormValue.Str(value)       => multipart(key, value)
-        case formson.FormValue.File(value)      => multipartFile(key, value.toFile)
-        case formson.FormValue.ByteArray(value) => multipart(key, value)
-      }
-    }
-    multiParts.toSeq
-
+// conversions to sttp models
 extension [T](value: T)(using rw: querson.QueryStringRW[T])
-  def toSttpQuery(config: querson.Config = querson.DefaultQuersonConfig): QueryParams =
-    val params = value.toQueryStringMap(config).map { (k, vs) => k -> vs }
-    QueryParams.fromMultiMap(params)
+  def toSttpQuery(config: querson.Config = querson.Config.default): QueryParams =
+    QueryParams.fromMultiMap(value.toQueryStringMap(config))

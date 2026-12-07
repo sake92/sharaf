@@ -191,7 +191,7 @@ class MultipartTest extends munit.FunSuite {
 
   test("typed multipart conversion preserves repeated fields as parts on JVM and Native") {
     case class Form(name: String, tag: Seq[String]) derives FormDataRW
-    val parts = Form("hello", Seq("first", "second")).toSttpMultipart(DefaultFormsonConfig.withSeqNoBrackets)
+    val parts = Form("hello", Seq("first", "second")).toSttpMultipart(Config.default.withSeqNoBrackets)
     assertEquals(parts.map(_.name), Seq("name", "tag", "tag"))
   }
 

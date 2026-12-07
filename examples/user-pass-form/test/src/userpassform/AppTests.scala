@@ -2,8 +2,6 @@ package userpassform
 
 import sttp.model.*
 import sttp.client4.quick.*
-import ba.sake.formson.FormDataRW
-import ba.sake.sharaf.*
 
 class AppTests extends IntegrationTest {
 
@@ -30,7 +28,7 @@ class AppTests extends IntegrationTest {
     val statefulBackend = sttp.client4.httpclient.HttpClientSyncBackend.usingClient(javaClient)
     val loginRes = quickRequest
       .get(uri"$baseUrl/callback?client_name=FormClient")
-      .multipartBody(LoginFormData("johndoe", "johndoe").toSttpMultipart())
+      .multipartBody(multipart("username", "johndoe"), multipart("password", "johndoe"))
       .followRedirects(false)
       .send(statefulBackend)
 
@@ -39,5 +37,3 @@ class AppTests extends IntegrationTest {
     assertEquals(res.code, StatusCode.Ok)
   }
 }
-
-case class LoginFormData(username: String, password: String) derives FormDataRW

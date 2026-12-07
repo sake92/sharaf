@@ -2,7 +2,6 @@ package ba.sake.sharaf.handlers
 
 import scribe.format.Formatter
 import scribe.writer.CacheWriter
-import ba.sake.querson.QueryStringMap
 import ba.sake.sharaf.*
 import ba.sake.sharaf.routing.Path
 
@@ -11,7 +10,7 @@ class AccessLogHandlerTest extends munit.FunSuite {
   private final class TestRequest(requestId: Option[String]) extends Request {
     def headers: Map[HttpString, Seq[String]] = requestId.map(id => RequestId.Header -> Seq(id)).toMap
     def rawPath: String = "/customers"
-    def queryParamsRaw: QueryStringMap = Map.empty
+    def queryParamsRaw: Map[String, Seq[String]] = Map.empty
   }
 
   private val cache = CacheWriter()

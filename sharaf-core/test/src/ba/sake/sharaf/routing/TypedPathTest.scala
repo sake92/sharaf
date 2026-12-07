@@ -28,7 +28,7 @@ class TypedPathTest extends munit.FunSuite {
     val request = new Request {
       def headers: Map[HttpString, Seq[String]] = Map.empty
       def rawPath: String = pathPart
-      def queryParamsRaw: QueryStringMap = UrlEncoded.query(queryPart)
+      def queryParamsRaw: Map[String, Seq[String]] = UrlEncoded.query(queryPart)
     }
     val context = RequestContext((method = method, path = RequestDecoding.path(pathPart)), request)
     val response = SharafHandler.exceptions(SharafHandler.routes(routes)).handle(context)

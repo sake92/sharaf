@@ -2,7 +2,6 @@ package ba.sake.sharaf.snunit
 
 import java.io.{ByteArrayInputStream, InputStream}
 import snunit.{Request as SnunitRequest, *}
-import ba.sake.querson.*
 import ba.sake.sharaf.*
 
 class SnunitSharafRequest(
@@ -29,7 +28,7 @@ class SnunitSharafRequest(
     val queryAt = target.indexOf('?')
     if queryAt < 0 then target else target.substring(0, queryAt)
 
-  override lazy val queryParamsRaw: QueryStringMap =
+  override lazy val queryParamsRaw: Map[String, Seq[String]] =
     UrlEncoded.query(underlyingRequest.query)
 
   override def queryStringRaw: Option[String] =

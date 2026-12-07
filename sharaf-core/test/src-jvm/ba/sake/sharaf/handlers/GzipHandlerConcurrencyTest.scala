@@ -5,7 +5,6 @@ import java.nio.charset.StandardCharsets.UTF_8
 import java.util.concurrent.{Callable, Executors, TimeUnit}
 import java.util.zip.GZIPInputStream
 
-import ba.sake.querson.QueryStringMap
 import ba.sake.sharaf.*
 import ba.sake.sharaf.routing.Path
 
@@ -14,7 +13,7 @@ class GzipHandlerConcurrencyTest extends munit.FunSuite {
   private final class TestRequest(body: String) extends Request {
     def headers: Map[HttpString, Seq[String]] = Map(HttpString("Accept-Encoding") -> Seq("gzip"))
     def rawPath: String = "/"
-    def queryParamsRaw: QueryStringMap = Map.empty
+    def queryParamsRaw: Map[String, Seq[String]] = Map.empty
     override def bodyInputStream: InputStream = new ByteArrayInputStream(body.getBytes(UTF_8))
   }
 

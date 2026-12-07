@@ -104,7 +104,7 @@ class JsonApiSuite extends munit.FunSuite {
       resProblem.invalidArguments.contains(
         ProblemDetails.ArgumentProblem(
           "minQuantity[0]",
-          "invalid Int",
+          "expected Int, got \"not_a_number\"",
           Some("not_a_number")
         )
       )

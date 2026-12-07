@@ -25,7 +25,7 @@ trait Request {
     */
   def rawPath: String
 
-  def queryParamsRaw: QueryStringMap
+  def queryParamsRaw: Map[String, Seq[String]]
 
   /** The query string as received, without the leading `?`; `None` when the URL has no query.
     *
@@ -40,7 +40,7 @@ trait Request {
 
   // must be a Product (case class)
   final def queryParams[T <: Product | AnyNamedTuple: QueryStringRW]: T =
-    try queryParamsRaw.parseQueryStringMap
+    try queryParamsRaw.parseQueryString[T]()
     catch case e: QuersonException => throw RequestHandlingException(e)
 
   final def queryParamsValidated[T <: Product | AnyNamedTuple: QueryStringRW: Validator]: T =
@@ -98,7 +98,7 @@ trait Request {
 
   // must be a Product (case class)
   final def bodyForm[T <: Product | AnyNamedTuple: FormDataRW]: T =
-    try bodyFormRaw.parseFormDataMap[T]
+    try bodyFormRaw.parseFormData[T]()
     catch case e: FormsonException => throw RequestHandlingException(e)
 
   final def bodyFormValidated[T <: Product | AnyNamedTuple: FormDataRW: Validator]: T =

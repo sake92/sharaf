@@ -12,7 +12,7 @@ class DerivedDefaultsTest extends munit.FunSuite {
   test("QueryStringRW derivation uses defaults of a case class from another module") {
     given QueryStringRW[Multipart.Limits] = QueryStringRW.derived
     assertEquals(
-      Map("parts" -> Seq("7")).parseQueryStringMap[Multipart.Limits],
+      Map("parts" -> Seq("7")).parseQueryString[Multipart.Limits](),
       Multipart.Limits(parts = 7)
     )
   }
@@ -20,7 +20,7 @@ class DerivedDefaultsTest extends munit.FunSuite {
   test("FormDataRW derivation uses defaults of a case class from another module") {
     given FormDataRW[Multipart.Limits] = FormDataRW.derived
     assertEquals(
-      SeqMap("parts" -> Seq(FormValue.Str("7"))).parseFormDataMap[Multipart.Limits],
+      SeqMap("parts" -> Seq(FormValue.Str("7"))).parseFormData[Multipart.Limits](),
       Multipart.Limits(parts = 7)
     )
   }

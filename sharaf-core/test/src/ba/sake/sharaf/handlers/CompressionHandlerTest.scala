@@ -3,7 +3,6 @@ package ba.sake.sharaf.handlers
 import java.io.{ByteArrayOutputStream, OutputStream}
 import java.nio.charset.StandardCharsets.UTF_8
 
-import ba.sake.querson.QueryStringMap
 import ba.sake.sharaf.*
 import ba.sake.sharaf.routing.Path
 
@@ -21,7 +20,7 @@ class CompressionHandlerTest extends munit.FunSuite {
     def headers: Map[HttpString, Seq[String]] =
       if acceptEncoding.isEmpty then Map.empty else Map(HttpString("Accept-Encoding") -> acceptEncoding)
     def rawPath: String = "/"
-    def queryParamsRaw: QueryStringMap = Map.empty
+    def queryParamsRaw: Map[String, Seq[String]] = Map.empty
   }
 
   private val settings = CompressionSettings.default.withEncoders(MarkerEncoder("br"), MarkerEncoder("gzip"))

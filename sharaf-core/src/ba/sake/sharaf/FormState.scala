@@ -57,7 +57,7 @@ object FormState {
   def parse[T: FormDataRW: Validator](data: FormDataMap): FormState[T] = {
     val values = fieldValues(data)
     try {
-      val parsed = data.parseFormDataMap[T]
+      val parsed = data.parseFormData[T]()
       parsed.validate match {
         case Seq()  => new FormState(values, Some(parsed), Seq.empty)
         case errors => new FormState(values, None, errors.map(e => (field = fieldName(e.path), message = e.msg)))

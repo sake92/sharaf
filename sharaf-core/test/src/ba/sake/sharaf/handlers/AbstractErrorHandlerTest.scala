@@ -33,11 +33,11 @@ abstract class AbstractErrorHandlerTest extends munit.FunSuite with ServerFixtur
       path = "query",
       body = "",
       status = StatusCode.BadRequest,
-      text = "Query string parsing error: Key 'name' is missing",
+      text = "name: missing",
       problem = ProblemDetails(
         400,
         "Invalid query parameters",
-        invalidArguments = Seq(ProblemDetails.ArgumentProblem("name", "is missing", None))
+        invalidArguments = Seq(ProblemDetails.ArgumentProblem("name", "missing", None))
       )
     ),
     (
@@ -81,11 +81,11 @@ abstract class AbstractErrorHandlerTest extends munit.FunSuite with ServerFixtur
       path = "form",
       body = "bla=",
       status = StatusCode.BadRequest,
-      text = "Form parsing error: Key 'name' is missing",
+      text = "name: missing",
       problem = ProblemDetails(
         400,
         "Form parsing errors",
-        invalidArguments = Seq(ProblemDetails.ArgumentProblem("name", "is missing", None))
+        invalidArguments = Seq(ProblemDetails.ArgumentProblem("name", "missing", None))
       )
     ),
     (
