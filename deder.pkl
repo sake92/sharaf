@@ -1,4 +1,4 @@
-amends "https://sake92.github.io/deder/config/v0.24.0/DederProject.pkl"
+amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
 
 import
   "https://sake92.github.io/deder-plugins/config/deder-web-dashboard/v0.6.0/WebDashboardPlugin.pkl"
@@ -17,9 +17,9 @@ local const versions = new {
   potateh = "0.7.0"
   scribe = "3.19.1"
   // validson, querson and formson live in their own repos (github.com/sake92/<name>)
-  validson = "0.24.1-SNAPSHOT"
-  querson = "0.24.1-SNAPSHOT"
-  formson = "0.24.1-SNAPSHOT"
+  validson = "0.24.0"
+  querson = "0.25.0"
+  formson = "0.25.0"
   sttpModel = "1.8.1"
   sttp = "4.0.27"
   undertow = "2.4.3.Final"
