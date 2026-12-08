@@ -287,7 +287,7 @@ local const sharafPac4jModules =
     }
   }.get
 
-// http4s (beta) and snunit (experimental) are released one last time in 0.25.0; after it they publish only snapshots.
+// http4s (beta) and snunit (experimental) publish only snapshots, to stay within Maven Central publishing limits.
 local const sharafHttp4sModules =
   new CreateCrossModules {
     root = "sharaf-http4s"
@@ -299,7 +299,7 @@ local const sharafHttp4sModules =
       }
       moduleDeps { sharafCoreModules.jvm }
       deps { "org.http4s::http4s-server::\(versions.http4s)" }
-      publish = true
+      publish = publishingSnapshot
     }
     testTemplate = (baseTemplate.asTest()) {
       junitXmlReport { enabled = true }
@@ -318,7 +318,7 @@ local const sharafHttp4sModules =
         "com.lihaoyi::sourcecode::\(versions.sourcecode)"
         "io.github.cquiroz::scala-java-time::\(versions.scalaJavaTime)"
       }
-      publish = true
+      publish = publishingSnapshot
     }
     nativeTestTemplate = (nativeTemplate.asTest()) {
       junitXmlReport { enabled = true }
@@ -347,7 +347,7 @@ local const sharafSnunit = (baseTemplate.asNative()) {
     sharafCoreModules.native
   }
   deps { "com.github.lolgab::snunit::0.10.3" }
-  publish = true
+  publish = publishingSnapshot
 }
 
 local const sharafPotatehModules =
