@@ -8,7 +8,7 @@ Documentation at https://sake92.github.io/sharaf/
 Hello world example:
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
 
 import ba.sake.sharaf.*
 import ba.sake.sharaf.potateh.PotatehSharafServer
@@ -21,32 +21,36 @@ val routes = Routes {
 PotatehSharafServer(routes, host = "localhost", port = 8181).start()
 ```
 
+## Features
+
+- Routes as pattern matches, plus [`TypedPath`](https://sake92.github.io/sharaf/howtos/routes.html) for routes that also build links
+- Typed [query params](https://sake92.github.io/sharaf/tutorials/query-params.html), [forms](https://sake92.github.io/sharaf/tutorials/forms.html) and
+  [JSON](https://sake92.github.io/sharaf/tutorials/json.html), with [validation](https://sake92.github.io/sharaf/tutorials/validation.html)
+- Server-rendered [HTML](https://sake92.github.io/sharaf/tutorials/html.html) with `html""`, and [htmx](https://sake92.github.io/sharaf/tutorials/htmx.html) fragments
+- [Form handling](https://sake92.github.io/sharaf/tutorials/forms.html) with CSRF protection, flash messages and `FormState` for showing errors
+- [Authentication and authorization](https://sake92.github.io/sharaf/howtos/authorization.html) with pac4j, and in-memory or JDBC sessions
+- [Security headers](https://sake92.github.io/sharaf/howtos/security-headers.html), [access logs](https://sake92.github.io/sharaf/howtos/logging.html) with request IDs,
+  and [gzip/brotli compression](https://sake92.github.io/sharaf/howtos/response-compression.html)
+- [Static files](https://sake92.github.io/sharaf/tutorials/static-files.html) with range requests, ETags and precompressed files
+- [Server-sent events](https://sake92.github.io/sharaf/tutorials/sse.html), [SQL](https://sake92.github.io/sharaf/tutorials/sql.html) and
+  [testing](https://sake92.github.io/sharaf/tutorials/tests.html) guides
+
 ## OpenAPI-first APIs
 
-Sharaf integrates with [OpenApi4s](https://github.com/sake92/openapi4s) to generate Scala 3 request/response models
-and Sharaf controller routes from an OpenAPI 3.0/3.1 document. The generated code uses Tupson and Validson, so request
-parsing and schema constraints are enforced at the HTTP boundary. OpenApi4s can also generate a typed STTP client from
-the same contract.
-
-Start with the [OpenAPI tutorial](https://sake92.github.io/sharaf/tutorials/openapi.html), or clone the
-[API starter](https://github.com/sake92/sharaf-api-starter) for a complete Postgres-backed application with Swagger UI
-and integration tests.
+Generate models and Sharaf routes from an OpenAPI document with [OpenApi4s](https://github.com/sake92/openapi4s):
+see the [OpenAPI tutorial](https://sake92.github.io/sharaf/tutorials/openapi.html) or the
+[API starter](https://github.com/sake92/sharaf-api-starter).
 
 ## Native executables
 
-- [GraalVM Native Image](examples/scala-cli/hello-potateh-graalvm.scala): build the Potateh example as a native
-  executable, including JSON requests and responses.
-- [Scala Native with Potateh](examples/scala-cli/hello-potateh-native.scala): compile directly with Scala Native.
-- [Scala Native with http4s/Ember](examples/scala-cli/hello-http4s-native.scala): compile directly with Scala Native.
-- [Scala Native with snunit/Unit](examples/snunit): experimental integration requiring Unit and `libunit`.
-
-See the [measured footprint](docs/content/reference/native-footprint.md) for packaged size, startup, and memory figures.
+Build the Potateh example with [GraalVM Native Image](examples/scala-cli/hello-potateh-graalvm.scala) or
+[Scala Native](examples/scala-cli/hello-potateh-native.scala); see the
+[measured footprint](docs/content/reference/native-footprint.md).
 
 ## AWS Lambda
 
-The [AWS Lambda starter](https://github.com/sake92/sharaf-aws-lambda-starter) runs an ordinary Undertow-based Sharaf
-application on the JVM through AWS Lambda Web Adapter. It includes container packaging, Terraform configuration,
-and local integration tests.
+The [AWS Lambda starter](https://github.com/sake92/sharaf-aws-lambda-starter) runs a JVM Sharaf app on Lambda,
+with container packaging and Terraform.
 
 ## Cheatsheet
 

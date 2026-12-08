@@ -6,60 +6,29 @@ description: Sharaf How To Iron Query Parameters
 
 # {{ page.title }}
 
-Add Iron to your project and import Querson's Iron instances:
+Add Iron to your project and derive a `QueryStringRW` for refined types from the underlying type's instance with
+Querson's `emap`:
 
 ```scala
-import ba.sake.querson.QueryStringRW
 import ba.sake.querson.*
 import ba.sake.sharaf.*
-import ba.sake.sharaf.exceptions.ProblemDetails
 import io.github.iltotore.iron.*
 import io.github.iltotore.iron.constraint.all.*
-import sttp.model.StatusCode
-```
 
-Use a refined type in the query parameter case class:
-
-```scala
-final case class IronException(errors: Seq[ProblemDetails.ArgumentProblem]) extends Exception
-
-given [A, C](using rw: QueryStringRW[A], constraint: RuntimeConstraint[A, C]): QueryStringRW[A :| C] with {
-  override def write(path: String, value: A :| C): QueryStringData = rw.write(path, value)
-
-  override def parse(path: String, data: QueryStringData): A :| C = {
-    val value = rw.parse(path, data)
-    value.refineEither[C].fold(
-      message => throw IronException(Seq(ProblemDetails.ArgumentProblem(path, message, Some(value.toString)))),
-      identity
-    )
-  }
-}
+given [A, C](using rw: QueryStringRW[A], constraint: RuntimeConstraint[A, C]): QueryStringRW[A :| C] =
+  rw.emap(_.refineEither[C])(identity)
 
 type SearchTerm = String :| Not[Blank]
 case class SearchQuery(term: SearchTerm) derives QueryStringRW
 ```
 
-Install a custom mapper before Sharaf's default JSON mapper:
-
-```scala
-val exceptionMapper: ExceptionMapper = {
-  case error: IronException =>
-    Response
-      .withBody(
-        ProblemDetails(
-          StatusCode.UnprocessableEntity.code,
-          "Validation errors",
-          invalidArguments = error.errors
-        )
-      )
-      .withStatus(StatusCode.UnprocessableEntity)
-}.orElse(ExceptionMapper.json)
-```
-
-Pass it to the server and read it with the normal request API:
+Read it with the normal request API:
 
 ```scala
 val query = Request.current.queryParams[SearchQuery]
 ```
 
-An invalid refined value produces a `422 Unprocessable Entity` validation response.
+A value that fails its constraint is reported like any other invalid query parameter. With `ExceptionMapper.json`
+it is a `400 Bad Request` problem details response, with the field and Iron's message in `invalidArguments`.
+
+See the [full example]({{site.data.project.gh.sourcesUrl}}/examples/scala-cli/iron_query_params.sc).

@@ -27,7 +27,7 @@ The runnable Scala CLI example applies the patch to a user resource:
 <!-- example:start examples/scala-cli/patch_requests.sc -->
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
 
 import ba.sake.sharaf.*
 import ba.sake.sharaf.potateh.PotatehSharafServer

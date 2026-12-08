@@ -22,7 +22,7 @@ Create a file `query_params.sc` and paste this code into it:
 <!-- example:start examples/scala-cli/query_params.sc -->
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
 
 import ba.sake.querson.QueryStringRW
 import ba.sake.sharaf.*

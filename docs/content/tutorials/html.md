@@ -15,7 +15,7 @@ Create a file `html.sc` and paste this code into it:
 <!-- example:start examples/scala-cli/html.sc -->
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
 
 import ba.sake.sharaf.{*, given}
 import ba.sake.sharaf.potateh.PotatehSharafServer

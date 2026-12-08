@@ -14,7 +14,7 @@ Create a file named `sql_db.sc`:
 ```scala
 //> using scala 3.9.0
 //> using dep com.h2database:h2:2.4.240
-//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
 //> using dep ba.sake::squery:0.8.2
 
 import ba.sake.tupson.JsonRW

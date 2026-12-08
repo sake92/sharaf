@@ -1,4 +1,5 @@
 //> using test.dep org.scalameta::munit:1.3.6
+//> using test.dep com.softwaremill.sttp.client4::core:4.0.27
 
 package authorization
 

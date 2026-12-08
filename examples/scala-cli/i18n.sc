@@ -1,5 +1,5 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
 //> using dep io.taig::babel-generic:0.6.0
 //> using dep org.ekrich::sconfig:2.1.0
 //> using resourceDir resources

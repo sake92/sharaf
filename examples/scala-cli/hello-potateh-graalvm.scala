@@ -5,7 +5,7 @@
 // curl http://localhost:8181/hello/Scala
 // curl -H 'Content-Type: application/json' -d '{"name":"Scala"}' http://localhost:8181/hello
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
 
 import ba.sake.sharaf.*
 import ba.sake.sharaf.potateh.PotatehSharafServer

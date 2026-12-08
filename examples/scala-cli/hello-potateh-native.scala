@@ -5,7 +5,7 @@
 //> using scala 3.9.0
 //> using platform native
 //> using nativeVersion 0.5.12
-//> using dep ba.sake::sharaf-potateh::0.24.0
+//> using dep ba.sake::sharaf-potateh::0.25.0
 
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets.UTF_8

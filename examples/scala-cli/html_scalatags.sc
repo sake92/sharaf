@@ -1,9 +1,9 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
 //> using dep com.lihaoyi::scalatags:0.13.1
 
 import scalatags.Text.all.*
-import ba.sake.sharaf.*
+import ba.sake.sharaf.{html as _, *}
 import ba.sake.sharaf.potateh.PotatehSharafServer
 
 val routes = Routes:

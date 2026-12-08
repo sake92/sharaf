@@ -44,7 +44,7 @@ Create a file `validation.sc` and paste this code into it:
 <!-- example:start examples/scala-cli/validation.sc -->
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
 
 import ba.sake.querson.QueryStringRW
 import ba.sake.tupson.JsonRW

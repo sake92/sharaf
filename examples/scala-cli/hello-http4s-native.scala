@@ -6,7 +6,7 @@
 //> using scala 3.9.0
 //> using platform native
 //> using nativeVersion 0.5.12
-//> using dep ba.sake::sharaf-http4s::0.21.0
+//> using dep ba.sake::sharaf-http4s::0.25.0
 //> using dep org.http4s::http4s-ember-server::1.0.0-M48
 
 import cats.effect.*

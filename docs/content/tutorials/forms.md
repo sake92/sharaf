@@ -14,7 +14,7 @@ Create a file `form_handling.sc` and paste this code into it:
 <!-- example:start examples/scala-cli/form_handling.sc -->
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
 
 import ba.sake.formson.FormDataRW
 import ba.sake.sharaf.{*, given}

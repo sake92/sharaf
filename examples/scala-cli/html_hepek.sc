@@ -1,6 +1,6 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
-//> using dep ba.sake::sharaf-hepek-components:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
+//> using dep ba.sake::sharaf-hepek-components:0.25.0
 
 import scalatags.Text.all.*
 import ba.sake.hepek.html.HtmlPage

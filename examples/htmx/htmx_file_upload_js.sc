@@ -1,7 +1,7 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
 
-import play.twirl.api.{Html, HtmlFormat}
+import ba.sake.sharaf.html.HtmlFormat
 import ba.sake.formson.FormDataRW
 import ba.sake.sharaf.{*, given}
 import ba.sake.sharaf.potateh.PotatehSharafServer

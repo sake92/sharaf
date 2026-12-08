@@ -75,8 +75,8 @@ This starts and stops the real server on a free port. No other examples or manua
 <!-- example:start examples/scala-cli/authorization/03_ownership.scala -->
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.24.0
-//> using dep ba.sake::sharaf-pac4j:0.24.0
+//> using dep ba.sake::sharaf-potateh:0.25.0
+//> using dep ba.sake::sharaf-pac4j:0.25.0
 //> using dep org.pac4j:pac4j-http:6.5.8
 
 package authorization.ownership
