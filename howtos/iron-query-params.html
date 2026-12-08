@@ -49,51 +49,23 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="iron-query-parameters">Iron Query Parameters<a href="#iron-query-parameters" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>Add Iron to your project and import Querson's Iron instances:</p>
-     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.<span class="hljs-type">QueryStringRW</span>
-<span class="hljs-keyword">import</span> ba.sake.querson.*
+     <p>Add Iron to your project and derive a <code>QueryStringRW</code> for refined types from the underlying type's instance with Querson's <code>emap</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.*
 <span class="hljs-keyword">import</span> ba.sake.sharaf.*
-<span class="hljs-keyword">import</span> ba.sake.sharaf.exceptions.<span class="hljs-type">ProblemDetails</span>
 <span class="hljs-keyword">import</span> io.github.iltotore.iron.*
 <span class="hljs-keyword">import</span> io.github.iltotore.iron.constraint.all.*
-<span class="hljs-keyword">import</span> sttp.model.<span class="hljs-type">StatusCode</span>
-</code></pre>
-     <p>Use a refined type in the query parameter case class:</p>
-     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">final</span> <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">IronException</span>(<span class="hljs-params">errors: <span class="hljs-type">Seq</span>[<span class="hljs-type">ProblemDetails</span>.<span class="hljs-type">ArgumentProblem</span>]</span>) <span class="hljs-keyword">extends</span> <span class="hljs-title">Exception</span></span>
 
-<span class="hljs-keyword">given</span> [<span class="hljs-type">A</span>, <span class="hljs-type">C</span>](<span class="hljs-keyword">using</span> rw: <span class="hljs-type">QueryStringRW</span>[<span class="hljs-type">A</span>], constraint: <span class="hljs-type">RuntimeConstraint</span>[<span class="hljs-type">A</span>, <span class="hljs-type">C</span>]): <span class="hljs-type">QueryStringRW</span>[<span class="hljs-type">A</span> :| <span class="hljs-type">C</span>] <span class="hljs-keyword">with</span> {
-  <span class="hljs-keyword">override</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">write</span></span>(path: <span class="hljs-type">String</span>, value: <span class="hljs-type">A</span> :| <span class="hljs-type">C</span>): <span class="hljs-type">QueryStringData</span> = rw.write(path, value)
-
-  <span class="hljs-keyword">override</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">parse</span></span>(path: <span class="hljs-type">String</span>, data: <span class="hljs-type">QueryStringData</span>): <span class="hljs-type">A</span> :| <span class="hljs-type">C</span> = {
-    <span class="hljs-keyword">val</span> value = rw.parse(path, data)
-    value.refineEither[<span class="hljs-type">C</span>].fold(
-      message =&gt; <span class="hljs-keyword">throw</span> <span class="hljs-type">IronException</span>(<span class="hljs-type">Seq</span>(<span class="hljs-type">ProblemDetails</span>.<span class="hljs-type">ArgumentProblem</span>(path, message, <span class="hljs-type">Some</span>(value.toString)))),
-      identity
-    )
-  }
-}
+<span class="hljs-keyword">given</span> [<span class="hljs-type">A</span>, <span class="hljs-type">C</span>](<span class="hljs-keyword">using</span> rw: <span class="hljs-type">QueryStringRW</span>[<span class="hljs-type">A</span>], constraint: <span class="hljs-type">RuntimeConstraint</span>[<span class="hljs-type">A</span>, <span class="hljs-type">C</span>]): <span class="hljs-type">QueryStringRW</span>[<span class="hljs-type">A</span> :| <span class="hljs-type">C</span>] =
+  rw.emap(_.refineEither[<span class="hljs-type">C</span>])(identity)
 
 <span class="hljs-class"><span class="hljs-keyword">type</span> <span class="hljs-title">SearchTerm</span> </span>= <span class="hljs-type">String</span> :| <span class="hljs-type">Not</span>[<span class="hljs-type">Blank</span>]
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">SearchQuery</span>(<span class="hljs-params">term: <span class="hljs-type">SearchTerm</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
 </code></pre>
-     <p>Install a custom mapper before Sharaf's default JSON mapper:</p>
-     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> exceptionMapper: <span class="hljs-type">ExceptionMapper</span> = {
-  <span class="hljs-keyword">case</span> error: <span class="hljs-type">IronException</span> =&gt;
-    <span class="hljs-type">Response</span>
-      .withBody(
-        <span class="hljs-type">ProblemDetails</span>(
-          <span class="hljs-type">StatusCode</span>.<span class="hljs-type">UnprocessableEntity</span>.code,
-          <span class="hljs-string">"Validation errors"</span>,
-          invalidArguments = error.errors
-        )
-      )
-      .withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">UnprocessableEntity</span>)
-}.orElse(<span class="hljs-type">ExceptionMapper</span>.json)
-</code></pre>
-     <p>Pass it to the server and read it with the normal request API:</p>
+     <p>Read it with the normal request API:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> query = <span class="hljs-type">Request</span>.current.queryParams[<span class="hljs-type">SearchQuery</span>]
 </code></pre>
-     <p>An invalid refined value produces a <code>422 Unprocessable Entity</code> validation response.</p>
+     <p>A value that fails its constraint is reported like any other invalid query parameter. With <code>ExceptionMapper.json</code> it is a <code>400 Bad Request</code> problem details response, with the field and Iron's message in <code>invalidArguments</code>.</p>
+     <p>See the <a href="https://github.com/sake92/sharaf/tree/main/examples/scala-cli/iron_query_params.sc">full example</a>.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/howtos/query-params.html">⬅️ Query Parameters</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/redirect.html">Redirect ➡️</a>
      </div>
