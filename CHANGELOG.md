@@ -1,5 +1,5 @@
 
-## Unreleased
+## 0.25.0
 
 ### Breaking
 - `Response.redirect` sends `303 See Other` (was `301`); use `Response.redirectPermanent` for `301`
@@ -7,7 +7,7 @@
 - `Patch` moved to Tupson: import `ba.sake.tupson.Patch` instead of `ba.sake.sharaf.Patch`
 - static files are no longer sent with `Content-Disposition: attachment`
 - JSON and text request bodies are now size-limited too (8 MB by default, see `BodyLimits`)
-- `sharaf-http4s` and `sharaf-snunit` are published only as snapshots
+- 0.25.0 is the last release of `sharaf-http4s` and `sharaf-snunit`; later versions are published only as snapshots
 - query strings and URL-encoded forms hold at most 1000 params each by default (`BodyLimits.maxQueryParams`, `maxFormParams`); more are a 400
 - core depends on sttp model instead of sttp client; `toSttpMultipart` is removed
 - `Request.queryParamsRaw` is a `Map[String, Seq[String]]` (Querson removed `QueryStringMap`); parse errors read like `name: missing`
