@@ -1,5 +1,8 @@
 
-# Sharaf :nut_and_bolt:
+# Sharaf :nut_and_bolt: 
+
+[![Web Frameworks Benchmark](https://web-frameworks-benchmark.vercel.app/frameworks/scala/sharaf/badge.svg)](https://web-frameworks-benchmark.vercel.app/frameworks/scala/sharaf/)
+[![HTTP Arena](https://img.shields.io/endpoint?url=https://http-arena.com/badge/sharaf/h1.json)](https://http-arena.com/#type=experimental&tuned=0)
 
 Your new favorite, simple, intuitive, batteries-included scala3 web framework.
 
@@ -20,6 +23,8 @@ val routes = Routes {
 
 PotatehSharafServer(routes, host = "localhost", port = 8181).start()
 ```
+
+
 
 ## Features
 
