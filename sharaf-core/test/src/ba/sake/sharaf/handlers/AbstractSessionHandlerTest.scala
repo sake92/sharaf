@@ -1,6 +1,7 @@
 package ba.sake.sharaf.handlers
 
 import java.time.Duration
+import java.util.concurrent.{CountDownLatch, Executors, TimeUnit}
 import sttp.client4.quick.*
 import ba.sake.sharaf.*
 
@@ -233,6 +234,37 @@ abstract class AbstractSessionHandlerTest extends munit.FunSuite with ServerFixt
       val client = new StatefulClient(base)
       client.send("set-session-value/value1")
       assertEquals(client.send("getopt-session-value"), "value1")
+    }
+  }
+
+  test("concurrent requests each see only their own session") {
+    val parallelism = 8
+    // every request waits here until all are inside the handler, so their sessions are in use at the same time
+    val allInside = new CountDownLatch(parallelism)
+    val concurrentRoutes = Routes { case GET -> Path("set-wait-get", value) =>
+      Session.current.set("key1", value)
+      allInside.countDown()
+      val overlapped = allInside.await(10, TimeUnit.SECONDS)
+      Response.withBody(s"$overlapped,${Session.current.get[String]("key1")}")
+    }
+    val handler = SharafHandler.exceptions(
+      SharafHandler.sessions(SharafHandler.routes(concurrentRoutes), config = SessionConfig.default.withSecure(false))
+    )
+    withHandler(handler) { base =>
+      val pool = Executors.newFixedThreadPool(parallelism)
+      try {
+        val results = (1 to parallelism).map { i =>
+          pool.submit(() => request.get(uri"$base/set-wait-get/value$i").send(httpBackend))
+        }
+        results.zipWithIndex.foreach { (result, index) =>
+          val response = result.get(20, TimeUnit.SECONDS)
+          assertEquals(response.code.code, 200, response.body)
+          assertEquals(response.body, s"true,value${index + 1}")
+        }
+      } finally {
+        pool.shutdownNow()
+        pool.awaitTermination(5, TimeUnit.SECONDS)
+      }
     }
   }
 
