@@ -41,9 +41,16 @@ class Pac4jSecurityHandlerTest extends munit.FunSuite:
   val appRoutes = Routes {
     case GET -> Path("public")    => Response.withBody("public data")
     case GET -> Path("protected") => Response.withBody("secret data")
+    case GET -> Path("protected", "not-allowed") =>
+      throw exceptions.MethodNotAllowedException("nope")
   }
 
-  val handler = Pac4jSecurityHandler(securityConfig, SharafHandler.routes(appRoutes))
+  val handler = SharafHandler.exceptions(
+    Pac4jSecurityHandler(
+      securityConfig,
+      SharafHandler.routes(appRoutes)
+    )
+  )
   var server: Option[UndertowSharafServer] = None
 
   override def beforeAll(): Unit =
@@ -82,6 +89,12 @@ class Pac4jSecurityHandlerTest extends munit.FunSuite:
     assert(sessionCookie.contains("Secure"), sessionCookie)
     assert(sessionCookie.contains("HttpOnly"), sessionCookie)
     assert(sessionCookie.contains("SameSite=Lax"), sessionCookie)
+
+  test("Sharaf exceptions thrown behind the security handler keep their status"):
+    val notAllowed = quickRequest.get(uri"${baseUrl}/protected/not-allowed").header(authHeader, "user123").send()
+    assertEquals(notAllowed.code, StatusCode.MethodNotAllowed)
+    val notFound = quickRequest.get(uri"${baseUrl}/protected/missing").header(authHeader, "user123").send()
+    assertEquals(notFound.code, StatusCode.NotFound)
 
   // --- Security headers tests ---
 

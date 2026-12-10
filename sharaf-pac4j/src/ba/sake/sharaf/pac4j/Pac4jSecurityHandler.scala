@@ -1,6 +1,7 @@
 package ba.sake.sharaf.pac4j
 
 import java.util.Collection as JCollection
+import scala.util.control.NonFatal
 import scala.jdk.CollectionConverters.*
 import org.pac4j.core.context.WebContext
 import org.pac4j.core.context.session.SessionStore as Pac4jSessionStore
@@ -44,19 +45,33 @@ final class Pac4jSecurityHandler(
       SessionHolder.clear()
 
   private def performSecurity(context: RequestContext, params: SharafFrameworkParameters): AnyRef =
+    // pac4j wraps checked exceptions (e.g. an IOException from a route) in a RuntimeException,
+    // and with an errorUrl it redirects on any error, so the ExceptionMapper would never see them.
+    // Capture the wrapped handler's exception and rethrow the original after pac4j is done.
+    var nextError: Throwable = null
     val accessGranted: SecurityGrantedAccessAdapter =
       (_: WebContext, _: Pac4jSessionStore, profiles: JCollection[UserProfile]) =>
         Pac4jSecurityHandler.currentProfiles.set(profiles.asScala.toList)
-        next.handle(context)
+        try next.handle(context)
+        catch
+          case NonFatal(e) =>
+            nextError = e
+            throw e
     val config = securityConfig.pac4jConfig
-    config.getSecurityLogic.perform(
-      config,
-      accessGranted,
-      securityConfig.clients,
-      securityConfig.authorizers,
-      securityConfig.matchers,
-      params
-    )
+    val result =
+      try
+        config.getSecurityLogic.perform(
+          config,
+          accessGranted,
+          securityConfig.clients,
+          securityConfig.authorizers,
+          securityConfig.matchers,
+          params
+        )
+      catch case NonFatal(_) if nextError != null => throw nextError
+    // pac4j may swallow the error (errorUrl redirect), so rethrow it here too
+    if nextError != null then throw nextError
+    result
 
   private def loadSession(context: RequestContext): Unit =
     context.request.cookies
