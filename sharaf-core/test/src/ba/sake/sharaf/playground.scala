@@ -25,8 +25,8 @@ object Playground {
       Request.current.bodyJsonValidated[MyJson]
       Request.current.bodyJson[(id: Int)]
       Request.current.bodyJsonValidated[(id: Int)]
-      Request.current.bodyJson[(id: Int) | (email: String)]
-      Request.current.bodyJsonValidated[(id: Int) | (email: String)]
+      Request.current.bodyJson[(id: Int) | (email: String, name: String)]
+      Request.current.bodyJsonValidated[(id: Int) | (email: String, name: String)]
       Request.current.bodyJson[String] // yes, anything
       Request.current.bodyJson[String] // yes, anything
       Response.withBody("")
