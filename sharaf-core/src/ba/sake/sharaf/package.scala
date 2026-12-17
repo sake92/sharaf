@@ -44,5 +44,5 @@ export ba.sake.sharaf.session.{
 
 // conversions to sttp models
 extension [T](value: T)(using rw: querson.QueryStringRW[T])
-  def toSttpQuery(config: querson.Config = querson.Config.default): QueryParams =
-    QueryParams.fromMultiMap(value.toQueryStringMap(config))
+  def toSttpQuery(options: querson.WriteOptions = querson.WriteOptions.default): QueryParams =
+    QueryParams.fromMultiMap(value.toQueryStringMap(options))
