@@ -16,6 +16,7 @@ deder exec -t test -m sharaf-core-jvm-test-3.9.0 -- ba.sake.sharaf.routing.PathT
 # cross-built modules carry platform + Scala version: sharaf-core-{jvm,native}-test-3.9.0
 deder exec -t runMvnApp fmt                # format all sources with scalafmt
 deder exec -t publishLocal                 # publish jars to local ~/.ivy2
+deder exec -t mimaReportBinaryIssues       # binary compatibility against the last release
 ```
 
 ## Architecture
@@ -85,6 +86,7 @@ deder exec -t publishLocal                 # publish jars to local ~/.ivy2
 
 - Scala CLI examples use published Sharaf releases; use only APIs available in their declared dependency version, and update them for new APIs after release.
 - Tag-based release: `./scripts/release.sh <version>` — commits, tags, and pushes
+- After a release, bump `sharafPrevious` in `deder.pkl`: it is the MiMa baseline. `deder exec -t mimaReportBinaryIssues` checks published modules against it (CI reports problems as warnings). For an intended break, add a `MiMa.ProblemFilter` under `backwardIssueFilters` keyed by the baseline version.
 - On tag push, CI runs tests then publishes non-example modules to Sonatype; `sharaf-http4s` and `sharaf-snunit` publish only snapshots
 
 ## Docs

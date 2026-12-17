@@ -1,6 +1,7 @@
 amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
 
 import "https://sake92.github.io/deder-plugins/config/deder-microbench/early-access/MicrobenchPlugin.pkl" as Microbench
+import "https://sake92.github.io/deder-plugins/config/deder-mima/early-access/MimaPlugin.pkl" as MiMa
 
 import "examples.pkl" as Examples
 
@@ -10,13 +11,13 @@ local const versions = new {
   sourcecode = "0.4.4"
   scalaJavaTime = "2.7.0"
   munit = "1.3.6"
-  tupson = "0.36.1-SNAPSHOT"
+  tupson = "0.37.0"
   potateh = "0.7.0"
   scribe = "3.19.1"
   // validson, querson and formson live in their own repos (github.com/sake92/<name>)
   validson = "0.24.0"
-  querson = "0.25.1-SNAPSHOT"
-  formson = "0.25.1-SNAPSHOT"
+  querson = "0.26.0"
+  formson = "0.26.0"
   sttpModel = "1.8.1"
   sttp = "4.0.27"
   undertow = "2.4.3.Final"
@@ -27,11 +28,14 @@ local const versions = new {
   mockOauth2Server = "6.0.3"
   jquery = "4.0.0"
   microbench = "1.0.1"
+  dederPlugins = "0.7.1-SNAPSHOT"
+  // The last release: the baseline for MiMa. Bump after each release.
+  sharafPrevious = "0.25.0"
 }
 
 // SMH runs the same JMH-style benchmarks on the JVM and Scala Native.
 local const microbench = new Microbench.MicrobenchPlugin {
-  version = "0.7.1-SNAPSHOT"
+  version = versions.dederPlugins
   config {
     defaults { microbenchVersion = versions.microbench }
     modules {
@@ -41,8 +45,30 @@ local const microbench = new Microbench.MicrobenchPlugin {
   }
 }
 
+// Binary compatibility of the published modules (publish = true) against the last release:
+// deder exec -t mimaReportBinaryIssues
+local const mima = new MiMa.MimaPlugin {
+  version = versions.dederPlugins
+  config {
+    defaults {
+      previousVersions { versions.sharafPrevious }
+      backwardIssueFilters {
+        // querson 0.26 replaced Config with WriteOptions: toSttpQuery follows it
+        ["0.25.0"] {
+          new MiMa.ProblemFilter { problem = "IncompatibleMethTypeProblem"; name = "ba.sake.sharaf.package#package.toSttpQuery" }
+          new MiMa.ProblemFilter {
+            problem = "IncompatibleResultTypeProblem"
+            name = "ba.sake.sharaf.package#package.toSttpQuery$default$3"
+          }
+        }
+      }
+    }
+  }
+}
+
 plugins {
   microbench
+  mima
 }
 
 repositories {
