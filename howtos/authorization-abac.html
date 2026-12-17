@@ -52,9 +52,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Use attribute-based access control when permission depends on several facts about the actor and the resource. Follow the <a href="https://sake92.github.io/sharaf/howtos/authorization.html#run-and-adapt-the-examples">example prerequisites</a>.</p>
      <h2 id="define-a-focused-policy">Define a focused policy<a href="#define-a-focused-policy" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>For editing a document, require an active account, an active subscription, ownership, and an unarchived document:</p>
-     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">canEdit</span></span>(user: <span class="hljs-type">CurrentUser</span>, document: <span class="hljs-type">Document</span>): <span class="hljs-type">Boolean</span> =
-  user.active &amp;&amp; user.subscribed &amp;&amp; document.ownerId == user.id &amp;&amp; !document.archived
-</code></pre>
+     def canEdit(user: CurrentUser, document: Document): Boolean = user.active &amp;&amp; user.subscribed &amp;&amp; document.ownerId == user.id &amp;&amp; !document.archived
      <p>Resolve account attributes from trusted application state and load resource attributes from storage. Do not take <code>active</code>, <code>subscribed</code>, <code>ownerId</code>, or <code>archived</code> from the edit request. If your policy also depends on environment facts such as time, obtain them from a trusted source at the operation boundary.</p>
      <p>In <code>Documents.rename</code>, call <code>EditPolicy.requireCanEdit(user, document)</code> before changing stored state. Use the same predicate for any displayed edit capability, while keeping the service check decisive. Keep the check and write consistent through synchronization in this demo or an appropriate database transaction/conditional write in an application.</p>
      <p>The read policy is separate: an owner may inspect their document even when editing is unavailable. This lets the API show that rejected edits did not change stored state.</p>
