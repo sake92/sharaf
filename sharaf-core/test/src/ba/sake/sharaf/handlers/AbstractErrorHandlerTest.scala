@@ -34,11 +34,8 @@ abstract class AbstractErrorHandlerTest extends munit.FunSuite with ServerFixtur
       body = "",
       status = StatusCode.BadRequest,
       text = "name: missing",
-      problem = ProblemDetails(
-        400,
-        "Invalid query parameters",
-        invalidArguments = Seq(ProblemDetails.ArgumentProblem("name", "missing", None))
-      )
+      problem = ProblemDetails(400, "Invalid query parameters")
+        .withInvalidArguments(Seq(ProblemDetails.ArgumentProblem("name", "missing", None)))
     ),
     (
       name = "query validation",
@@ -47,11 +44,8 @@ abstract class AbstractErrorHandlerTest extends munit.FunSuite with ServerFixtur
       body = "",
       status = StatusCode.UnprocessableEntity,
       text = "Validation errors: [ValidationError($.name,must be >= 3,)]",
-      problem = ProblemDetails(
-        422,
-        "Validation errors",
-        invalidArguments = Seq(ProblemDetails.ArgumentProblem("$.name", "must be >= 3", Some("")))
-      )
+      problem = ProblemDetails(422, "Validation errors")
+        .withInvalidArguments(Seq(ProblemDetails.ArgumentProblem("$.name", "must be >= 3", Some(""))))
     ),
     (
       name = "JSON parsing",
@@ -69,11 +63,8 @@ abstract class AbstractErrorHandlerTest extends munit.FunSuite with ServerFixtur
       body = """ { "name": "" } """,
       status = StatusCode.UnprocessableEntity,
       text = "Validation errors: [ValidationError($.name,must be >= 3,)]",
-      problem = ProblemDetails(
-        422,
-        "Validation errors",
-        invalidArguments = Seq(ProblemDetails.ArgumentProblem("$.name", "must be >= 3", Some("")))
-      )
+      problem = ProblemDetails(422, "Validation errors")
+        .withInvalidArguments(Seq(ProblemDetails.ArgumentProblem("$.name", "must be >= 3", Some(""))))
     ),
     (
       name = "URL-encoded form parsing",
@@ -82,11 +73,8 @@ abstract class AbstractErrorHandlerTest extends munit.FunSuite with ServerFixtur
       body = "bla=",
       status = StatusCode.BadRequest,
       text = "name: missing",
-      problem = ProblemDetails(
-        400,
-        "Form parsing errors",
-        invalidArguments = Seq(ProblemDetails.ArgumentProblem("name", "missing", None))
-      )
+      problem = ProblemDetails(400, "Form parsing errors")
+        .withInvalidArguments(Seq(ProblemDetails.ArgumentProblem("name", "missing", None)))
     ),
     (
       name = "URL-encoded form validation",
@@ -95,11 +83,8 @@ abstract class AbstractErrorHandlerTest extends munit.FunSuite with ServerFixtur
       body = "name=",
       status = StatusCode.UnprocessableEntity,
       text = "Validation errors: [ValidationError($.name,must be >= 3,)]",
-      problem = ProblemDetails(
-        422,
-        "Validation errors",
-        invalidArguments = Seq(ProblemDetails.ArgumentProblem("$.name", "must be >= 3", Some("")))
-      )
+      problem = ProblemDetails(422, "Validation errors")
+        .withInvalidArguments(Seq(ProblemDetails.ArgumentProblem("$.name", "must be >= 3", Some(""))))
     )
   )
 

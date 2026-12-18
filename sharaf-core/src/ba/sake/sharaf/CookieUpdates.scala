@@ -15,7 +15,7 @@ private[sharaf] final case class CookieUpdates(updates: Seq[Cookie]) {
 
   def removing(name: String): CookieUpdates =
     // this is the best you can do to remove a cookie...
-    val removingCookie = Cookie(name, "", expires = Some(Instant.EPOCH))
+    val removingCookie = Cookie(name, "").withExpires(Some(Instant.EPOCH))
     setting(removingCookie)
 
 }

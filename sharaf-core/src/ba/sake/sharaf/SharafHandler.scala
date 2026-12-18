@@ -92,7 +92,17 @@ object SharafHandler:
   ): SharafHandler =
     SessionHandler(store.getOrElse(InMemorySessionStore(config)), config, next)
 
-case class RequestContext(
-    params: RequestParams,
-    request: Request
-)
+/** What a [[SharafHandler]] gets for one request: the parsed method and path, and the request itself. */
+final class RequestContext private (
+    val params: RequestParams,
+    val request: Request
+) {
+  def withParams(params: RequestParams): RequestContext = new RequestContext(params, request)
+  def withRequest(request: Request): RequestContext = new RequestContext(params, request)
+
+  override def toString: String = s"RequestContext(params=$params, request=$request)"
+}
+
+object RequestContext {
+  def apply(params: RequestParams, request: Request): RequestContext = new RequestContext(params, request)
+}

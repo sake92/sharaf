@@ -42,6 +42,7 @@ deder exec -t mimaReportBinaryIssues       # binary compatibility against the la
 - Prefer named tuples with descriptive field access over positional tuples wherever practical; keep ordinary key-value pairs for maps.
 - **Scalafmt 3.7.15**, Scala 3 dialect, max 120 chars per line. Format with `deder exec -t runMvnApp fmt`
 - **Immutable builder pattern** for `Response`, `CorsSettings`, `Cookie` — use `.withStatus()`, `.settingHeader()`, `.settingCookie()` etc.
+- **Evolvable public types**: no public case-class constructors in library APIs, since adding a field breaks `apply`/`copy`/`unapply`. Use a private constructor (`final case class X private (...)` when equality or JSON derivation is needed, else `final class X private`), a companion factory for the required fields, and `with*` methods; exceptions are plain classes. Give new methods on user-implemented traits (`SessionStore`, `Session`, `ContentEncoder`, `Request`) a default body.
 - **Context functions** for `Request` access: route handlers get `given Request`, use `Request.current` anywhere
 - **Typeclass-based serialization**: use `derives JsonRW`, `derives QueryStringRW`, `derives FormDataRW` on case classes. Validation uses `derives Validator` from validson
 - **JSON endpoints** use `JsonRW` from `ba.sake.tupson` and `Response.withBody(value)`. Configure `ExceptionMapper.json` for JSON errors. Derivation (Tupson, Querson, Formson) reads case class defaults from the generated `<init>$default$N` methods, so `-Yretain-trees` is not needed; don't reintroduce tree-based default lookups.

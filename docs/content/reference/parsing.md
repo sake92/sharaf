@@ -12,8 +12,9 @@ All adapters expose request cookies through `Request.current.cookies` and suppor
 `Response.settingCookie` and `Response.removingCookie`. Multiple response cookies
 are sent as separate `Set-Cookie` headers, including on responses without a body.
 
-Supported response attributes are `path`, `domain`, `maxAge`, `expires`, `secure`,
-`httpOnly`, and `sameSiteMode` (`Strict`, `Lax`, or `None`). Cookie values are opaque;
+Create a cookie with `Cookie(name, value)` and set its attributes with `withPath`,
+`withDomain`, `withMaxAge`, `withExpires`, `withSecure`, `withHttpOnly` and
+`withSameSite` (`Strict`, `Lax`, or `None`). Cookie values are opaque;
 `+` and percent escapes are not URL-decoded. Removal sends an empty value with an
 expiry in the past; cookie path and domain must match the cookie being removed.
 For a scoped cookie, `settingCookie` with the matching path/domain and a past

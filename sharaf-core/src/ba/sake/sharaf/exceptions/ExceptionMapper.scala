@@ -92,26 +92,23 @@ object ExceptionMapper {
               val fieldValidationErrors =
                 e.errors.map(err => ArgumentProblem(err.path, err.msg, Some(err.value.toString)))
               val problemDetails =
-                ProblemDetails(
-                  StatusCode.UnprocessableEntity.code,
-                  "Validation errors",
-                  invalidArguments = fieldValidationErrors
-                )
+                ProblemDetails(StatusCode.UnprocessableEntity.code,
+                  "Validation errors").withInvalidArguments(fieldValidationErrors)
               Response.withBody(problemDetails).withStatus(StatusCode.UnprocessableEntity)
             case e: querson.ParsingException =>
               val parsingErrors = e.errors.map(err => ArgumentProblem(err.path, err.msg, err.value.map(_.toString)))
               val problemDetails =
-                ProblemDetails(StatusCode.BadRequest.code, "Invalid query parameters", invalidArguments = parsingErrors)
+                ProblemDetails(StatusCode.BadRequest.code, "Invalid query parameters").withInvalidArguments(parsingErrors)
               Response.withBody(problemDetails).withStatus(StatusCode.BadRequest)
             case e: querson.QuersonException =>
               val parsingErrors = List(ArgumentProblem("", e.getMessage, None))
               val problemDetails =
-                ProblemDetails(StatusCode.BadRequest.code, "Invalid query parameters", invalidArguments = parsingErrors)
+                ProblemDetails(StatusCode.BadRequest.code, "Invalid query parameters").withInvalidArguments(parsingErrors)
               Response.withBody(problemDetails).withStatus(StatusCode.BadRequest)
             case e: tupson.ParsingException =>
               val parsingErrors = e.errors.map(err => ArgumentProblem(err.path, err.msg, err.value.map(_.toString)))
               val problemDetails =
-                ProblemDetails(StatusCode.BadRequest.code, "JSON parsing errors", invalidArguments = parsingErrors)
+                ProblemDetails(StatusCode.BadRequest.code, "JSON parsing errors").withInvalidArguments(parsingErrors)
               Response.withBody(problemDetails).withStatus(StatusCode.BadRequest)
             case e: tupson.TupsonException =>
               Response
@@ -120,12 +117,12 @@ object ExceptionMapper {
             case e: formson.ParsingException =>
               val parsingErrors = e.errors.map(err => ArgumentProblem(err.path, err.msg, err.value.map(_.toString)))
               val problemDetails =
-                ProblemDetails(StatusCode.BadRequest.code, "Form parsing errors", invalidArguments = parsingErrors)
+                ProblemDetails(StatusCode.BadRequest.code, "Form parsing errors").withInvalidArguments(parsingErrors)
               Response.withBody(problemDetails).withStatus(StatusCode.BadRequest)
             case e: formson.FormsonException =>
               val parsingErrors = List(ArgumentProblem("", e.getMessage, None))
               val problemDetails =
-                ProblemDetails(StatusCode.BadRequest.code, "Form parsing errors", invalidArguments = parsingErrors)
+                ProblemDetails(StatusCode.BadRequest.code, "Form parsing errors").withInvalidArguments(parsingErrors)
               Response.withBody(problemDetails).withStatus(StatusCode.BadRequest)
             case other =>
               scribe.error("Unhandled exception", other)

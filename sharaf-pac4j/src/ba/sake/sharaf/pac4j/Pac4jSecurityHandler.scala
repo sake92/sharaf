@@ -88,14 +88,10 @@ final class Pac4jSecurityHandler(
       case (Some(session), store) =>
         store.save(session)
         res.settingCookie(
-          Cookie(
-            name = sessionCookieConfig.cookieName,
-            value = session.id,
-            path = Some(sessionCookieConfig.cookiePath),
-            maxAge = sessionCookieConfig.maxAge.map(_.getSeconds.toInt),
-            secure = sessionCookieConfig.secure,
-            httpOnly = sessionCookieConfig.httpOnly,
-            sameSite = true,
-            sameSiteMode = Some(sessionCookieConfig.sameSite)
-          )
+          Cookie(sessionCookieConfig.cookieName, session.id)
+            .withPath(Some(sessionCookieConfig.cookiePath))
+            .withMaxAge(sessionCookieConfig.maxAge.map(_.getSeconds.toInt))
+            .withSecure(sessionCookieConfig.secure)
+            .withHttpOnly(sessionCookieConfig.httpOnly)
+            .withSameSite(Some(sessionCookieConfig.sameSite))
         )

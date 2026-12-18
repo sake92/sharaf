@@ -16,18 +16,14 @@ abstract class AbstractCookieTest extends munit.FunSuite with ServerFixture {
         .withBody("cookies")
         .settingHeader("Set-Cookie", "existing=kept")
         .settingCookie(
-          Cookie(
-            "session",
-            "abc==",
-            path = Some("/app"),
-            domain = Some("example.com"),
-            maxAge = Some(123),
-            expires = Some(Instant.parse("2030-01-02T03:04:05Z")),
-            secure = true,
-            httpOnly = true,
-            sameSite = true,
-            sameSiteMode = Some("Strict")
-          )
+          Cookie("session", "abc==")
+            .withPath(Some("/app"))
+            .withDomain(Some("example.com"))
+            .withMaxAge(Some(123))
+            .withExpires(Some(Instant.parse("2030-01-02T03:04:05Z")))
+            .withSecure(true)
+            .withHttpOnly(true)
+            .withSameSite(Some("Strict"))
         )
         .settingCookie(Cookie("theme", "dark"))
     case GET -> Path("remove") => Response.removingCookie("session").settingCookie(Cookie("empty", ""))

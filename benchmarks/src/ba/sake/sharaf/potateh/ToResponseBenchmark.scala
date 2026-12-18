@@ -31,7 +31,7 @@ class ToResponseBenchmark {
       case "text_1k" => Response.withBody("abcdefghij" * 100 + "čćžšđ" * 5)
       case "bytes"   => Response.withBody("Hello, World!".getBytes(UTF_8))
       case "set_cookie" =>
-        Response.withBody("Hello, World!").settingCookie(Cookie("session", "abc-123", path = Some("/")))
+        Response.withBody("Hello, World!").settingCookie(Cookie("session", "abc-123").withPath(Some("/")))
       case _ =>
         Response
           .withBody("""{"ok":true}""")

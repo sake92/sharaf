@@ -34,17 +34,14 @@ class CookieHeadersTest extends munit.FunSuite {
   }
 
   test("render modern attributes and GMT expiry") {
-    val cookie = Cookie(
-      "session",
-      "abc==",
-      path = Some("/app"),
-      domain = Some("example.com"),
-      maxAge = Some(123),
-      expires = Some(Instant.parse("2030-01-02T03:04:05Z")),
-      secure = true,
-      httpOnly = true,
-      sameSiteMode = Some("Strict")
-    )
+    val cookie = Cookie("session", "abc==")
+      .withPath(Some("/app"))
+      .withDomain(Some("example.com"))
+      .withMaxAge(Some(123))
+      .withExpires(Some(Instant.parse("2030-01-02T03:04:05Z")))
+      .withSecure(true)
+      .withHttpOnly(true)
+      .withSameSite(Some("Strict"))
     assertEquals(
       CookieHeaders.render(cookie),
       "session=abc==; Path=/app; Domain=example.com; Max-Age=123; Expires=Wed, 02 Jan 2030 03:04:05 GMT; Secure; HttpOnly; SameSite=Strict"

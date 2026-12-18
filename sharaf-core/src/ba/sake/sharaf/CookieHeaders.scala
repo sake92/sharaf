@@ -39,7 +39,7 @@ private[sharaf] object CookieHeaders {
     }
     if cookie.secure then result.append("; Secure")
     if cookie.httpOnly then result.append("; HttpOnly")
-    cookie.sameSiteMode.foreach(value => result.append(s"; SameSite=$value"))
+    cookie.sameSite.foreach(value => result.append(s"; SameSite=$value"))
     result.toString
   }
 }

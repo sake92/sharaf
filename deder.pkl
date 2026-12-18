@@ -45,6 +45,23 @@ local const microbench = new Microbench.MicrobenchPlugin {
   }
 }
 
+// Types redesigned after 0.25.0 to evolve compatibly: private constructors with factories and `with*` methods, or
+// plain classes instead of case classes. Their old case-class members (apply, copy, unapply, ...) are gone.
+local const redesignedAfter_0_25_0 = List(
+  "ba.sake.sharaf.Cookie",
+  "ba.sake.sharaf.RequestContext",
+  "ba.sake.sharaf.exceptions.ProblemDetails",
+  "ba.sake.sharaf.exceptions.ProblemDetails$ArgumentProblem",
+  "ba.sake.sharaf.exceptions.NotFoundException",
+  "ba.sake.sharaf.exceptions.RejectedException",
+  "ba.sake.sharaf.exceptions.MethodNotAllowedException",
+  "ba.sake.sharaf.exceptions.RequestHandlingException",
+  "ba.sake.sharaf.exceptions.BadRequestException",
+  "ba.sake.sharaf.exceptions.UnsupportedMediaTypeException",
+  "ba.sake.sharaf.exceptions.UnsupportedMethodException",
+  "ba.sake.sharaf.exceptions.PayloadTooLargeException"
+)
+
 // Binary compatibility of the published modules (publish = true) against the last release:
 // deder exec -t mimaReportBinaryIssues
 local const mima = new MiMa.MimaPlugin {
@@ -59,6 +76,12 @@ local const mima = new MiMa.MimaPlugin {
           new MiMa.ProblemFilter {
             problem = "IncompatibleResultTypeProblem"
             name = "ba.sake.sharaf.package#package.toSttpQuery$default$3"
+          }
+          // MiMa names a class and its companion by binary name (Outer$Inner, Outer$Inner$), members as Outer#Inner.m
+          for (typeName in redesignedAfter_0_25_0) {
+            new MiMa.ProblemFilter { problem = "Problem"; name = typeName }
+            new MiMa.ProblemFilter { problem = "Problem"; name = "\(typeName)$" }
+            new MiMa.ProblemFilter { problem = "Problem"; name = "\(typeName.replaceAll("$", "#")).*" }
           }
         }
       }

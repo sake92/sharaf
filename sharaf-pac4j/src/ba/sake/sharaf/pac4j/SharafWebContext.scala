@@ -151,15 +151,11 @@ object SharafWebContext:
 
   private def toSharafCookie(cookie: Pac4jCookie): Cookie =
     val maxAge = cookie.getMaxAge
-    Cookie(
-      name = cookie.getName,
-      value = cookie.getValue,
-      path = Option(cookie.getPath),
-      domain = Option(cookie.getDomain),
-      maxAge = Option.when(maxAge >= 0)(maxAge), // -1 means a session cookie
-      expires = Option.when(maxAge == 0)(Instant.EPOCH), // 0 means delete
-      secure = cookie.isSecure,
-      httpOnly = cookie.isHttpOnly,
-      sameSite = cookie.getSameSitePolicy != null,
-      sameSiteMode = Option(cookie.getSameSitePolicy)
-    )
+    Cookie(cookie.getName, cookie.getValue)
+      .withPath(Option(cookie.getPath))
+      .withDomain(Option(cookie.getDomain))
+      .withMaxAge(Option.when(maxAge >= 0)(maxAge)) // -1 means a session cookie
+      .withExpires(Option.when(maxAge == 0)(Instant.EPOCH)) // 0 means delete
+      .withSecure(cookie.isSecure)
+      .withHttpOnly(cookie.isHttpOnly)
+      .withSameSite(Option(cookie.getSameSitePolicy))

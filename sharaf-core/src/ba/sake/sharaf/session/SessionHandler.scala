@@ -62,7 +62,7 @@ final class SessionHandler(
   }
 
   private def expiredCookie: Cookie =
-    Cookie(config.cookieName, "", path = Some(config.cookiePath), expires = Some(Instant.EPOCH))
+    Cookie(config.cookieName, "").withPath(Some(config.cookiePath)).withExpires(Some(Instant.EPOCH))
 
   private def saveAndSetCookie(session: Session, res: Response[?]): Response[?] = {
     Flash.endRequest(session)
@@ -70,16 +70,12 @@ final class SessionHandler(
     if session.isRegenerated then session.previousId.foreach(store.delete)
     val maxAgeSeconds = config.maxAge.map(_.getSeconds.toInt)
     res.settingCookie(
-      Cookie(
-        name = config.cookieName,
-        value = session.id, // always the session ID
-        path = Some(config.cookiePath),
-        maxAge = maxAgeSeconds,
-        secure = config.secure,
-        httpOnly = config.httpOnly,
-        sameSite = true,
-        sameSiteMode = Some(config.sameSite)
-      )
+      Cookie(config.cookieName, session.id) // always the session ID
+        .withPath(Some(config.cookiePath))
+        .withMaxAge(maxAgeSeconds)
+        .withSecure(config.secure)
+        .withHttpOnly(config.httpOnly)
+        .withSameSite(Some(config.sameSite))
     )
   }
 }
