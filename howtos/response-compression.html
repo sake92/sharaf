@@ -87,7 +87,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <p>For <code>app.js</code>, the handler serves <code>app.js.br</code> or <code>app.js.gz</code> when the request accepts that encoding, choosing by <code>Accept-Encoding</code> quality as <code>SharafHandler.compression</code> does. Supported codings are <code>br</code> (<code>.br</code>), <code>gzip</code> (<code>.gz</code>) and <code>zstd</code> (<code>.zst</code>). The response keeps the original's <code>Content-Type</code>, adds <code>Content-Encoding</code> and <code>Vary: Accept-Encoding</code>, and has its own <code>ETag</code>, so caching and range requests work on the compressed file. Files without a sibling are served as they are, and a sibling older than its file is ignored, so a stale build output never replaces newer content. Precompressed responses already have a <code>Content-Encoding</code>, so a <code>compression</code> or <code>gzip</code> handler around them leaves them alone.</p>
      <div role="group">
-      <a role="button" href="https://sake92.github.io/sharaf/howtos/response-body.html">⬅️ Response Body</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/https.html">Serve HTTPS on the JVM ➡️</a>
+      <a role="button" href="https://sake92.github.io/sharaf/howtos/scalatags-hepek.html">⬅️ Scalatags and Hepek</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/https.html">Serve HTTPS on the JVM ➡️</a>
      </div>
     </div>
     <aside aria-label="On this page">
