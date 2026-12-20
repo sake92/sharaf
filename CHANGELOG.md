@@ -1,4 +1,4 @@
-## Unreleased
+## 0.26.0
 
 ### Breaking
 - `sharaf-hepek-components` is removed; define a `ResponseWritable[HtmlPage]` yourself, see the "Scalatags and Hepek" how-to

@@ -21,7 +21,7 @@ Hide Sharaf's `html` interpolator when importing, so it doesn't clash with the S
 <!-- example:start examples/scala-cli/html_scalatags.sc -->
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.25.0
+//> using dep ba.sake::sharaf-potateh:0.26.0
 //> using dep com.lihaoyi::scalatags:0.13.1
 
 import scalatags.Text.all.*
@@ -63,7 +63,7 @@ A Hepek `HtmlPage` is not a `geny.Writable`, so define a `ResponseWritable[HtmlP
 <!-- example:start examples/scala-cli/html_hepek.sc -->
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.25.0
+//> using dep ba.sake::sharaf-potateh:0.26.0
 //> using dep ba.sake::hepek-components:0.34.0
 
 import java.io.OutputStream

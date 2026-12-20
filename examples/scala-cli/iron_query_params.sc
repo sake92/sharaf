@@ -1,4 +1,4 @@
-//> using dep ba.sake::sharaf-potateh:0.25.0
+//> using dep ba.sake::sharaf-potateh:0.26.0
 //> using dep io.github.iltotore::iron:3.3.2
 
 import ba.sake.querson.*

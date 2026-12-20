@@ -5,7 +5,7 @@
 //> using scala 3.9.0
 //> using platform native
 //> using nativeVersion 0.5.12
-//> using dep ba.sake::sharaf-potateh::0.25.0
+//> using dep ba.sake::sharaf-potateh::0.26.0
 
 import java.io.ByteArrayInputStream
 import java.nio.charset.StandardCharsets.UTF_8
@@ -46,7 +46,7 @@ object PotatehExample {
           .settingHeader("X-Removed", "gone")
           .removingHeader("X-Removed")
           .settingHeader("Content-Type", "text/custom")
-          .settingCookie(Cookie("first", "one", path = Some("/"), httpOnly = true, sameSiteMode = Some("Lax")))
+          .settingCookie(Cookie("first", "one").withPath(Some("/")).withHttpOnly(true).withSameSite(Some("Lax")))
           .settingCookie(Cookie("second", "two"))
           .removingCookie("old")
       case GET -> Path("stream") =>

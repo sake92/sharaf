@@ -11,7 +11,7 @@ Documentation at https://sake92.github.io/sharaf/
 Hello world example:
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.25.0
+//> using dep ba.sake::sharaf-potateh:0.26.0
 
 import ba.sake.sharaf.*
 import ba.sake.sharaf.potateh.PotatehSharafServer

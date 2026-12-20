@@ -1,5 +1,5 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.25.0
+//> using dep ba.sake::sharaf-potateh:0.26.0
 
 // https://htmx.org/examples/dialogs/
 

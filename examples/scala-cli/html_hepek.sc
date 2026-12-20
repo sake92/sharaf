@@ -1,5 +1,5 @@
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:0.25.0
+//> using dep ba.sake::sharaf-potateh:0.26.0
 //> using dep ba.sake::hepek-components:0.34.0
 
 import java.io.OutputStream
