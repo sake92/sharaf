@@ -2,6 +2,20 @@
 
 ### Breaking
 - `sharaf-hepek-components` is removed; define a `ResponseWritable[HtmlPage]` yourself, see the "Scalatags and Hepek" how-to
+- `Cookie`, `ProblemDetails`, `ProblemDetails.ArgumentProblem` and `RequestContext` have private constructors: create them
+  with the companion factory (e.g. `Cookie(name, value)`) and set the rest with `with*` methods instead of named arguments or `copy`
+- `Cookie.sameSite`/`sameSiteMode` are merged into `sameSite: Option[String]`; `discard`, `version` and `comment` are removed
+- the `SharafException` subclasses (`NotFoundException`, `BadRequestException`, ...) are plain classes, not case classes,
+  and `SharafException` extends `RuntimeException`
+- `toSttpQuery` takes Querson's `WriteOptions` instead of the removed `querson.Config`
+- requires Tupson 0.37.0, Querson 0.26.0 and Formson 0.26.0
+
+### Fixes
+- Scala Native: sessions are held per thread, so concurrent requests on Potateh and http4s no longer see each other's session
+- exceptions thrown behind `Pac4jSecurityHandler` keep their status (e.g. 405) instead of becoming a 500
+
+### Internal
+- binary compatibility is checked against the last release with MiMa (`deder exec -t mimaReportBinaryIssues`)
 
 
 ## 0.25.0
