@@ -224,21 +224,6 @@ local const sharafJdbcSessionModules =
     }
   }.get
 
-local const sharafHepekComponents = (baseTemplate) {
-  id = "sharaf-hepek-components"
-  root = "sharaf-hepek-components"
-  pomSettings {
-    artifactId = "sharaf-hepek-components"
-    name = "Sharaf Hepek Components"
-    description = "Sharaf integration with hepek-components"
-  }
-  moduleDeps {
-    sharafCoreModules.jvm
-  }
-  deps { "ba.sake::hepek-components:0.34.0" }
-  publish = true
-}
-
 local const sharafUndertowModules =
   new CreateScalaModules {
     root = "sharaf-undertow"
@@ -465,7 +450,6 @@ local function checkPublishable(m: DederModule): DederModule =
   else m
 
 local const allModules: Listing<DederModule> = new {
-  sharafHepekComponents
   sharafCoreModules.jvm
   sharafCoreModules.jvm_test
   sharafCoreModules.native
