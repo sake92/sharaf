@@ -55,7 +55,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Hide Sharaf's <code>html</code> interpolator when importing, so it doesn't clash with the Scalatags <code>html</code> tag:</p>
      <!-- example:start examples/scala-cli/html_scalatags.sc -->
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
-<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.25.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.26.0</span>
 <span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">com.lihaoyi::scalatags:0.13.1</span>
 
 <span class="hljs-keyword">import</span> scalatags.<span class="hljs-type">Text</span>.all.*
@@ -91,7 +91,7 @@ println(<span class="hljs-string">s"Server started at http://localhost:8181"</sp
      <p>Add <code>ba.sake::hepek-components</code> to your dependencies (it brings Scalatags along). A Hepek <code>HtmlPage</code> is not a <code>geny.Writable</code>, so define a <code>ResponseWritable[HtmlPage]</code> once (see <a href="https://sake92.github.io/sharaf/howtos/response-body.html">custom response bodies</a>); then routes return pages directly:</p>
      <!-- example:start examples/scala-cli/html_hepek.sc -->
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
-<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.25.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.26.0</span>
 <span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::hepek-components:0.34.0</span>
 
 <span class="hljs-keyword">import</span> java.io.<span class="hljs-type">OutputStream</span>
