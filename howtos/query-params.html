@@ -49,6 +49,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="query-parameters">Query Parameters<a href="#query-parameters" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Sharaf parses query parameters with <a href="https://github.com/sake92/querson">Querson</a>. Its README covers all supported types, error messages and writing options.</p>
      <h2 id="how-to-bind-query-parameter-as-an-enum">How to bind query parameter as an enum?<a href="#how-to-bind-query-parameter-as-an-enum" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Sharaf needs a <code>QueryStringRW[T]</code> instance for query params.
       <br>
@@ -84,6 +85,17 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <li><code>?seq[]=123&amp;seq[]=456</code> -&gt; <code>seq</code> will be <code>Seq(123, 456)</code></li>
       <li><code>?seq[1]=123&amp;seq[0]=456</code> -&gt; <code>seq</code> will be <code>Seq(456, 123)</code> (note it is sorted here)</li>
      </ul>
+     <h2 id="how-to-bind-a-comma-separated-query-parameter">How to bind a comma-separated query parameter?<a href="#how-to-bind-a-comma-separated-query-parameter" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Annotate the sequence with <code>@delimited</code> to read it from one value, split on a separator:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.*
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">TagSearch</span>(<span class="hljs-params">@delimited(","</span>) <span class="hljs-title">tags</span></span>: <span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>]) derives <span class="hljs-type">QueryStringRW</span>
+</code></pre>
+     <ul>
+      <li><code>?tags=scala,web</code> -&gt; <code>tags</code> will be <code>Seq("scala", "web")</code></li>
+      <li><code>?tags=scala,web&amp;tags=native</code> -&gt; <code>tags</code> will be <code>Seq("scala", "web", "native")</code></li>
+     </ul>
+     <p>It works for <code>Seq</code>, <code>List</code>, <code>Vector</code> and <code>Set</code> fields. Empty items are skipped, and fields without the annotation are not split. See <a href="https://github.com/sake92/querson#delimited-sequences">delimited sequences</a>.</p>
      <h2 id="how-to-bind-composite-query-parameter">How to bind composite query parameter?<a href="#how-to-bind-composite-query-parameter" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>You can make a common query params class and use it in multiple top-level query params, or standalone:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">PageQP</span>(<span class="hljs-params">page: <span class="hljs-type">Int</span>, size: <span class="hljs-type">Int</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
@@ -95,6 +107,36 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <li><code>?q=abc&amp;p[page]=0&amp;p[size]=10</code> -&gt; brackets style</li>
       <li><code>?q=abc&amp;p[page]=0&amp;p.size=10</code> -&gt; mixed style (dont)</li>
      </ul>
+     <h2 id="how-to-share-query-parameters-without-a-prefix">How to share query parameters without a prefix?<a href="#how-to-share-query-parameters-without-a-prefix" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Annotate a nested case class with <code>@flatten</code> to read its fields as if they were declared in the enclosing class:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.*
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Paging</span>(<span class="hljs-params">page: <span class="hljs-type">Int</span> = 1, size: <span class="hljs-type">Int</span> = 20</span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ProductSearch</span>(<span class="hljs-params">q: <span class="hljs-type">String</span>, @flatten paging: <span class="hljs-type">Paging</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
+</code></pre>
+     <p><code>?q=abc&amp;page=2</code> -&gt; <code>ProductSearch("abc", Paging(2, 20))</code></p>
+     <p>See <a href="https://github.com/sake92/querson#flattening">flattening</a>.</p>
+     <h2 id="how-to-keep-unknown-query-parameters">How to keep unknown query parameters?<a href="#how-to-keep-unknown-query-parameters" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Query parameters that no field reads are ignored. Collect them with an <code>@other</code> field:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.*
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Listing</span>(<span class="hljs-params">q: <span class="hljs-type">String</span>, @other rest: <span class="hljs-type">Map</span>[<span class="hljs-type">String</span>, <span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>]]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
+</code></pre>
+     <p><code>?q=abc&amp;utm_source=mail</code> -&gt; <code>Listing("abc", Map("utm_source" -&gt; Seq("mail")))</code></p>
+     <p>See <a href="https://github.com/sake92/querson#other-params">other params</a>.</p>
+     <h2 id="how-to-bind-an-enum-whose-cases-have-fields">How to bind an enum whose cases have fields?<a href="#how-to-bind-an-enum-whose-cases-have-fields" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>The case name is read from the <code>@type</code> key. Rename the key with <code>@discriminator</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.*
+
+<span class="hljs-meta">@discriminator</span>(<span class="hljs-string">"kind"</span>)
+<span class="hljs-keyword">enum</span> <span class="hljs-type">PriceFilter</span> derives <span class="hljs-type">QueryStringRW</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Range</span>(min: <span class="hljs-type">Int</span>, max: <span class="hljs-type">Int</span> = <span class="hljs-number">100</span>)
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Exact</span>(value: <span class="hljs-type">Int</span>)
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">PriceSearch</span>(<span class="hljs-params">price: <span class="hljs-type">PriceFilter</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
+</code></pre>
+     <p><code>?price.kind=Range&amp;price.min=10</code> -&gt; <code>PriceSearch(PriceFilter.Range(10, 100))</code></p>
+     <p>See <a href="https://github.com/sake92/querson#sum-types">sum types</a>.</p>
      <h2 id="how-to-bind-a-custom-query-parameter">How to bind a custom query parameter?<a href="#how-to-bind-a-custom-query-parameter" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>When you want to handle a custom <em>scalar</em> value in query params, you need to implement a <code>QueryStringRW[T]</code> instance manually:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.*
@@ -132,7 +174,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
           <li><a href="#how-to-bind-query-parameter-as-an-enum">How to bind query parameter as an enum?</a></li>
           <li><a href="#how-to-bind-optional-query-parameter">How to bind optional query parameter?</a></li>
           <li><a href="#how-to-bind-sequence-query-parameter">How to bind sequence query parameter?</a></li>
+          <li><a href="#how-to-bind-a-comma-separated-query-parameter">How to bind a comma-separated query parameter?</a></li>
           <li><a href="#how-to-bind-composite-query-parameter">How to bind composite query parameter?</a></li>
+          <li><a href="#how-to-share-query-parameters-without-a-prefix">How to share query parameters without a prefix?</a></li>
+          <li><a href="#how-to-keep-unknown-query-parameters">How to keep unknown query parameters?</a></li>
+          <li><a href="#how-to-bind-an-enum-whose-cases-have-fields">How to bind an enum whose cases have fields?</a></li>
           <li><a href="#how-to-bind-a-custom-query-parameter">How to bind a custom query parameter?</a></li>
          </ul></li>
        </ul>

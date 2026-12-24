@@ -156,7 +156,7 @@ println(<span class="hljs-string">"Server started at http://localhost:8181"</spa
   <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">WelcomeView</span>(<span class="hljs-type">Flash</span>.get(<span class="hljs-string">"success"</span>)))
 </code></pre>
      <p>Flash messages are stored in the session, so wrap your handler with <code>SharafHandler.sessions</code>. A message stays until a request reads it with <code>Flash.get</code> or <code>Flash.all</code>. That request can read it any number of times, and it is deleted when the request ends. Requests that do not read flash, such as an htmx poll, leave it alone. Read flash in your page layout, so the next page the user sees shows it.</p>
-     <p>The <a href="https://sake92.github.io/sharaf/reference/request.html">request reference</a> lists the supported form parsing types.</p>
+     <p>The <a href="https://sake92.github.io/sharaf/reference/request.html">request reference</a> lists the supported form parsing types. The <a href="https://sake92.github.io/sharaf/howtos/forms.html">forms how-to</a> covers comma-separated values, shared fields, unknown fields and enums. Parsing is done by <a href="https://github.com/sake92/formson">Formson</a>, which you can also use on its own.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/html.html">⬅️ HTML</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/tutorials/json.html">JSON ➡️</a>
      </div>
