@@ -51,54 +51,92 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <h1 id="tests">Tests<a href="#tests" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>Tests are essential to any serious software component.
       <br>
-      This example tests the server from the <a href="https://sake92.github.io/sharaf/tutorials/json.html">JSON API tutorial</a> with MUnit and sttp client4.</p>
-     <p>Create a file <code>json_api.test.scala</code> and paste this code into it:</p>
-     <!-- example:start examples/scala-cli/json_api.test.scala -->
+      This example tests an API like the one from the <a href="https://sake92.github.io/sharaf/tutorials/json.html">JSON tutorial</a> with MUnit and sttp client4. The tests start the real server and send it HTTP requests.</p>
+     <p>Create a folder with two files. The first one, <code>cars_api.scala</code>, is the application:</p>
+     <!-- example:start examples/scala-cli/testing/cars_api.scala -->
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
-<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::tupson:0.34.0</span>
-<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">com.softwaremill.sttp.client4::core::4.0.13</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.26.0</span>
+
+<span class="hljs-keyword">import</span> ba.sake.tupson.<span class="hljs-type">JsonRW</span>
+<span class="hljs-keyword">import</span> ba.sake.sharaf.*
+<span class="hljs-keyword">import</span> ba.sake.sharaf.potateh.<span class="hljs-type">PotatehSharafServer</span>
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Car</span>(<span class="hljs-params">brand: <span class="hljs-type">String</span>, model: <span class="hljs-type">String</span>, quantity: <span class="hljs-type">Int</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">CarsApi</span></span>:
+  <span class="hljs-keyword">private</span> <span class="hljs-keyword">var</span> db: <span class="hljs-type">Seq</span>[<span class="hljs-type">Car</span>] = <span class="hljs-type">Seq</span>.empty
+
+  <span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:
+    <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"cars"</span>) =&gt;
+      <span class="hljs-type">Response</span>.withBody(db)
+
+    <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"cars"</span>, brand) =&gt;
+      <span class="hljs-type">Response</span>.withBody(db.filter(_.brand == brand))
+
+    <span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"cars"</span>) =&gt;
+      <span class="hljs-keyword">val</span> car = <span class="hljs-type">Request</span>.current.bodyJson[<span class="hljs-type">Car</span>]
+      db = db.appended(car)
+      <span class="hljs-type">Response</span>.withBody(car)
+
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">carsServer</span></span>(port: <span class="hljs-type">Int</span>): <span class="hljs-type">PotatehSharafServer</span> =
+  <span class="hljs-type">PotatehSharafServer</span>(<span class="hljs-type">CarsApi</span>().routes, port = port, exceptionMapper = <span class="hljs-type">ExceptionMapper</span>.json)
+
+<span class="hljs-meta">@main</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">runCarsApi</span></span>(): <span class="hljs-type">Unit</span> =
+  carsServer(port = <span class="hljs-number">8181</span>).start()
+  println(<span class="hljs-string">"Server started at http://localhost:8181"</span>)
+</code></pre>
+     <!-- example:end -->
+     <p>The routes are in a class, so every test can start with an empty list of cars. <code>carsServer</code> is used by both the application and the tests, so the tests check the same setup that you run.</p>
+     <p>The second one, <code>cars_api.test.scala</code>, has the tests:</p>
+     <!-- example:start examples/scala-cli/testing/cars_api.test.scala -->
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">test.dep</span> <span class="hljs-string">com.softwaremill.sttp.client4::core::4.0.13</span>
 <span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">test.dep</span> <span class="hljs-string">org.scalameta::munit::1.2.1</span>
 
 <span class="hljs-keyword">import</span> sttp.client4.quick.*
 <span class="hljs-keyword">import</span> ba.sake.tupson.*
 
-<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Car</span>(<span class="hljs-params">brand: <span class="hljs-type">String</span>, model: <span class="hljs-type">String</span>, quantity: <span class="hljs-type">Int</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">CarsApiSuite</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">munit</span>.<span class="hljs-title">FunSuite</span></span>:
 
-<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">JsonApiSuite</span> <span class="hljs-keyword">extends</span> <span class="hljs-title">munit</span>.<span class="hljs-title">FunSuite</span> </span>{
+  <span class="hljs-comment">// every test gets its own server on a free port</span>
+  <span class="hljs-keyword">val</span> serverFixture = <span class="hljs-type">FunFixture</span>[<span class="hljs-type">String</span>](
+    setup = { _ =&gt;
+      <span class="hljs-keyword">val</span> server = carsServer(port = <span class="hljs-number">0</span>)
+      server.start()
+      stopServer = () =&gt; server.stop()
+      <span class="hljs-string">s"http://127.0.0.1:<span class="hljs-subst">${server.port}</span>"</span>
+    },
+    teardown = { _ =&gt; stopServer() }
+  )
+  <span class="hljs-keyword">private</span> <span class="hljs-keyword">var</span> stopServer: () =&gt; <span class="hljs-type">Unit</span> = () =&gt; ()
 
-  <span class="hljs-keyword">val</span> baseUrl = <span class="hljs-string">"http://localhost:8181"</span>
+  serverFixture.test(<span class="hljs-string">"create and get cars"</span>) { baseUrl =&gt;
+    <span class="hljs-keyword">val</span> car = <span class="hljs-type">Car</span>(<span class="hljs-string">"Mercedes"</span>, <span class="hljs-string">"ML350"</span>, <span class="hljs-number">1</span>)
 
-  test(<span class="hljs-string">"create and get cars"</span>) {
-    locally {
-      <span class="hljs-keyword">val</span> res = quickRequest.get(<span class="hljs-string">uri"<span class="hljs-subst">${baseUrl}</span>/cars"</span>).send()
-      <span class="hljs-keyword">val</span> resBody = res.body.parseJson[<span class="hljs-type">Seq</span>[<span class="hljs-type">Car</span>]]
-      assertEquals(res.code.code, <span class="hljs-number">200</span>)
-      assertEquals(res.headers(<span class="hljs-string">"content-type"</span>), <span class="hljs-type">Seq</span>(<span class="hljs-string">"application/json; charset=utf-8"</span>))
-      assertEquals(resBody, <span class="hljs-type">Seq</span>.empty)
-    }
+    <span class="hljs-keyword">val</span> empty = quickRequest.get(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/cars"</span>).send()
+    assertEquals(empty.code.code, <span class="hljs-number">200</span>)
+    assertEquals(empty.body.parseJson[<span class="hljs-type">Seq</span>[<span class="hljs-type">Car</span>]], <span class="hljs-type">Seq</span>.empty)
 
-    locally {
-      <span class="hljs-keyword">val</span> body = <span class="hljs-type">Car</span>(<span class="hljs-string">"Mercedes"</span>, <span class="hljs-string">"ML350"</span>, <span class="hljs-number">1</span>)
-      <span class="hljs-keyword">val</span> res = quickRequest.post(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/cars"</span>).body(body.toJson()).send()
-      assertEquals(res.code.code, <span class="hljs-number">200</span>)
-    }
+    <span class="hljs-keyword">val</span> created = quickRequest.post(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/cars"</span>).body(car.toJson()).send()
+    assertEquals(created.code.code, <span class="hljs-number">200</span>)
 
-    locally {
-      <span class="hljs-keyword">val</span> res = quickRequest.get(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/cars/Mercedes"</span>).send()
-      <span class="hljs-keyword">val</span> resBody = res.body.parseJson[<span class="hljs-type">Seq</span>[<span class="hljs-type">Car</span>]]
-      assertEquals(res.code.code, <span class="hljs-number">200</span>)
-      assertEquals(res.headers(<span class="hljs-string">"content-type"</span>), <span class="hljs-type">Seq</span>(<span class="hljs-string">"application/json; charset=utf-8"</span>))
-      assertEquals(resBody, <span class="hljs-type">Seq</span>(<span class="hljs-type">Car</span>(<span class="hljs-string">"Mercedes"</span>, <span class="hljs-string">"ML350"</span>, <span class="hljs-number">1</span>)))
-    }
+    <span class="hljs-keyword">val</span> found = quickRequest.get(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/cars/Mercedes"</span>).send()
+    assertEquals(found.headers(<span class="hljs-string">"content-type"</span>), <span class="hljs-type">Seq</span>(<span class="hljs-string">"application/json; charset=utf-8"</span>))
+    assertEquals(found.body.parseJson[<span class="hljs-type">Seq</span>[<span class="hljs-type">Car</span>]], <span class="hljs-type">Seq</span>(car))
   }
-}
+
+  serverFixture.test(<span class="hljs-string">"reject an invalid car"</span>) { baseUrl =&gt;
+    <span class="hljs-keyword">val</span> res = quickRequest.post(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/cars"</span>).body(<span class="hljs-string">"""{"brand": "Mercedes"}"""</span>).send()
+    assertEquals(res.code.code, <span class="hljs-number">400</span>)
+    assert(res.body.contains(<span class="hljs-string">"$.model"</span>), res.body)
+  }
 </code></pre>
      <!-- example:end -->
-     <p>First run the API server in one shell:</p>
-     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">scala json_api.sc
+     <p>Port <code>0</code> lets the operating system choose a free port, and <code>server.port</code> returns it after the start. The tests then never clash with a running application or with each other.</p>
+     <p>Run the tests from that folder:</p>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">scala <span class="hljs-built_in">test</span> .
 </code></pre>
-     <p>and then run the tests in another shell:</p>
-     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">scala <span class="hljs-built_in">test</span> json_api.test.scala
+     <p>and the application:</p>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">scala run .
 </code></pre>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/sql.html">⬅️ SQL</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/tutorials/htmx.html">HTMX ➡️</a>

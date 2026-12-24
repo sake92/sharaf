@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Sharaf How To Read Headers, Cookies and Raw Bodies">
+  <title>Read the Request | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/howtos/read-request.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Read the Request">
+  <meta property="og:description" content="Sharaf How To Read Headers, Cookies and Raw Bodies">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/howtos/read-request.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Read the Request">
+  <meta name="twitter:description" content="Sharaf How To Read Headers, Cookies and Raw Bodies">
+  <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/sharaf/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/sharaf/">Sharaf Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/sharaf/tutorials">Tutorials</a> <a href="https://sake92.github.io/sharaf/howtos">How-Tos</a> <a href="https://sake92.github.io/sharaf/reference">Reference</a> <a href="https://sake92.github.io/sharaf/philosophy">Philosophy</a>
+    </div>
+    <form action="https://sake92.github.io/sharaf/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="read-the-request">Read the Request<a href="#read-the-request" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p><code>Request.current</code> is the current request, in any route. For typed input see <a href="https://sake92.github.io/sharaf/howtos/query-params.html">query parameters</a>, <a href="https://sake92.github.io/sharaf/howtos/forms.html">forms</a> and <a href="https://sake92.github.io/sharaf/howtos/json.html">JSON</a>.</p>
+     <h2 id="how-to-read-a-header">How to read a header?<a href="#how-to-read-a-header" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>A header can be sent more than once, so its value is a <code>Seq</code>. Names are case-insensitive:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> userAgent: <span class="hljs-type">Option</span>[<span class="hljs-type">String</span>] =
+  <span class="hljs-type">Request</span>.current.headers.get(<span class="hljs-type">HttpString</span>(<span class="hljs-string">"User-Agent"</span>)).flatMap(_.headOption)
+</code></pre>
+     <h2 id="how-to-read-and-set-a-cookie">How to read and set a cookie?<a href="#how-to-read-and-set-a-cookie" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"theme"</span>) =&gt;
+  <span class="hljs-keyword">val</span> theme = <span class="hljs-type">Request</span>.current.cookies.find(_.name == <span class="hljs-string">"theme"</span>).map(_.value)
+  <span class="hljs-type">Response</span>.withBody(theme.getOrElse(<span class="hljs-string">"light"</span>))
+
+<span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"theme"</span>, name) =&gt;
+  <span class="hljs-keyword">val</span> cookie = <span class="hljs-type">Cookie</span>(<span class="hljs-string">"theme"</span>, name).withPath(<span class="hljs-type">Some</span>(<span class="hljs-string">"/"</span>)).withMaxAge(<span class="hljs-type">Some</span>(<span class="hljs-number">60</span> * <span class="hljs-number">60</span> * <span class="hljs-number">24</span> * <span class="hljs-number">365</span>))
+  <span class="hljs-type">Response</span>.redirect(<span class="hljs-string">"/theme"</span>).settingCookie(cookie)
+</code></pre>
+     <p>Without <code>withPath(Some("/"))</code> the browser sends the cookie only to URLs under the current one. Users can change cookies, so keep things like the logged-in user in a <a href="https://sake92.github.io/sharaf/howtos/sessions.html">session</a>.</p>
+     <h2 id="how-to-read-the-raw-body">How to read the raw body?<a href="#how-to-read-the-raw-body" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>bodyString</code> is the body as text. Use it when you need the exact text, for example to check a webhook signature. It is kept in memory, so you can call <code>bodyJson</code> after it:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"webhook"</span>) =&gt;
+  <span class="hljs-keyword">val</span> signature = <span class="hljs-type">Request</span>.current.headers.get(<span class="hljs-type">HttpString</span>(<span class="hljs-string">"X-Signature"</span>)).flatMap(_.headOption)
+  <span class="hljs-keyword">if</span> !signature.exists(isValidSignature(<span class="hljs-type">Request</span>.current.bodyString, _)) <span class="hljs-keyword">then</span>
+    <span class="hljs-keyword">throw</span> <span class="hljs-type">RejectedException</span>(<span class="hljs-string">"Invalid signature"</span>)
+  <span class="hljs-keyword">val</span> event = <span class="hljs-type">Request</span>.current.bodyJson[<span class="hljs-type">Event</span>]
+  ...
+</code></pre>
+     <h2 id="how-to-read-a-large-or-binary-body">How to read a large or binary body?<a href="#how-to-read-a-large-or-binary-body" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>bodyInputStream</code> streams the body without loading it into memory:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.nio.file.<span class="hljs-type">Files</span>
+<span class="hljs-keyword">import</span> java.util.<span class="hljs-type">UUID</span>
+
+<span class="hljs-keyword">case</span> <span class="hljs-type">PUT</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"backups"</span>, param[<span class="hljs-type">UUID</span>](id)) =&gt;
+  <span class="hljs-type">Files</span>.copy(<span class="hljs-type">Request</span>.current.bodyInputStream, backupsFolder.resolve(id.toString))
+  <span class="hljs-type">Response</span>.withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">NoContent</span>)
+</code></pre>
+     <p>It can be read once, and not together with <code>bodyString</code>, <code>bodyJson</code> or <code>bodyForm</code>. It has no <a href="https://sake92.github.io/sharaf/reference/request.html#body-size-limits">size limit</a>, so set one yourself if clients are not trusted. For files sent from an HTML form, see <a href="https://sake92.github.io/sharaf/howtos/upload-file.html">upload a file</a>.</p>
+     <h2 id="how-to-import-many-json-values">How to import many JSON values?<a href="#how-to-import-many-json-values" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>bodyJson[Seq[Car]]</code> loads the whole body into memory, and is limited to 8 MB. For more, read the values one at a time with <a href="https://sake92.github.io/tupson/tutorials/streaming.html">Tupson's streaming</a>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.*
+<span class="hljs-keyword">import</span> ba.sake.sharaf.exceptions.<span class="hljs-type">BadRequestException</span>
+
+<span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"cars"</span>, <span class="hljs-string">"import"</span>) =&gt;
+  <span class="hljs-keyword">val</span> cars = <span class="hljs-type">Request</span>.current.bodyInputStream.parseJsonLines[<span class="hljs-type">Car</span>]
+  <span class="hljs-keyword">var</span> count = <span class="hljs-number">0</span>
+  <span class="hljs-keyword">try</span>
+    cars.grouped(<span class="hljs-number">500</span>).foreach { batch =&gt;
+      insertCars(batch)
+      count += batch.size
+    }
+  <span class="hljs-keyword">catch</span> <span class="hljs-keyword">case</span> e: <span class="hljs-type">TupsonException</span> =&gt; <span class="hljs-keyword">throw</span> <span class="hljs-type">BadRequestException</span>(e.getMessage)
+  <span class="hljs-type">Response</span>.withBody((imported = count))
+</code></pre>
+     <ul>
+      <li><code>parseJsonLines</code> reads one value per line (NDJSON), and <code>parseJsonArray</code> reads a JSON array.</li>
+      <li>Catch <code>TupsonException</code> as above. You parse the stream yourself here, so Sharaf does not know that the request is to blame, and would answer with a <code>500</code>. The message tells which value is wrong: <code>$[3].id: expected Int, got "x"</code>.</li>
+      <li>The values before a wrong one are already inserted. Use one database transaction to import all or nothing.</li>
+      <li>The snunit adapter gets the whole body in memory from its server first, so this saves less there.</li>
+     </ul>
+     <p>For the other direction, see <a href="https://sake92.github.io/sharaf/howtos/downloads.html#how-to-stream-many-json-values">stream many JSON values</a>.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/sharaf/howtos/routes.html">⬅️ Routes</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/not-found.html">NotFound ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#read-the-request">Read the Request</a>
+         <ul>
+          <li><a href="#how-to-read-a-header">How to read a header?</a></li>
+          <li><a href="#how-to-read-and-set-a-cookie">How to read and set a cookie?</a></li>
+          <li><a href="#how-to-read-the-raw-body">How to read the raw body?</a></li>
+          <li><a href="#how-to-read-a-large-or-binary-body">How to read a large or binary body?</a></li>
+          <li><a href="#how-to-import-many-json-values">How to import many JSON values?</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <style>
+  body > footer.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+  }
+
+  .site-footer__identity {
+    display: grid;
+    gap: .1rem;
+  }
+
+  .site-footer__identity strong {
+    color: var(--pico-color);
+    font-size: 1rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: .7rem;
+    background: var(--pico-card-background-color);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+  }
+
+  .site-footer__links a:hover {
+    border-color: var(--pico-primary);
+    background: var(--pico-secondary-background);
+    color: var(--pico-color);
+    transform: translateY(-2px);
+  }
+
+  .site-footer__links a:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 3px;
+  }
+
+  .site-footer__links svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+  }
+
+  .site-footer__links a[href*="discord"] svg {
+    color: #5865f2;
+  }
+
+  @media (max-width: 600px) {
+    body > footer.site-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__links a { transition: none; }
+    .site-footer__links a:hover { transform: none; }
+  }
+</style>
+  <footer class="pico container site-footer">
+   <div class="site-footer__identity">
+    <strong>Sharaf</strong> <span>Scala 3 web framework</span>
+   </div>
+   <nav class="site-footer__links" aria-label="Community links">
+    <a href="https://github.com/sake92/sharaf" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23A10.94 10.94 0 0 1 12.03 5.79c1.02 0 2.04.135 3 .405 2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.595 21.795 24 17.31 24 12 24 5.37 18.63 0 12 0Z" />
+     </svg> 
+     <span>GitHub</span> 
+    </a> <a href="https://discord.gg/g9KVY3WkMG" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19.73 5.29a17.4 17.4 0 0 0-4.27-1.32 12.1 12.1 0 0 0-.55 1.12 16.1 16.1 0 0 0-4.82 0 12.1 12.1 0 0 0-.55-1.12 17.4 17.4 0 0 0-4.27 1.32C2.57 9.29 1.84 13.2 2.2 17.05a17.7 17.7 0 0 0 5.23 2.67c.42-.57.8-1.17 1.12-1.8a11 11 0 0 1-1.7-.82c.14-.1.27-.21.4-.32 3.28 1.54 6.83 1.54 10.07 0 .13.11.26.22.4.32-.54.32-1.11.59-1.7.82.32.63.7 1.23 1.12 1.8a17.7 17.7 0 0 0 5.24-2.67c.42-4.46-.72-8.34-3.1-11.76ZM8.94 14.68c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Zm6.12 0c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Z" />
+     </svg> 
+     <span>Discord</span> 
+    </a>
+   </nav>
+  </footer>
+  <script src="https://context7.com/widget.js" data-library="/sake92/sharaf" data-color="#059669" data-position="bottom-right" async></script>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/sharaf/scripts/code-copy.js"></script>
+ </body>
+</html>

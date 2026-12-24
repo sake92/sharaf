@@ -100,7 +100,7 @@ server.start()
   .withHost(<span class="hljs-string">host"localhost"</span>)
   .withPort(<span class="hljs-string">port"8443"</span>)
   .withTLS(<span class="hljs-type">Http4sTls</span>.context[<span class="hljs-type">IO</span>](tls))
-  .withHttpApp(<span class="hljs-type">SharafHttpApp</span>(<span class="hljs-type">SharafHandler</span>.routes(routes)))
+  .withHttpApp(<span class="hljs-type">SharafHttpApp</span>(<span class="hljs-type">SharafHandler</span>.exceptions(<span class="hljs-type">SharafHandler</span>.routes(routes))))
   .build
   .use(_ =&gt; <span class="hljs-type">IO</span>.never[<span class="hljs-type">Unit</span>])
 </code></pre>

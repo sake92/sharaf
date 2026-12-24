@@ -105,8 +105,27 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <p>The result is <code>OrderForm("book", Payment.Transfer("BA39"))</code>. Only the inputs of the selected case are read.</p>
      <p>See <a href="https://github.com/sake92/formson#sum-types">sum types</a>.</p>
+     <h2 id="how-to-bind-a-custom-form-field">How to bind a custom form field?<a href="#how-to-bind-a-custom-form-field" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Map an existing instance. <code>emap</code> can reject a value with a message:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.formson.*
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Email</span>(<span class="hljs-params">value: <span class="hljs-type">String</span></span>)</span>
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Email</span></span>:
+  <span class="hljs-keyword">given</span> <span class="hljs-type">FormDataRW</span>[<span class="hljs-type">Email</span>] = <span class="hljs-type">FormDataRW</span>[<span class="hljs-type">String</span>].emap { s =&gt;
+    <span class="hljs-type">Either</span>.cond(s.contains('@'), <span class="hljs-type">Email</span>(s), <span class="hljs-string">"must contain @"</span>)
+  }(_.value)
+</code></pre>
+     <p>Use <code>bimap</code> when no check is needed, or when the conversion throws for an invalid value:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">given</span> <span class="hljs-type">FormDataRW</span>[java.util.<span class="hljs-type">Currency</span>] =
+  <span class="hljs-type">FormDataRW</span>[<span class="hljs-type">String</span>].bimap(java.util.<span class="hljs-type">Currency</span>.getInstance)(_.getCurrencyCode)
+</code></pre>
+     <p>Then you can use it:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ContactForm</span>(<span class="hljs-params">email: <span class="hljs-type">Email</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">FormDataRW</span></span>
+</code></pre>
+     <p>The value <code>abc</code> is answered with <code>400 Bad Request</code>, and the error <code>email: must contain @, got "abc"</code>. With <code>bodyFormState</code> the message is in <code>errorsOf("email")</code> instead.</p>
+     <p>See <a href="https://github.com/sake92/formson#custom-types">custom types</a>.</p>
      <div role="group">
-      <a role="button" href="https://sake92.github.io/sharaf/howtos/iron-query-params.html">⬅️ Iron Query Parameters</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/redirect.html">Redirect ➡️</a>
+      <a role="button" href="https://sake92.github.io/sharaf/howtos/paging.html">⬅️ Paging and Filtering</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/json.html">JSON ➡️</a>
      </div>
     </div>
     <aside aria-label="On this page">
@@ -120,6 +139,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
           <li><a href="#how-to-share-form-fields-without-a-prefix">How to share form fields without a prefix?</a></li>
           <li><a href="#how-to-keep-unknown-form-fields">How to keep unknown form fields?</a></li>
           <li><a href="#how-to-bind-an-enum-whose-cases-have-fields">How to bind an enum whose cases have fields?</a></li>
+          <li><a href="#how-to-bind-a-custom-form-field">How to bind a custom form field?</a></li>
          </ul></li>
        </ul>
       </nav>

@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Sharaf How To Return Error Responses">
+  <title>Error Responses | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/howtos/error-responses.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Error Responses">
+  <meta property="og:description" content="Sharaf How To Return Error Responses">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/howtos/error-responses.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Error Responses">
+  <meta name="twitter:description" content="Sharaf How To Return Error Responses">
+  <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/sharaf/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/sharaf/">Sharaf Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/sharaf/tutorials">Tutorials</a> <a href="https://sake92.github.io/sharaf/howtos">How-Tos</a> <a href="https://sake92.github.io/sharaf/reference">Reference</a> <a href="https://sake92.github.io/sharaf/philosophy">Philosophy</a>
+    </div>
+    <form action="https://sake92.github.io/sharaf/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="error-responses">Error Responses<a href="#error-responses" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <h2 id="how-to-return-404-for-a-missing-record">How to return 404 for a missing record?<a href="#how-to-return-404-for-a-missing-record" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Use <code>Response.withBodyOpt</code> with an <code>Option</code> and the name of what was looked up:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"cars"</span>, param[<span class="hljs-type">Int</span>](id)) =&gt;
+  <span class="hljs-type">Response</span>.withBodyOpt(findCar(id), <span class="hljs-string">s"Car <span class="hljs-subst">$id</span>"</span>)
+</code></pre>
+     <p><code>Some(car)</code> is returned with <code>200 OK</code>. <code>None</code> throws a <code>NotFoundException</code>, which becomes a <code>404 Not Found</code> with the message <code>Car 5 not found</code>.</p>
+     <p>You can also throw it yourself, for example before a delete:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.sharaf.exceptions.*
+
+<span class="hljs-keyword">case</span> <span class="hljs-type">DELETE</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"cars"</span>, param[<span class="hljs-type">Int</span>](id)) =&gt;
+  <span class="hljs-keyword">if</span> !deleteCar(id) <span class="hljs-keyword">then</span> <span class="hljs-keyword">throw</span> <span class="hljs-type">NotFoundException</span>(<span class="hljs-string">s"Car <span class="hljs-subst">$id</span>"</span>)
+  <span class="hljs-type">Response</span>.withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">NoContent</span>)
+</code></pre>
+     <p>The <a href="https://sake92.github.io/sharaf/reference/errors.html">errors reference</a> lists the exceptions you can throw and their statuses.</p>
+     <h2 id="how-to-return-an-error-for-a-broken-business-rule">How to return an error for a broken business rule?<a href="#how-to-return-an-error-for-a-broken-business-rule" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Return the failure as a value from your business logic, and choose the response in the route:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> sttp.model.<span class="hljs-type">StatusCode</span>
+<span class="hljs-keyword">import</span> ba.sake.sharaf.exceptions.<span class="hljs-type">ProblemDetails</span>
+
+<span class="hljs-keyword">enum</span> <span class="hljs-type">CarError</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Duplicate</span>(model: <span class="hljs-type">String</span>)
+  <span class="hljs-keyword">case</span> <span class="hljs-type">OutOfStock</span>
+
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">problem</span></span>(error: <span class="hljs-type">CarError</span>): <span class="hljs-type">Response</span>[<span class="hljs-type">ProblemDetails</span>] = error <span class="hljs-keyword">match</span>
+  <span class="hljs-keyword">case</span> <span class="hljs-type">CarError</span>.<span class="hljs-type">Duplicate</span>(model) =&gt;
+    <span class="hljs-type">Response</span>
+      .withBody(<span class="hljs-type">ProblemDetails</span>(<span class="hljs-number">409</span>, <span class="hljs-string">"Duplicate car"</span>, <span class="hljs-string">s"<span class="hljs-subst">$model</span> already exists"</span>))
+      .withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">Conflict</span>)
+  <span class="hljs-keyword">case</span> <span class="hljs-type">CarError</span>.<span class="hljs-type">OutOfStock</span> =&gt;
+    <span class="hljs-type">Response</span>
+      .withBody(<span class="hljs-type">ProblemDetails</span>(<span class="hljs-number">409</span>, <span class="hljs-string">"Out of stock"</span>))
+      .withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">Conflict</span>)
+
+<span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"cars"</span>) =&gt;
+  addCar(<span class="hljs-type">Request</span>.current.bodyJson[<span class="hljs-type">Car</span>]) <span class="hljs-keyword">match</span>
+    <span class="hljs-keyword">case</span> <span class="hljs-type">Right</span>(car)  =&gt; <span class="hljs-type">Response</span>.withBody(car).withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">Created</span>)
+    <span class="hljs-keyword">case</span> <span class="hljs-type">Left</span>(error) =&gt; problem(error)
+</code></pre>
+     <p><code>ProblemDetails</code> is the same JSON that <code>ExceptionMapper.json</code> returns (<a href="https://www.rfc-editor.org/rfc/rfc9457">RFC 9457</a>). <code>withType</code>, <code>withInstance</code> and <code>withInvalidArguments</code> set its other fields. Set the status on the response too: the one in <code>ProblemDetails</code> is only part of the body.</p>
+     <h2 id="how-to-return-json-for-unknown-urls">How to return JSON for unknown URLs?<a href="#how-to-return-json-for-unknown-urls" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>An exception mapper handles exceptions only. When no route matches, the <code>notFoundHandler</code> answers, with plain text by default, even if you use <code>ExceptionMapper.json</code>. For a JSON API pass your own:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> jsonNotFound: <span class="hljs-type">SharafHandler</span> = _ =&gt;
+  <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">ProblemDetails</span>(<span class="hljs-number">404</span>, <span class="hljs-string">"Not Found"</span>)).withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">NotFound</span>)
+
+<span class="hljs-type">PotatehSharafServer</span>(routes, exceptionMapper = <span class="hljs-type">ExceptionMapper</span>.json, notFoundHandler = jsonNotFound)
+</code></pre>
+     <p>To turn your own exceptions into responses, see <a href="https://sake92.github.io/sharaf/howtos/exception-handler.html">exception handler</a>.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/sharaf/howtos/json.html">⬅️ JSON</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/sessions.html">Sessions ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#error-responses">Error Responses</a>
+         <ul>
+          <li><a href="#how-to-return-404-for-a-missing-record">How to return 404 for a missing record?</a></li>
+          <li><a href="#how-to-return-an-error-for-a-broken-business-rule">How to return an error for a broken business rule?</a></li>
+          <li><a href="#how-to-return-json-for-unknown-urls">How to return JSON for unknown URLs?</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <style>
+  body > footer.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+  }
+
+  .site-footer__identity {
+    display: grid;
+    gap: .1rem;
+  }
+
+  .site-footer__identity strong {
+    color: var(--pico-color);
+    font-size: 1rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: .7rem;
+    background: var(--pico-card-background-color);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+  }
+
+  .site-footer__links a:hover {
+    border-color: var(--pico-primary);
+    background: var(--pico-secondary-background);
+    color: var(--pico-color);
+    transform: translateY(-2px);
+  }
+
+  .site-footer__links a:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 3px;
+  }
+
+  .site-footer__links svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+  }
+
+  .site-footer__links a[href*="discord"] svg {
+    color: #5865f2;
+  }
+
+  @media (max-width: 600px) {
+    body > footer.site-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__links a { transition: none; }
+    .site-footer__links a:hover { transform: none; }
+  }
+</style>
+  <footer class="pico container site-footer">
+   <div class="site-footer__identity">
+    <strong>Sharaf</strong> <span>Scala 3 web framework</span>
+   </div>
+   <nav class="site-footer__links" aria-label="Community links">
+    <a href="https://github.com/sake92/sharaf" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23A10.94 10.94 0 0 1 12.03 5.79c1.02 0 2.04.135 3 .405 2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.595 21.795 24 17.31 24 12 24 5.37 18.63 0 12 0Z" />
+     </svg> 
+     <span>GitHub</span> 
+    </a> <a href="https://discord.gg/g9KVY3WkMG" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19.73 5.29a17.4 17.4 0 0 0-4.27-1.32 12.1 12.1 0 0 0-.55 1.12 16.1 16.1 0 0 0-4.82 0 12.1 12.1 0 0 0-.55-1.12 17.4 17.4 0 0 0-4.27 1.32C2.57 9.29 1.84 13.2 2.2 17.05a17.7 17.7 0 0 0 5.23 2.67c.42-.57.8-1.17 1.12-1.8a11 11 0 0 1-1.7-.82c.14-.1.27-.21.4-.32 3.28 1.54 6.83 1.54 10.07 0 .13.11.26.22.4.32-.54.32-1.11.59-1.7.82.32.63.7 1.23 1.12 1.8a17.7 17.7 0 0 0 5.24-2.67c.42-4.46-.72-8.34-3.1-11.76ZM8.94 14.68c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Zm6.12 0c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Z" />
+     </svg> 
+     <span>Discord</span> 
+    </a>
+   </nav>
+  </footer>
+  <script src="https://context7.com/widget.js" data-library="/sake92/sharaf" data-color="#059669" data-position="bottom-right" async></script>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/sharaf/scripts/code-copy.js"></script>
+ </body>
+</html>

@@ -115,7 +115,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 <span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ProductSearch</span>(<span class="hljs-params">q: <span class="hljs-type">String</span>, @flatten paging: <span class="hljs-type">Paging</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
 </code></pre>
      <p><code>?q=abc&amp;page=2</code> -&gt; <code>ProductSearch("abc", Paging(2, 20))</code></p>
-     <p>See <a href="https://github.com/sake92/querson#flattening">flattening</a>.</p>
+     <p>See <a href="https://github.com/sake92/querson#flattening">flattening</a>, and <a href="https://sake92.github.io/sharaf/howtos/paging.html">paging and filtering</a> for a complete example.</p>
      <h2 id="how-to-keep-unknown-query-parameters">How to keep unknown query parameters?<a href="#how-to-keep-unknown-query-parameters" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Query parameters that no field reads are ignored. Collect them with an <code>@other</code> field:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.*
@@ -138,26 +138,24 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p><code>?price.kind=Range&amp;price.min=10</code> -&gt; <code>PriceSearch(PriceFilter.Range(10, 100))</code></p>
      <p>See <a href="https://github.com/sake92/querson#sum-types">sum types</a>.</p>
      <h2 id="how-to-bind-a-custom-query-parameter">How to bind a custom query parameter?<a href="#how-to-bind-a-custom-query-parameter" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>When you want to handle a custom <em>scalar</em> value in query params, you need to implement a <code>QueryStringRW[T]</code> instance manually:</p>
+     <p>Map an existing instance. <code>emap</code> can reject a value with a message:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.*
 
-<span class="hljs-keyword">given</span> <span class="hljs-type">QueryStringRW</span>[<span class="hljs-type">MyType</span>] <span class="hljs-keyword">with</span> {
-  <span class="hljs-keyword">override</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">write</span></span>(path: <span class="hljs-type">String</span>, value: <span class="hljs-type">MyType</span>): <span class="hljs-type">QueryStringData</span> =
-    <span class="hljs-type">QueryStringRW</span>[<span class="hljs-type">String</span>].write(path, value.toString)
-
-  <span class="hljs-keyword">override</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">parse</span></span>(path: <span class="hljs-type">String</span>, qsData: <span class="hljs-type">QueryStringData</span>): <span class="hljs-type">MyType</span> =
-    <span class="hljs-keyword">val</span> str = <span class="hljs-type">QueryStringRW</span>[<span class="hljs-type">String</span>].parse(path, qsData)
-    <span class="hljs-type">Try</span>(<span class="hljs-type">MyType</span>.fromString(str)).toOption.getOrElse(typeError(path, <span class="hljs-string">"MyType"</span>, str))
-}
-
-<span class="hljs-keyword">private</span> <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">typeError</span></span>(path: <span class="hljs-type">String</span>, tpe: <span class="hljs-type">String</span>, value: <span class="hljs-type">Any</span>): <span class="hljs-type">Nothing</span> =
-  <span class="hljs-keyword">throw</span> <span class="hljs-type">ParsingException</span>(<span class="hljs-type">ParseError</span>(path, <span class="hljs-string">s"invalid \$tpe"</span>, <span class="hljs-type">Some</span>(value)))
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Email</span>(<span class="hljs-params">value: <span class="hljs-type">String</span></span>)</span>
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Email</span></span>:
+  <span class="hljs-keyword">given</span> <span class="hljs-type">QueryStringRW</span>[<span class="hljs-type">Email</span>] = <span class="hljs-type">QueryStringRW</span>[<span class="hljs-type">String</span>].emap { s =&gt;
+    <span class="hljs-type">Either</span>.cond(s.contains('@'), <span class="hljs-type">Email</span>(s), <span class="hljs-string">"must contain @"</span>)
+  }(_.value)
+</code></pre>
+     <p>Use <code>bimap</code> when no check is needed, or when the conversion throws for an invalid value:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">given</span> <span class="hljs-type">QueryStringRW</span>[java.util.<span class="hljs-type">Currency</span>] =
+  <span class="hljs-type">QueryStringRW</span>[<span class="hljs-type">String</span>].bimap(java.util.<span class="hljs-type">Currency</span>.getInstance)(_.getCurrencyCode)
 </code></pre>
      <p>Then you can use it:</p>
-     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">MyQueryParams</span>(<span class="hljs-params">
-  myType: <span class="hljs-type">MyType</span>
-</span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">UserSearch</span>(<span class="hljs-params">email: <span class="hljs-type">Email</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
 </code></pre>
+     <p><code>?email=abc</code> is answered with <code>400 Bad Request</code>, and the error <code>email: must contain @, got "abc"</code>.</p>
+     <p>See <a href="https://github.com/sake92/querson#custom-types">custom types</a>.</p>
      <hr>
      <p>Note that Sharaf can automatically derive an instance for singleton enums.</p>
      <div role="group">

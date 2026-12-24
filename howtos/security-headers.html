@@ -100,7 +100,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   .withStrictTransportSecurity(<span class="hljs-type">Some</span>(<span class="hljs-string">"max-age=63072000; includeSubDomains"</span>))
   .withPermissionsPolicy(<span class="hljs-type">Some</span>(<span class="hljs-string">"camera=(), microphone=(), geolocation=()"</span>))
 
-<span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.securityHeaders(<span class="hljs-type">SharafHandler</span>.routes(routes), settings)
+<span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.securityHeaders(<span class="hljs-type">SharafHandler</span>.exceptions(<span class="hljs-type">SharafHandler</span>.routes(routes)), settings)
 </code></pre>
      <p>The default Content Security Policy blocks inline scripts and styles, and scripts from a CDN. Serve scripts from your own origin, or list the CDN in <code>script-src</code> as above. htmx adds an inline <code>&lt;style&gt;</code> for its request indicators: set <code>htmx.config.includeIndicatorStyles = false</code> (for example with <code>&lt;meta name="htmx-config" content='{"includeIndicatorStyles":false}'&gt;</code>) and style <code>.htmx-indicator</code> yourself, or allow it with <code>htmx.config.inlineStyleNonce</code>.</p>
      <h2 id="override-a-header-in-one-route">Override a header in one route<a href="#override-a-header-in-one-route" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Sharaf How To Page and Filter a List">
+  <title>Paging and Filtering | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/howtos/paging.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Paging and Filtering">
+  <meta property="og:description" content="Sharaf How To Page and Filter a List">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/howtos/paging.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Paging and Filtering">
+  <meta name="twitter:description" content="Sharaf How To Page and Filter a List">
+  <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/sharaf/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/sharaf/">Sharaf Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/sharaf/tutorials">Tutorials</a> <a href="https://sake92.github.io/sharaf/howtos">How-Tos</a> <a href="https://sake92.github.io/sharaf/reference">Reference</a> <a href="https://sake92.github.io/sharaf/philosophy">Philosophy</a>
+    </div>
+    <form action="https://sake92.github.io/sharaf/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="paging-and-filtering">Paging and Filtering<a href="#paging-and-filtering" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>This example lists products from a database, with a search field and links to the previous and next page. It uses an in-memory H2 database, so there is nothing to set up.</p>
+     <p>Create a file <code>paging.sc</code> and paste this code into it:</p>
+     <!-- example:start examples/scala-cli/paging.sc -->
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">com.h2database:h2:2.4.240</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.26.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::squery:0.12.0</span>
+
+<span class="hljs-keyword">import</span> ba.sake.querson.{<span class="hljs-type">QueryStringRW</span>, flatten}
+<span class="hljs-keyword">import</span> ba.sake.squery.{*, <span class="hljs-keyword">given</span>}
+<span class="hljs-keyword">import</span> ba.sake.validson.<span class="hljs-type">Validator</span>
+<span class="hljs-keyword">import</span> ba.sake.sharaf.{*, <span class="hljs-keyword">given</span>}
+<span class="hljs-keyword">import</span> ba.sake.sharaf.<span class="hljs-type">TypedPath</span>.*
+<span class="hljs-keyword">import</span> ba.sake.sharaf.potateh.<span class="hljs-type">PotatehSharafServer</span>
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Paging</span>(<span class="hljs-params">page: <span class="hljs-type">Int</span> = 1, size: <span class="hljs-type">Int</span> = 10</span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>:
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">offset</span></span>: <span class="hljs-type">Long</span> = (page - <span class="hljs-number">1</span>L) * size
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Paging</span></span>:
+  <span class="hljs-keyword">given</span> <span class="hljs-type">Validator</span>[<span class="hljs-type">Paging</span>] = <span class="hljs-type">Validator</span>.derived[<span class="hljs-type">Paging</span>].min(_.page, <span class="hljs-number">1</span>).between(_.size, <span class="hljs-number">1</span>, <span class="hljs-number">100</span>)
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ProductQuery</span>(<span class="hljs-params">q: <span class="hljs-type">String</span> = "", @flatten paging: <span class="hljs-type">Paging</span> = <span class="hljs-type">Paging</span>(</span>)) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>:
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">withPage</span></span>(page: <span class="hljs-type">Int</span>): <span class="hljs-type">ProductQuery</span> = copy(paging = paging.copy(page = page))
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">ProductQuery</span></span>:
+  <span class="hljs-keyword">given</span> <span class="hljs-type">Validator</span>[<span class="hljs-type">ProductQuery</span>] = <span class="hljs-type">Validator</span>.derived[<span class="hljs-type">ProductQuery</span>]
+
+<span class="hljs-keyword">val</span> <span class="hljs-type">Products</span> = root / <span class="hljs-string">"products"</span> ? query[<span class="hljs-type">ProductQuery</span>]
+
+<span class="hljs-keyword">val</span> ds = org.h2.jdbcx.<span class="hljs-type">JdbcDataSource</span>()
+ds.setUrl(<span class="hljs-string">"jdbc:h2:mem:paging;DB_CLOSE_DELAY=-1"</span>)
+<span class="hljs-keyword">val</span> ctx = <span class="hljs-keyword">new</span> <span class="hljs-type">SqueryContext</span>(ds)
+ctx.runTransaction {
+  <span class="hljs-string">sql"CREATE TABLE products(id INT PRIMARY KEY, name VARCHAR NOT NULL)"</span>.update()
+  <span class="hljs-keyword">for</span> id &lt;- <span class="hljs-number">1</span> to <span class="hljs-number">95</span> <span class="hljs-keyword">do</span>
+    <span class="hljs-keyword">val</span> name = <span class="hljs-keyword">if</span> id % <span class="hljs-number">2</span> == <span class="hljs-number">0</span> <span class="hljs-keyword">then</span> <span class="hljs-string">s"Red pen <span class="hljs-subst">$id</span>"</span> <span class="hljs-keyword">else</span> <span class="hljs-string">s"Blue pen <span class="hljs-subst">$id</span>"</span>
+    <span class="hljs-string">sql"INSERT INTO products(id, name) VALUES (<span class="hljs-subst">$id</span>, <span class="hljs-subst">$name</span>)"</span>.insert()
+}
+
+<span class="hljs-comment">/** The products of one page, and whether there is a next page. */</span>
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">findProducts</span></span>(search: <span class="hljs-type">ProductQuery</span>): (names: <span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>], hasNext: <span class="hljs-type">Boolean</span>) =
+  <span class="hljs-keyword">val</span> limit = search.paging.size + <span class="hljs-number">1</span> <span class="hljs-comment">// one more row tells whether there is a next page</span>
+  <span class="hljs-keyword">val</span> names = ctx.run {
+    <span class="hljs-string">sql""</span><span class="hljs-string">"
+      SELECT name FROM products
+      WHERE LOCATE(LOWER(${search.q}), LOWER(name)) &gt; 0
+      ORDER BY id
+      LIMIT $limit OFFSET ${search.paging.offset}
+    "</span><span class="hljs-string">""</span>.readValues[<span class="hljs-type">String</span>]()
+  }
+  (names = names.take(search.paging.size), hasNext = names.size &gt; search.paging.size)
+
+<span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Products</span>(_) =&gt; <span class="hljs-comment">// the path matches; read the query again, with validation</span>
+    <span class="hljs-keyword">val</span> search = <span class="hljs-type">Request</span>.current.queryParamsValidated[<span class="hljs-type">ProductQuery</span>]
+    <span class="hljs-keyword">val</span> found = findProducts(search)
+    <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">ProductsView</span>(search, found.names, found.hasNext))
+
+<span class="hljs-type">PotatehSharafServer</span>(routes, host = <span class="hljs-string">"localhost"</span>, port = <span class="hljs-number">8181</span>).start()
+
+println(<span class="hljs-string">"Server started at http://localhost:8181/products"</span>)
+
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">ProductsView</span></span>(search: <span class="hljs-type">ProductQuery</span>, names: <span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>], hasNext: <span class="hljs-type">Boolean</span>) =
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">link</span></span>(page: <span class="hljs-type">Int</span>, text: <span class="hljs-type">String</span>) =
+    <span class="hljs-string">html""</span><span class="hljs-string">"&lt;a href="</span>${<span class="hljs-type">Products</span>.url(search.withPage(page))}<span class="hljs-string">"&gt;${text}&lt;/a&gt;"</span><span class="hljs-string">""</span>
+  <span class="hljs-keyword">val</span> page = search.paging.page
+  <span class="hljs-keyword">val</span> previousLink = <span class="hljs-type">Option</span>.when(page &gt; <span class="hljs-number">1</span>)(link(page - <span class="hljs-number">1</span>, <span class="hljs-string">"Previous"</span>))
+  <span class="hljs-keyword">val</span> nextLink = <span class="hljs-type">Option</span>.when(hasNext)(link(page + <span class="hljs-number">1</span>, <span class="hljs-string">"Next"</span>))
+  <span class="hljs-string">html""</span><span class="hljs-string">"
+    &lt;!DOCTYPE html&gt;
+    &lt;html&gt;
+    &lt;body&gt;
+      &lt;form action="</span>/<span class="hljs-string">products"&gt;
+        &lt;input name="</span><span class="hljs-string">q" value="</span>${search.q}<span class="hljs-string">"&gt;
+        &lt;button&gt;Search&lt;/button&gt;
+      &lt;/form&gt;
+      &lt;ul&gt;${names.map(name =&gt; html"</span>&lt;li&gt;${name}&lt;/li&gt;<span class="hljs-string">")}&lt;/ul&gt;
+      ${previousLink} ${nextLink}
+    &lt;/body&gt;
+    &lt;/html&gt;
+  "</span><span class="hljs-string">""</span>
+</code></pre>
+     <!-- example:end -->
+     <p>Run it with <code>scala paging.sc</code> and go to <a href="http://localhost:8181/products">http://localhost:8181/products</a>.</p>
+     <h2 id="how-does-it-work">How does it work?<a href="#how-does-it-work" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><strong><code>Paging</code> is reusable.</strong> With <code>@flatten</code> its fields are in the URL without a prefix: <code>?q=red&amp;page=2&amp;size=20</code>. Add it to the query class of every list. See <a href="https://sake92.github.io/sharaf/howtos/query-params.html#how-to-share-query-parameters-without-a-prefix">shared query parameters</a>.</li>
+      <li><strong>The page size has a limit.</strong> <code>queryParamsValidated</code> rejects <code>?size=1000000</code> with a <code>422</code>, so nobody can load the whole table with one request.</li>
+      <li><strong>Links keep the search.</strong> <code>Products.url(...)</code> writes the whole query, so the next page has the same <code>q</code>. The path and its parameters are defined once, in <code>Products</code>. See <a href="https://sake92.github.io/sharaf/howtos/routes.html#how-to-build-links-that-cannot-break">links that cannot break</a>.</li>
+      <li><strong>There is no count query.</strong> Reading one row more than the page needs tells whether there is a next page. To show "page 2 of 10", run a <code>SELECT COUNT(*)</code> with the same <code>WHERE</code> too.</li>
+      <li><strong>The order is fixed.</strong> Without an <code>ORDER BY</code> on a unique column, a row can show up on two pages or on none.</li>
+     </ul>
+     <h2 id="what-if-there-are-many-pages">What if there are many pages?<a href="#what-if-there-are-many-pages" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>The database still reads and skips all the rows before <code>OFFSET</code>, so far pages of a large table are slow. If users only go to the next page, continue after the last row they have seen instead:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">sql"SELECT id, name FROM products WHERE id &gt; <span class="hljs-subst">${lastSeenId}</span> ORDER BY id LIMIT <span class="hljs-subst">$limit</span>"</span>
+</code></pre>
+     <p>To send all rows at once, for an export, see <a href="https://sake92.github.io/sharaf/howtos/downloads.html#how-to-stream-many-json-values">stream many JSON values</a>.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/sharaf/howtos/iron-query-params.html">⬅️ Iron Query Parameters</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/forms.html">Forms ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#paging-and-filtering">Paging and Filtering</a>
+         <ul>
+          <li><a href="#how-does-it-work">How does it work?</a></li>
+          <li><a href="#what-if-there-are-many-pages">What if there are many pages?</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <style>
+  body > footer.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+  }
+
+  .site-footer__identity {
+    display: grid;
+    gap: .1rem;
+  }
+
+  .site-footer__identity strong {
+    color: var(--pico-color);
+    font-size: 1rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: .7rem;
+    background: var(--pico-card-background-color);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+  }
+
+  .site-footer__links a:hover {
+    border-color: var(--pico-primary);
+    background: var(--pico-secondary-background);
+    color: var(--pico-color);
+    transform: translateY(-2px);
+  }
+
+  .site-footer__links a:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 3px;
+  }
+
+  .site-footer__links svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+  }
+
+  .site-footer__links a[href*="discord"] svg {
+    color: #5865f2;
+  }
+
+  @media (max-width: 600px) {
+    body > footer.site-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__links a { transition: none; }
+    .site-footer__links a:hover { transform: none; }
+  }
+</style>
+  <footer class="pico container site-footer">
+   <div class="site-footer__identity">
+    <strong>Sharaf</strong> <span>Scala 3 web framework</span>
+   </div>
+   <nav class="site-footer__links" aria-label="Community links">
+    <a href="https://github.com/sake92/sharaf" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23A10.94 10.94 0 0 1 12.03 5.79c1.02 0 2.04.135 3 .405 2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.595 21.795 24 17.31 24 12 24 5.37 18.63 0 12 0Z" />
+     </svg> 
+     <span>GitHub</span> 
+    </a> <a href="https://discord.gg/g9KVY3WkMG" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19.73 5.29a17.4 17.4 0 0 0-4.27-1.32 12.1 12.1 0 0 0-.55 1.12 16.1 16.1 0 0 0-4.82 0 12.1 12.1 0 0 0-.55-1.12 17.4 17.4 0 0 0-4.27 1.32C2.57 9.29 1.84 13.2 2.2 17.05a17.7 17.7 0 0 0 5.23 2.67c.42-.57.8-1.17 1.12-1.8a11 11 0 0 1-1.7-.82c.14-.1.27-.21.4-.32 3.28 1.54 6.83 1.54 10.07 0 .13.11.26.22.4.32-.54.32-1.11.59-1.7.82.32.63.7 1.23 1.12 1.8a17.7 17.7 0 0 0 5.24-2.67c.42-4.46-.72-8.34-3.1-11.76ZM8.94 14.68c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Zm6.12 0c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Z" />
+     </svg> 
+     <span>Discord</span> 
+    </a>
+   </nav>
+  </footer>
+  <script src="https://context7.com/widget.js" data-library="/sake92/sharaf" data-color="#059669" data-position="bottom-right" async></script>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/sharaf/scripts/code-copy.js"></script>
+ </body>
+</html>

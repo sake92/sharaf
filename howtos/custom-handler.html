@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Sharaf How To Write and Combine Handlers">
+  <title>Custom Handlers | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/howtos/custom-handler.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Custom Handlers">
+  <meta property="og:description" content="Sharaf How To Write and Combine Handlers">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/howtos/custom-handler.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Custom Handlers">
+  <meta name="twitter:description" content="Sharaf How To Write and Combine Handlers">
+  <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/sharaf/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/sharaf/">Sharaf Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/sharaf/tutorials">Tutorials</a> <a href="https://sake92.github.io/sharaf/howtos">How-Tos</a> <a href="https://sake92.github.io/sharaf/reference">Reference</a> <a href="https://sake92.github.io/sharaf/philosophy">Philosophy</a>
+    </div>
+    <form action="https://sake92.github.io/sharaf/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="custom-handlers">Custom Handlers<a href="#custom-handlers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>A <code>SharafHandler</code> takes a request and returns a response. Handlers that wrap another handler do what other frameworks call middleware: they run code before and after your routes.</p>
+     <h2 id="how-to-write-a-handler">How to write a handler?<a href="#how-to-write-a-handler" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>This one adds a header to every response:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">version</span></span>(next: <span class="hljs-type">SharafHandler</span>): <span class="hljs-type">SharafHandler</span> = context =&gt;
+  next.handle(context).settingHeader(<span class="hljs-string">"X-App-Version"</span>, <span class="hljs-string">"1.2.0"</span>)
+</code></pre>
+     <p>This one answers some requests itself, without calling <code>next</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> sttp.model.<span class="hljs-type">StatusCode</span>
+
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">requireApiKey</span></span>(next: <span class="hljs-type">SharafHandler</span>, key: <span class="hljs-type">String</span>): <span class="hljs-type">SharafHandler</span> = context =&gt;
+  <span class="hljs-keyword">val</span> isApi = context.params.path.segments.headOption.contains(<span class="hljs-string">"api"</span>)
+  <span class="hljs-keyword">val</span> sentKey = context.request.headers.get(<span class="hljs-type">HttpString</span>(<span class="hljs-string">"X-Api-Key"</span>)).flatMap(_.headOption)
+  <span class="hljs-keyword">if</span> isApi &amp;&amp; !sentKey.contains(key) <span class="hljs-keyword">then</span> <span class="hljs-type">Response</span>.withBody(<span class="hljs-string">"Invalid API key"</span>).withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">Unauthorized</span>)
+  <span class="hljs-keyword">else</span> next.handle(context)
+</code></pre>
+     <p><code>context.params</code> has the <code>method</code> and <code>path</code>, and <code>context.request</code> is what <code>Request.current</code> returns in a route.</p>
+     <h2 id="how-to-use-it">How to use it?<a href="#how-to-use-it" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Wrap the routes, and pass the result to the server instead of the routes:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> handler = version(
+  <span class="hljs-type">SharafHandler</span>.exceptions(
+    requireApiKey(<span class="hljs-type">SharafHandler</span>.routes(routes), key = apiKey)
+  )
+)
+
+<span class="hljs-type">PotatehSharafServer</span>(handler, host = <span class="hljs-string">"localhost"</span>, port = <span class="hljs-number">8181</span>).start()
+</code></pre>
+     <p><code>PotatehSharafServer(routes, ...)</code> handles exceptions for you. When you pass a handler, add <code>SharafHandler.exceptions</code> yourself, with <code>ExceptionMapper.json</code> for a JSON API.</p>
+     <h2 id="in-what-order-to-combine-handlers">In what order to combine handlers?<a href="#in-what-order-to-combine-handlers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>The outermost handler sees the request first and the response last. Use only the ones you need, in this order:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> handler =
+  <span class="hljs-type">SharafHandler</span>.accessLog(
+    <span class="hljs-type">SharafHandler</span>.securityHeaders(
+      <span class="hljs-type">SharafHandler</span>.cors(
+        <span class="hljs-type">SharafHandler</span>.gzip(
+          <span class="hljs-type">SharafHandler</span>.sessions(
+            <span class="hljs-type">SharafHandler</span>.exceptions(
+              <span class="hljs-type">SharafHandler</span>.csrf(
+                <span class="hljs-type">SharafHandler</span>.routes(routes)
+              )
+            )
+          )
+        ),
+        corsSettings
+      )
+    )
+  )
+</code></pre>
+     <ul>
+      <li><code>accessLog</code> is outermost, so it logs the final status and the whole duration.</li>
+      <li><code>securityHeaders</code>, <code>cors</code> and <code>gzip</code> are outside <code>exceptions</code>, so they apply to error responses too.</li>
+      <li><code>sessions</code> is outside <code>exceptions</code>, so session changes are saved even when a route fails, and outside <code>csrf</code>, which reads the token from the session.</li>
+      <li><code>exceptions</code> is outside <code>csrf</code> and <code>routes</code>, because both report errors by throwing.</li>
+     </ul>
+     <p>With <code>sharaf-pac4j</code>, <code>Pac4jSecurityHandler</code> takes the place of <code>sessions</code>.</p>
+     <p>An exception thrown outside <code>exceptions</code>, for example by your own handler, is not turned into a response by your <code>ExceptionMapper</code>. Put a handler that can throw inside it.</p>
+     <p>The <a href="https://sake92.github.io/sharaf/reference/handlers.html">handlers reference</a> lists all built-in handlers.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/sharaf/howtos/exception-handler.html">⬅️ Exception Handler</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/authorization.html">Authorization ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#custom-handlers">Custom Handlers</a>
+         <ul>
+          <li><a href="#how-to-write-a-handler">How to write a handler?</a></li>
+          <li><a href="#how-to-use-it">How to use it?</a></li>
+          <li><a href="#in-what-order-to-combine-handlers">In what order to combine handlers?</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <style>
+  body > footer.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+  }
+
+  .site-footer__identity {
+    display: grid;
+    gap: .1rem;
+  }
+
+  .site-footer__identity strong {
+    color: var(--pico-color);
+    font-size: 1rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: .7rem;
+    background: var(--pico-card-background-color);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+  }
+
+  .site-footer__links a:hover {
+    border-color: var(--pico-primary);
+    background: var(--pico-secondary-background);
+    color: var(--pico-color);
+    transform: translateY(-2px);
+  }
+
+  .site-footer__links a:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 3px;
+  }
+
+  .site-footer__links svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+  }
+
+  .site-footer__links a[href*="discord"] svg {
+    color: #5865f2;
+  }
+
+  @media (max-width: 600px) {
+    body > footer.site-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__links a { transition: none; }
+    .site-footer__links a:hover { transform: none; }
+  }
+</style>
+  <footer class="pico container site-footer">
+   <div class="site-footer__identity">
+    <strong>Sharaf</strong> <span>Scala 3 web framework</span>
+   </div>
+   <nav class="site-footer__links" aria-label="Community links">
+    <a href="https://github.com/sake92/sharaf" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23A10.94 10.94 0 0 1 12.03 5.79c1.02 0 2.04.135 3 .405 2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.595 21.795 24 17.31 24 12 24 5.37 18.63 0 12 0Z" />
+     </svg> 
+     <span>GitHub</span> 
+    </a> <a href="https://discord.gg/g9KVY3WkMG" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19.73 5.29a17.4 17.4 0 0 0-4.27-1.32 12.1 12.1 0 0 0-.55 1.12 16.1 16.1 0 0 0-4.82 0 12.1 12.1 0 0 0-.55-1.12 17.4 17.4 0 0 0-4.27 1.32C2.57 9.29 1.84 13.2 2.2 17.05a17.7 17.7 0 0 0 5.23 2.67c.42-.57.8-1.17 1.12-1.8a11 11 0 0 1-1.7-.82c.14-.1.27-.21.4-.32 3.28 1.54 6.83 1.54 10.07 0 .13.11.26.22.4.32-.54.32-1.11.59-1.7.82.32.63.7 1.23 1.12 1.8a17.7 17.7 0 0 0 5.24-2.67c.42-4.46-.72-8.34-3.1-11.76ZM8.94 14.68c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Zm6.12 0c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Z" />
+     </svg> 
+     <span>Discord</span> 
+    </a>
+   </nav>
+  </footer>
+  <script src="https://context7.com/widget.js" data-library="/sake92/sharaf" data-color="#059669" data-position="bottom-right" async></script>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/sharaf/scripts/code-copy.js"></script>
+ </body>
+</html>

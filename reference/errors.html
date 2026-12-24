@@ -59,20 +59,32 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       </thead>
       <tbody>
        <tr>
-        <td><code>NotFoundException</code></td>
-        <td>404</td>
+        <td>Query, JSON, or form parsing failure</td>
+        <td>400</td>
        </tr>
        <tr>
-        <td><code>RejectedException</code></td>
+        <td><code>BadRequestException(msg)</code>, also for malformed URLs and bodies</td>
+        <td>400</td>
+       </tr>
+       <tr>
+        <td><code>RejectedException(msg)</code></td>
         <td>403</td>
        </tr>
        <tr>
-        <td><code>MethodNotAllowedException</code></td>
+        <td><code>NotFoundException(resource)</code></td>
+        <td>404</td>
+       </tr>
+       <tr>
+        <td><code>MethodNotAllowedException(msg)</code></td>
         <td>405</td>
        </tr>
        <tr>
-        <td>Query, JSON, or form parsing failure</td>
-        <td>400</td>
+        <td><code>PayloadTooLargeException(msg)</code>, for a body over the <a href="https://sake92.github.io/sharaf/reference/request.html#body-size-limits">size limits</a></td>
+        <td>413</td>
+       </tr>
+       <tr>
+        <td><code>UnsupportedMediaTypeException(msg)</code>, for a form with another content type</td>
+        <td>415</td>
        </tr>
        <tr>
         <td>Validation failure</td>
@@ -82,10 +94,16 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td>Other nonfatal exception</td>
         <td>500</td>
        </tr>
+       <tr>
+        <td><code>UnsupportedMethodException(method)</code>, for an HTTP method Sharaf does not know</td>
+        <td>501</td>
+       </tr>
       </tbody>
      </table>
+     <p>The exceptions are in <code>ba.sake.sharaf.exceptions</code>, and you can throw them from your code. Their message is sent to the client. For exceptions with status 500 only <code>Server error</code> is sent, and the exception is logged.</p>
+     <p>A request that matches no route is not an exception: the <code>notFoundHandler</code> answers it, with a plain text 404 by default.</p>
      <p>The JSON mapper's problem details include <code>status</code>, <code>title</code>, <code>detail</code>, <code>type</code>, <code>instance</code>, and <code>invalidArguments</code>. Unhandled errors use a generic server error response.</p>
-     <p>See <a href="https://sake92.github.io/sharaf/howtos/exception-handler.html">custom exception handlers</a>.</p>
+     <p>See <a href="https://sake92.github.io/sharaf/howtos/error-responses.html">error responses</a> and <a href="https://sake92.github.io/sharaf/howtos/exception-handler.html">custom exception handlers</a>.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/reference/response.html">⬅️ Response</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/reference/servers.html">Servers and platforms ➡️</a>
      </div>

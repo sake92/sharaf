@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Sharaf How To Call Another HTTP API">
+  <title>Call Another API | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/howtos/call-api.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Call Another API">
+  <meta property="og:description" content="Sharaf How To Call Another HTTP API">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/howtos/call-api.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Call Another API">
+  <meta name="twitter:description" content="Sharaf How To Call Another HTTP API">
+  <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/sharaf/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/sharaf/">Sharaf Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/sharaf/tutorials">Tutorials</a> <a href="https://sake92.github.io/sharaf/howtos">How-Tos</a> <a href="https://sake92.github.io/sharaf/reference">Reference</a> <a href="https://sake92.github.io/sharaf/philosophy">Philosophy</a>
+    </div>
+    <form action="https://sake92.github.io/sharaf/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="call-another-api">Call Another API<a href="#call-another-api" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Use <a href="https://sttp.softwaremill.com/en/stable/">sttp client</a> to send HTTP requests from your application. The <code>tupson-sttp</code> module adds JSON bodies that use the same <code>JsonRW</code> as your routes.</p>
+     <p>If the other API has an OpenAPI contract, <a href="https://sake92.github.io/sharaf/tutorials/openapi.html">OpenApi4s can generate the client</a> for you.</p>
+     <p>Create a file <code>call_api.sc</code> and paste this code into it. It also starts a small API to call, so it runs on its own:</p>
+     <!-- example:start examples/scala-cli/call_api.sc -->
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.26.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::tupson-sttp:0.37.0</span>
+
+<span class="hljs-keyword">import</span> scala.concurrent.duration.*
+<span class="hljs-keyword">import</span> sttp.client4.{<span class="hljs-type">BackendOptions</span>, <span class="hljs-type">DefaultSyncBackend</span>, <span class="hljs-type">SttpClientException</span>, <span class="hljs-type">SyncBackend</span>}
+<span class="hljs-keyword">import</span> sttp.model.<span class="hljs-type">StatusCode</span>
+<span class="hljs-keyword">import</span> ba.sake.querson.<span class="hljs-type">QueryStringRW</span>
+<span class="hljs-keyword">import</span> ba.sake.tupson.<span class="hljs-type">JsonRW</span>
+<span class="hljs-keyword">import</span> ba.sake.sharaf.*
+<span class="hljs-keyword">import</span> ba.sake.sharaf.exceptions.<span class="hljs-type">ProblemDetails</span>
+<span class="hljs-keyword">import</span> ba.sake.sharaf.potateh.<span class="hljs-type">PotatehSharafServer</span>
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Book</span>(<span class="hljs-params">title: <span class="hljs-type">String</span>, year: <span class="hljs-type">Int</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">BookQuery</span>(<span class="hljs-params">author: <span class="hljs-type">String</span>, page: <span class="hljs-type">Int</span> = 1</span>) <span class="hljs-title">derives</span> <span class="hljs-title">QueryStringRW</span></span>
+
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">BooksClient</span>(<span class="hljs-params">baseUrl: <span class="hljs-type">String</span>, backend: <span class="hljs-type">SyncBackend</span></span>)</span>:
+  <span class="hljs-comment">// imported only here, because sttp and Sharaf both have a Request and a Response</span>
+  <span class="hljs-keyword">import</span> sttp.client4.*
+  <span class="hljs-keyword">import</span> ba.sake.sttp.tupson.*
+
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">search</span></span>(query: <span class="hljs-type">BookQuery</span>): <span class="hljs-type">Seq</span>[<span class="hljs-type">Book</span>] =
+    basicRequest
+      .get(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/books"</span>.addParams(query.toSttpQuery()))
+      .readTimeout(<span class="hljs-number">5.</span>seconds)
+      .response(asJsonOrFail[<span class="hljs-type">Seq</span>[<span class="hljs-type">Book</span>]])
+      .send(backend)
+      .body
+
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">add</span></span>(book: <span class="hljs-type">Book</span>): <span class="hljs-type">Book</span> =
+    basicRequest
+      .post(<span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/books"</span>)
+      .body(asJson(book))
+      .readTimeout(<span class="hljs-number">5.</span>seconds)
+      .response(asJsonOrFail[<span class="hljs-type">Book</span>])
+      .send(backend)
+      .body
+
+<span class="hljs-comment">// stands in for the other API, so that the example runs on its own</span>
+<span class="hljs-keyword">val</span> booksApi = <span class="hljs-type">PotatehSharafServer</span>(
+  <span class="hljs-type">Routes</span>:
+    <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"books"</span>) =&gt;
+      <span class="hljs-keyword">val</span> query = <span class="hljs-type">Request</span>.current.queryParams[<span class="hljs-type">BookQuery</span>]
+      <span class="hljs-keyword">if</span> query.author == <span class="hljs-string">"slow"</span> <span class="hljs-keyword">then</span> <span class="hljs-type">Thread</span>.sleep(<span class="hljs-number">6000</span>)
+      <span class="hljs-keyword">if</span> query.author == <span class="hljs-string">"broken"</span> <span class="hljs-keyword">then</span> <span class="hljs-keyword">throw</span> <span class="hljs-type">RuntimeException</span>(<span class="hljs-string">"broken"</span>)
+      <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">Seq</span>(<span class="hljs-type">Book</span>(<span class="hljs-string">s"A book by <span class="hljs-subst">${query.author}</span>"</span>, <span class="hljs-number">1945</span>)))
+    <span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"books"</span>) =&gt;
+      <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">Request</span>.current.bodyJson[<span class="hljs-type">Book</span>])
+  ,
+  host = <span class="hljs-string">"localhost"</span>,
+  port = <span class="hljs-number">8182</span>
+)
+booksApi.start()
+
+<span class="hljs-comment">// create one backend when the application starts, and share it</span>
+<span class="hljs-keyword">val</span> backend = <span class="hljs-type">DefaultSyncBackend</span>(<span class="hljs-type">BackendOptions</span>.connectionTimeout(<span class="hljs-number">2.</span>seconds))
+<span class="hljs-keyword">val</span> books = <span class="hljs-type">BooksClient</span>(<span class="hljs-string">"http://localhost:8182"</span>, backend)
+
+<span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"authors"</span>, author) =&gt;
+    <span class="hljs-type">Response</span>.withBody(books.search(<span class="hljs-type">BookQuery</span>(author)))
+  <span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"books"</span>) =&gt;
+    <span class="hljs-type">Response</span>.withBody(books.add(<span class="hljs-type">Request</span>.current.bodyJson[<span class="hljs-type">Book</span>]))
+
+<span class="hljs-keyword">val</span> upstreamErrors: <span class="hljs-type">ExceptionMapper</span> = {
+  <span class="hljs-keyword">case</span> e: <span class="hljs-type">SttpClientException</span>.<span class="hljs-type">TimeoutException</span> =&gt;
+    scribe.warn(<span class="hljs-string">"The books API is too slow"</span>, e)
+    <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">ProblemDetails</span>(<span class="hljs-number">504</span>, <span class="hljs-string">"The books API is too slow"</span>)).withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">GatewayTimeout</span>)
+  <span class="hljs-keyword">case</span> e: <span class="hljs-type">SttpClientException</span> =&gt;
+    scribe.warn(<span class="hljs-string">"The books API failed"</span>, e)
+    <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">ProblemDetails</span>(<span class="hljs-number">502</span>, <span class="hljs-string">"The books API failed"</span>)).withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">BadGateway</span>)
+}
+
+<span class="hljs-type">PotatehSharafServer</span>(
+  routes,
+  host = <span class="hljs-string">"localhost"</span>,
+  port = <span class="hljs-number">8181</span>,
+  exceptionMapper = upstreamErrors.orElse(<span class="hljs-type">ExceptionMapper</span>.json)
+).start()
+
+println(<span class="hljs-string">"Server started at http://localhost:8181"</span>)
+</code></pre>
+     <!-- example:end -->
+     <p>Run it with <code>scala call_api.sc</code>, then try:</p>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">curl http://localhost:8181/authors/Orwell   <span class="hljs-comment"># 200</span>
+curl http://localhost:8181/authors/broken   <span class="hljs-comment"># 502, the other API failed</span>
+curl http://localhost:8181/authors/slow     <span class="hljs-comment"># 504, after 5 seconds</span>
+</code></pre>
+     <h2 id="how-to-avoid-the-name-clash-with-sharaf">How to avoid the name clash with Sharaf?<a href="#how-to-avoid-the-name-clash-with-sharaf" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Both <code>sttp.client4.*</code> and <code>ba.sake.sharaf.*</code> have a <code>Request</code> and a <code>Response</code>. Put the calls in a class of their own, like <code>BooksClient</code>, and import sttp inside it or in a separate file. Your routes then also stay free of HTTP details.</p>
+     <h2 id="how-to-send-query-parameters">How to send query parameters?<a href="#how-to-send-query-parameters" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Write them as a case class with a <code>QueryStringRW</code>, as for your own routes, and add them with <code>toSttpQuery()</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">uri"<span class="hljs-subst">$baseUrl</span>/books"</span>.addParams(<span class="hljs-type">BookQuery</span>(<span class="hljs-string">"Orwell"</span>, page = <span class="hljs-number">2</span>).toSttpQuery())
+<span class="hljs-comment">// http://localhost:8182/books?author=Orwell&amp;page=2</span>
+</code></pre>
+     <p>Sequences are written as <code>tags[0]=a&amp;tags[1]=b</code> by default. If the other API expects <code>tags=a&amp;tags=b</code>, pass options:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.{<span class="hljs-type">SeqWriteMode</span>, <span class="hljs-type">WriteOptions</span>}
+
+query.toSttpQuery(<span class="hljs-type">WriteOptions</span>.<span class="hljs-keyword">default</span>.withSeqWriteMode(<span class="hljs-type">SeqWriteMode</span>.<span class="hljs-type">NoBrackets</span>))
+</code></pre>
+     <p>Values inside <code>uri"..."</code> are encoded for you, so never build URLs by joining strings.</p>
+     <h2 id="how-to-handle-errors">How to handle errors?<a href="#how-to-handle-errors" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>asJsonOrFail</code> throws when the status is not 2xx or the JSON does not match. Connection problems and timeouts throw too. All of them are <code>SttpClientException</code>s, so one <code>ExceptionMapper</code> can turn them into <code>502</code> and <code>504</code> responses, as in the example. Without it they are a <code>500</code>.</p>
+     <p>When an error is an expected result, such as a <code>404</code> for an unknown book, use <code>asJson</code>, which returns an <code>Either</code>.</p>
+     <h2 id="how-to-set-timeouts">How to set timeouts?<a href="#how-to-set-timeouts" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>By default sttp waits 30 seconds for a connection and one minute for a response, and your user waits just as long. Set shorter limits: <code>connectionTimeout</code> on the backend, and <code>readTimeout</code> on each request.</p>
+     <p>Create one backend for the whole application, because it keeps connections open to reuse them. In tests, start a small Sharaf server on port <code>0</code> as the other API, and pass its URL to the client. See <a href="https://sake92.github.io/sharaf/tutorials/tests.html">tests</a>.</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/sharaf/howtos/downloads.html">⬅️ Downloads and Streaming</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/scalatags-hepek.html">Scalatags and Hepek ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#call-another-api">Call Another API</a>
+         <ul>
+          <li><a href="#how-to-avoid-the-name-clash-with-sharaf">How to avoid the name clash with Sharaf?</a></li>
+          <li><a href="#how-to-send-query-parameters">How to send query parameters?</a></li>
+          <li><a href="#how-to-handle-errors">How to handle errors?</a></li>
+          <li><a href="#how-to-set-timeouts">How to set timeouts?</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <style>
+  body > footer.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+  }
+
+  .site-footer__identity {
+    display: grid;
+    gap: .1rem;
+  }
+
+  .site-footer__identity strong {
+    color: var(--pico-color);
+    font-size: 1rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: .7rem;
+    background: var(--pico-card-background-color);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+  }
+
+  .site-footer__links a:hover {
+    border-color: var(--pico-primary);
+    background: var(--pico-secondary-background);
+    color: var(--pico-color);
+    transform: translateY(-2px);
+  }
+
+  .site-footer__links a:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 3px;
+  }
+
+  .site-footer__links svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+  }
+
+  .site-footer__links a[href*="discord"] svg {
+    color: #5865f2;
+  }
+
+  @media (max-width: 600px) {
+    body > footer.site-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__links a { transition: none; }
+    .site-footer__links a:hover { transform: none; }
+  }
+</style>
+  <footer class="pico container site-footer">
+   <div class="site-footer__identity">
+    <strong>Sharaf</strong> <span>Scala 3 web framework</span>
+   </div>
+   <nav class="site-footer__links" aria-label="Community links">
+    <a href="https://github.com/sake92/sharaf" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23A10.94 10.94 0 0 1 12.03 5.79c1.02 0 2.04.135 3 .405 2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.595 21.795 24 17.31 24 12 24 5.37 18.63 0 12 0Z" />
+     </svg> 
+     <span>GitHub</span> 
+    </a> <a href="https://discord.gg/g9KVY3WkMG" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19.73 5.29a17.4 17.4 0 0 0-4.27-1.32 12.1 12.1 0 0 0-.55 1.12 16.1 16.1 0 0 0-4.82 0 12.1 12.1 0 0 0-.55-1.12 17.4 17.4 0 0 0-4.27 1.32C2.57 9.29 1.84 13.2 2.2 17.05a17.7 17.7 0 0 0 5.23 2.67c.42-.57.8-1.17 1.12-1.8a11 11 0 0 1-1.7-.82c.14-.1.27-.21.4-.32 3.28 1.54 6.83 1.54 10.07 0 .13.11.26.22.4.32-.54.32-1.11.59-1.7.82.32.63.7 1.23 1.12 1.8a17.7 17.7 0 0 0 5.24-2.67c.42-4.46-.72-8.34-3.1-11.76ZM8.94 14.68c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Zm6.12 0c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Z" />
+     </svg> 
+     <span>Discord</span> 
+    </a>
+   </nav>
+  </footer>
+  <script src="https://context7.com/widget.js" data-library="/sake92/sharaf" data-color="#059669" data-position="bottom-right" async></script>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/sharaf/scripts/code-copy.js"></script>
+ </body>
+</html>

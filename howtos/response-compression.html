@@ -59,7 +59,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p>Compression streams directly into the response body, so its compressed length is not known in advance. HTTP/1.1 servers can use chunked transfer encoding for those responses.</p>
      <p>The default gzip level is 6. Applications that prefer lower CPU use over smaller responses can select another level:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> settings = <span class="hljs-type">GzipSettings</span>.<span class="hljs-keyword">default</span>.withLevel(<span class="hljs-number">1</span>)
-<span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.gzip(<span class="hljs-type">SharafHandler</span>.routes(routes), settings)
+<span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.gzip(<span class="hljs-type">SharafHandler</span>.exceptions(<span class="hljs-type">SharafHandler</span>.routes(routes)), settings)
 </code></pre>
      <h2 id="brotli">Brotli<a href="#brotli" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Brotli (<code>br</code>) usually makes text and JSON responses noticeably smaller than gzip does: about 25–50% smaller than gzip level 6 on JSON responses of 1–80 KB at brotli's quality 4. On the JVM it is available from the optional <code>sharaf-brotli</code> module, which uses <a href="https://github.com/hyperxpro/Brotli4j">brotli4j</a>'s native encoder.</p>
@@ -67,7 +67,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.sharaf.brotli.<span class="hljs-type">Brotli</span>
 
 <span class="hljs-keyword">val</span> settings = <span class="hljs-type">CompressionSettings</span>.<span class="hljs-keyword">default</span>.withEncoders(<span class="hljs-type">Brotli</span>.encoder(), <span class="hljs-type">ContentEncoder</span>.gzip())
-<span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.compression(<span class="hljs-type">SharafHandler</span>.routes(routes), settings)
+<span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.compression(<span class="hljs-type">SharafHandler</span>.exceptions(<span class="hljs-type">SharafHandler</span>.routes(routes)), settings)
 </code></pre>
      <p>The default quality is 4. In <code>BrotliBenchmark</code> on JSON, it costs about as much CPU as gzip level 6 at 8 KB and half as much at 80 KB. Small responses cost more: about 1.6–2× gzip level 6 at 1–4 KB, because brotli's native encoder state cannot be reused, so each response creates its own. Quality 1 costs about as much as gzip level 1. Higher qualities compress better but slow down quickly; 11, brotli's own default, is meant for files compressed ahead of time, not for every response:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.sharaf.brotli.{<span class="hljs-type">Brotli</span>, <span class="hljs-type">BrotliSettings</span>}

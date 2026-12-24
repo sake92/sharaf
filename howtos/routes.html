@@ -133,6 +133,20 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     
 <span class="hljs-keyword">val</span> allRoutes = <span class="hljs-type">Routes</span>.merge(<span class="hljs-type">Seq</span>(<span class="hljs-keyword">new</span> <span class="hljs-type">MyController1</span>().routes, <span class="hljs-keyword">new</span> <span class="hljs-type">MyController2</span>().routes))
 </code></pre>
+     <h2 id="how-are-wrong-methods-answered">How are wrong methods answered?<a href="#how-are-wrong-methods-answered" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>With the routes <code>GET /cars</code> and <code>POST /cars</code>:</p>
+     <ul>
+      <li><code>PUT /cars</code> gets <code>405 Method Not Allowed</code> with the header <code>Allow: GET, POST, HEAD</code></li>
+      <li><code>HEAD /cars</code> is answered by the <code>GET</code> route, without the body</li>
+      <li><code>PUT /unknown</code> gets <code>404 Not Found</code></li>
+     </ul>
+     <p>This works after 0.26.0; earlier versions answer all three as an unknown path.</p>
+     <p>To find the allowed methods, Sharaf evaluates the patterns and guards of your routes again with other methods, but does not run the routes. Keep guards fast and free of side effects. A catch-all route such as <code>case GET -&gt; _</code> matches every path, so with it <code>POST /unknown</code> is a <code>405</code> too.</p>
+     <p>The <code>405</code> is a <code>MethodNotAllowedException</code>, so your <code>ExceptionMapper</code> can change it. If you build the handler yourself, wrap the routes with <code>SharafHandler.exceptions</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> handler = <span class="hljs-type">SharafHandler</span>.exceptions(<span class="hljs-type">SharafHandler</span>.routes(routes), <span class="hljs-type">ExceptionMapper</span>.json)
+<span class="hljs-type">PotatehSharafServer</span>(handler, host = <span class="hljs-string">"localhost"</span>, port = <span class="hljs-number">8181</span>).start()
+</code></pre>
+     <p>If your routes are split, combine them with <a href="#how-to-split-routes"><code>Routes.merge</code></a>, so all their methods are known.</p>
      <h2 id="how-to-build-links-that-cannot-break">How to build links that cannot break?<a href="#how-to-build-links-that-cannot-break" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Write a route's path once, as a <code>TypedPath</code>, and use it both in the routes and to build links. When the path changes, every link changes with it, and a link with a missing or wrongly typed value does not compile:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.querson.<span class="hljs-type">QueryStringRW</span>
@@ -169,7 +183,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      </ul>
      <p>Typed paths and plain <code>Path(...)</code> patterns can be mixed in the same <code>Routes</code>.</p>
      <div role="group">
-      <a role="button" href="https://sake92.github.io/sharaf/howtos/patch-requests.html">⬅️ PATCH Requests</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/upload-file.html">Upload File ➡️</a>
+      <span></span> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/read-request.html">Read the Request ➡️</a>
      </div>
     </div>
     <aside aria-label="On this page">
@@ -185,6 +199,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
           <li><a href="#how-to-bind-path-parameter-as-a-regex">How to bind path parameter as a regex?</a></li>
           <li><a href="#how-to-bind-a-custom-path-parameter">How to bind a custom path parameter?</a></li>
           <li><a href="#how-to-split-routes">How to split Routes?</a></li>
+          <li><a href="#how-are-wrong-methods-answered">How are wrong methods answered?</a></li>
           <li><a href="#how-to-build-links-that-cannot-break">How to build links that cannot break?</a></li>
          </ul></li>
        </ul>

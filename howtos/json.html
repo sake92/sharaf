@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Sharaf How To JSON">
+  <title>JSON | Sharaf Documentation</title>
+  <link rel="canonical" href="https://sake92.github.io/sharaf/howtos/json.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="JSON">
+  <meta property="og:description" content="Sharaf How To JSON">
+  <meta property="og:url" content="https://sake92.github.io/sharaf/howtos/json.html">
+  <meta property="og:site_name" content="Sharaf Documentation">
+  <meta property="og:locale" content="en">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="JSON">
+  <meta name="twitter:description" content="Sharaf How To JSON">
+  <link rel="shortcut icon" href="https://sake92.github.io/sharaf/images/favicon.png" type="image/png">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-dark.min.css" media="(prefers-color-scheme: dark)" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/a11y-light.min.css" media="(prefers-color-scheme: light), (prefers-color-scheme: no-preference)" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.conditional.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://sake92.github.io/sharaf/styles/default.css">
+ </head>
+ <body>
+  <header class="pico container">
+   <nav aria-label="Main navigation">
+    <a href="https://sake92.github.io/sharaf/">Sharaf Documentation</a>
+    <div>
+     <a href="https://sake92.github.io/sharaf/tutorials">Tutorials</a> <a href="https://sake92.github.io/sharaf/howtos">How-Tos</a> <a href="https://sake92.github.io/sharaf/reference">Reference</a> <a href="https://sake92.github.io/sharaf/philosophy">Philosophy</a>
+    </div>
+    <form action="https://sake92.github.io/sharaf/search/results.html" method="get" role="search">
+     <input name="q" type="search" placeholder="Search" aria-label="Search this site">
+    </form>
+   </nav>
+  </header>
+  <script>
+for (const link of document.querySelectorAll('body > header > nav > div > a')) {
+    const path = new URL(link.href).pathname.replace(/\/$/, '');
+    const current = window.location.pathname;
+    if (current === path || current.startsWith(path + '/')) link.setAttribute('aria-current', 'page');
+}
+</script>
+  <main class="pico container">
+   <div>
+    <div class="content">
+     <h1 id="json">JSON<a href="#json" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
+     <p>Sharaf reads and writes JSON with <a href="https://sake92.github.io/tupson/">Tupson</a>. See the <a href="https://sake92.github.io/sharaf/tutorials/json.html">JSON tutorial</a> for a complete API. The examples below use these imports:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.sharaf.*
+<span class="hljs-keyword">import</span> ba.sake.tupson.*
+</code></pre>
+     <h2 id="how-to-handle-optional-and-missing-fields">How to handle optional and missing fields?<a href="#how-to-handle-optional-and-missing-fields" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">NewCar</span>(<span class="hljs-params">
+    brand: <span class="hljs-type">String</span>,
+    nickname: <span class="hljs-type">Option</span>[<span class="hljs-type">String</span>],
+    tags: <span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>],
+    quantity: <span class="hljs-type">Int</span> = 1
+</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+</code></pre>
+     <p><code>{"brand": "Fiat"}</code> is read as <code>NewCar("Fiat", None, Seq(), 1)</code>:</p>
+     <ul>
+      <li>a field with a default uses the default when its key is missing</li>
+      <li>a missing <code>Option</code> is <code>None</code>, and a missing collection is empty</li>
+      <li>any other missing field is an error, answered with <code>400 Bad Request</code></li>
+     </ul>
+     <p>Unknown keys are ignored. <code>None</code> is written as <code>null</code>. To tell a missing key from <code>null</code>, see <a href="https://sake92.github.io/sharaf/howtos/patch-requests.html">PATCH requests</a>.</p>
+     <h2 id="how-to-use-an-enum">How to use an enum?<a href="#how-to-use-an-enum" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>An enum without fields is a JSON string:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">enum</span> <span class="hljs-type">Fuel</span> derives <span class="hljs-type">JsonRW</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Petrol</span>, <span class="hljs-type">Diesel</span>, <span class="hljs-type">Electric</span>
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Engine</span>(<span class="hljs-params">fuel: <span class="hljs-type">Fuel</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-comment">// {"fuel": "Diesel"}</span>
+</code></pre>
+     <h2 id="how-to-use-a-type-with-several-shapes">How to use a type with several shapes?<a href="#how-to-use-a-type-with-several-shapes" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Use an enum or sealed trait whose cases have fields. The case name is in the <code>@type</code> key, which <code>@discriminator</code> renames:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-meta">@discriminator</span>(<span class="hljs-string">"kind"</span>)
+<span class="hljs-keyword">enum</span> <span class="hljs-type">Payment</span> derives <span class="hljs-type">JsonRW</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Card</span>(number: <span class="hljs-type">String</span>)
+  <span class="hljs-keyword">case</span> <span class="hljs-type">Transfer</span>(iban: <span class="hljs-type">String</span>)
+
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Order</span>(<span class="hljs-params">item: <span class="hljs-type">String</span>, payment: <span class="hljs-type">Payment</span></span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+<span class="hljs-comment">// {"item": "book", "payment": {"kind": "Transfer", "iban": "BA39"}}</span>
+</code></pre>
+     <p>With a sealed trait, only the trait has a <code>JsonRW</code>. Return a case as the trait: <code>Response.withBody(circle: Shape)</code>.</p>
+     <h2 id="how-to-use-a-custom-type">How to use a custom type?<a href="#how-to-use-a-custom-type" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Map an existing instance. <code>emap</code> can reject a value with a message, and <code>bimap</code> maps it without a check:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Email</span>(<span class="hljs-params">value: <span class="hljs-type">String</span></span>)</span>
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Email</span></span>:
+  <span class="hljs-keyword">given</span> <span class="hljs-type">JsonRW</span>[<span class="hljs-type">Email</span>] = <span class="hljs-type">JsonRW</span>[<span class="hljs-type">String</span>].emap { s =&gt;
+    <span class="hljs-type">Either</span>.cond(s.contains('@'), <span class="hljs-type">Email</span>(s), <span class="hljs-string">"must contain @"</span>)
+  }(_.value)
+</code></pre>
+     <h2 id="how-to-return-json-without-a-class">How to return JSON without a class?<a href="#how-to-return-json-without-a-class" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Use a named tuple:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-type">Response</span>.withBody((id = <span class="hljs-number">1</span>, status = <span class="hljs-string">"created"</span>))
+<span class="hljs-comment">// {"id": 1, "status": "created"}</span>
+</code></pre>
+     <p>To read JSON whose structure you don't know, use <code>Request.current.bodyJsonRaw</code>. It returns a <code>Json</code> value; see <a href="https://sake92.github.io/tupson/reference/dynamic-json.html">dynamic JSON</a>.</p>
+     <h2 id="how-to-return-json-errors">How to return JSON errors?<a href="#how-to-return-json-errors" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Pass <code>exceptionMapper = ExceptionMapper.json</code> to the server. The body <code>{"brand": 1}</code> then gets <code>400 Bad Request</code> with:</p>
+     <pre><code class="language-json hljs" data-highlighted="yes"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">"status"</span><span class="hljs-punctuation">:</span> <span class="hljs-number">400</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"title"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"JSON parsing errors"</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"detail"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">""</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"type"</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"instance"</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">"invalidArguments"</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">"path"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"$.brand"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"reason"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"expected String, got 1"</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">"value"</span><span class="hljs-punctuation">:</span> <span class="hljs-string">"1"</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span>
+</code></pre>
+     <p>See <a href="https://sake92.github.io/sharaf/howtos/error-responses.html">error responses</a> for your own errors, and <a href="https://sake92.github.io/sharaf/tutorials/validation.html">validation</a> for rules such as "must be positive".</p>
+     <div role="group">
+      <a role="button" href="https://sake92.github.io/sharaf/howtos/forms.html">⬅️ Forms</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/error-responses.html">Error Responses ➡️</a>
+     </div>
+    </div>
+    <aside aria-label="On this page">
+     <details open>
+      <summary>On this page</summary>
+      <nav aria-label="Table of contents">
+       <ul>
+        <li><a href="#json">JSON</a>
+         <ul>
+          <li><a href="#how-to-handle-optional-and-missing-fields">How to handle optional and missing fields?</a></li>
+          <li><a href="#how-to-use-an-enum">How to use an enum?</a></li>
+          <li><a href="#how-to-use-a-type-with-several-shapes">How to use a type with several shapes?</a></li>
+          <li><a href="#how-to-use-a-custom-type">How to use a custom type?</a></li>
+          <li><a href="#how-to-return-json-without-a-class">How to return JSON without a class?</a></li>
+          <li><a href="#how-to-return-json-errors">How to return JSON errors?</a></li>
+         </ul></li>
+       </ul>
+      </nav>
+     </details>
+    </aside>
+   </div>
+  </main>
+  <style>
+  body > footer.site-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding-block: 1.5rem 2rem;
+  }
+
+  .site-footer__identity {
+    display: grid;
+    gap: .1rem;
+  }
+
+  .site-footer__identity strong {
+    color: var(--pico-color);
+    font-size: 1rem;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .65rem;
+  }
+
+  .site-footer__links a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .55rem;
+    min-height: 2.75rem;
+    padding: .55rem .85rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: .7rem;
+    background: var(--pico-card-background-color);
+    color: var(--pico-color);
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+    transition: border-color .15s ease, background-color .15s ease, transform .15s ease;
+  }
+
+  .site-footer__links a:hover {
+    border-color: var(--pico-primary);
+    background: var(--pico-secondary-background);
+    color: var(--pico-color);
+    transform: translateY(-2px);
+  }
+
+  .site-footer__links a:focus-visible {
+    outline: 2px solid var(--pico-primary);
+    outline-offset: 3px;
+  }
+
+  .site-footer__links svg {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex: none;
+  }
+
+  .site-footer__links a[href*="discord"] svg {
+    color: #5865f2;
+  }
+
+  @media (max-width: 600px) {
+    body > footer.site-footer {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-footer__links a { transition: none; }
+    .site-footer__links a:hover { transform: none; }
+  }
+</style>
+  <footer class="pico container site-footer">
+   <div class="site-footer__identity">
+    <strong>Sharaf</strong> <span>Scala 3 web framework</span>
+   </div>
+   <nav class="site-footer__links" aria-label="Community links">
+    <a href="https://github.com/sake92/sharaf" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23A10.94 10.94 0 0 1 12.03 5.79c1.02 0 2.04.135 3 .405 2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.595 21.795 24 17.31 24 12 24 5.37 18.63 0 12 0Z" />
+     </svg> 
+     <span>GitHub</span> 
+    </a> <a href="https://discord.gg/g9KVY3WkMG" target="_blank" rel="noopener noreferrer"> 
+     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19.73 5.29a17.4 17.4 0 0 0-4.27-1.32 12.1 12.1 0 0 0-.55 1.12 16.1 16.1 0 0 0-4.82 0 12.1 12.1 0 0 0-.55-1.12 17.4 17.4 0 0 0-4.27 1.32C2.57 9.29 1.84 13.2 2.2 17.05a17.7 17.7 0 0 0 5.23 2.67c.42-.57.8-1.17 1.12-1.8a11 11 0 0 1-1.7-.82c.14-.1.27-.21.4-.32 3.28 1.54 6.83 1.54 10.07 0 .13.11.26.22.4.32-.54.32-1.11.59-1.7.82.32.63.7 1.23 1.12 1.8a17.7 17.7 0 0 0 5.24-2.67c.42-4.46-.72-8.34-3.1-11.76ZM8.94 14.68c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Zm6.12 0c-.98 0-1.78-.89-1.78-1.98 0-1.1.78-1.99 1.78-1.99s1.8.9 1.78 1.99c0 1.09-.79 1.98-1.78 1.98Z" />
+     </svg> 
+     <span>Discord</span> 
+    </a>
+   </nav>
+  </footer>
+  <script src="https://context7.com/widget.js" data-library="/sake92/sharaf" data-color="#059669" data-position="bottom-right" async></script>
+  <script>
+if (window.matchMedia('(max-width: 850px)').matches) {
+    document.querySelectorAll('body > main > div > aside > details').forEach(details => { details.open = false; });
+}
+</script>
+  <script src="https://sake92.github.io/sharaf/scripts/code-copy.js"></script>
+ </body>
+</html>

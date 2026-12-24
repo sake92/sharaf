@@ -85,7 +85,45 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       </tbody>
      </table>
      <p>Methods are <code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>DELETE</code>, <code>OPTIONS</code>, <code>PATCH</code>, and <code>HEAD</code>. <code>Path</code> is a sequence of string segments. A route that does not match falls through to the next case. <code>Routes.merge(Seq(first, second))</code> checks routes in that order.</p>
-     <p>The <a href="https://sake92.github.io/sharaf/howtos/routes.html">routes how-to</a> covers enum, regex, and custom path parameters.</p>
+     <h2 id="path-parameter-types">Path parameter types<a href="#path-parameter-types" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>param[T]</code> reads these types. A value that does not parse does not match, so the next route is tried.</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Type</th>
+        <th>Example</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>String</code>, <code>Int</code>, <code>Long</code>, <code>UUID</code></td>
+        <td><code>param[UUID](id)</code></td>
+       </tr>
+       <tr>
+        <td>Enum of singleton cases that <code>derives FromPathParam</code></td>
+        <td><code>param[Cloud](cloud)</code></td>
+       </tr>
+       <tr>
+        <td>Union, tried from left to right</td>
+        <td><code>param[Int | String](idOrName)</code></td>
+       </tr>
+       <tr>
+        <td>Any type with a <code>FromPathParam</code> instance</td>
+        <td><code>param[MyType](value)</code></td>
+       </tr>
+      </tbody>
+     </table>
+     <p>The <a href="https://sake92.github.io/sharaf/howtos/routes.html">routes how-to</a> covers enum, regex, and custom path parameters, and <a href="https://sake92.github.io/sharaf/howtos/routes.html#how-to-build-links-that-cannot-break">links built from routes</a> with <code>TypedPath</code>.</p>
+     <h2 id="matching-details">Matching details<a href="#matching-details" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li>One trailing slash is ignored: <code>Path("cars")</code> matches <code>/cars</code> and <code>/cars/</code>. <code>Request.current.rawPath</code> keeps it.</li>
+      <li>Segments are percent-decoded, and are case-sensitive.</li>
+      <li><code>HEAD</code> is answered by the matching <code>GET</code> route, without the body, unless you define a <code>HEAD</code> route.</li>
+      <li>A path that exists only for other methods gets <code>405 Method Not Allowed</code> with an <code>Allow</code> header. See <a href="https://sake92.github.io/sharaf/howtos/routes.html#how-are-wrong-methods-answered">how wrong methods are answered</a>.</li>
+      <li>Up to 0.26.0, <code>HEAD</code> and wrong methods were unmatched, like an unknown path. There, match <code>HEAD</code> with <code>case (GET | HEAD) -&gt; Path("cars")</code>.</li>
+      <li><code>OPTIONS</code> preflight requests are answered when <a href="https://sake92.github.io/sharaf/howtos/cors.html">CORS</a> is configured.</li>
+      <li>A request that matches no route goes to the server's <a href="https://sake92.github.io/sharaf/howtos/not-found.html"><code>notFoundHandler</code></a>.</li>
+     </ul>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/reference/dependencies.html">⬅️ Dependencies</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/reference/handlers.html">Request handlers ➡️</a>
      </div>
@@ -95,7 +133,11 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#routing">Routing</a></li>
+        <li><a href="#routing">Routing</a>
+         <ul>
+          <li><a href="#path-parameter-types">Path parameter types</a></li>
+          <li><a href="#matching-details">Matching details</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>

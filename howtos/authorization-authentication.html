@@ -133,7 +133,7 @@ scala <span class="hljs-built_in">test</span> 01_authenticated.scala 01_authenti
       <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"public"</span>, <span class="hljs-string">"help"</span>) =&gt; <span class="hljs-type">Response</span>.withBody(<span class="hljs-string">"Public help"</span>)
       <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"members"</span>)        =&gt; <span class="hljs-type">Response</span>.withBody(<span class="hljs-string">"Members only"</span>)
     }
-    authenticated(<span class="hljs-type">SharafHandler</span>.routes(routes))
+    authenticated(<span class="hljs-type">SharafHandler</span>.exceptions(<span class="hljs-type">SharafHandler</span>.routes(routes)))
 
   <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">server</span></span>(port: <span class="hljs-type">Int</span> = <span class="hljs-number">8181</span>): <span class="hljs-type">PotatehSharafServer</span> =
     <span class="hljs-type">PotatehSharafServer</span>(handler(), <span class="hljs-string">"localhost"</span>, port)

@@ -67,6 +67,14 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td><code>Seq[Cookie]</code></td>
        </tr>
        <tr>
+        <td><code>rawPath</code></td>
+        <td>Path as the client sent it: percent-encoded, with any trailing <code>/</code>, without the query</td>
+       </tr>
+       <tr>
+        <td><code>queryStringRaw</code></td>
+        <td>Query string as the client sent it, without <code>?</code>; <code>None</code> when there is none</td>
+       </tr>
+       <tr>
         <td><code>queryParamsRaw</code></td>
         <td>Raw query parameter map</td>
        </tr>
@@ -77,6 +85,10 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        <tr>
         <td><code>queryParamsValidated[T]</code></td>
         <td>Parsed and validated value; also requires <code>Validator[T]</code></td>
+       </tr>
+       <tr>
+        <td><code>bodyInputStream</code></td>
+        <td>Request body as a stream; can be read once, instead of the other body members</td>
        </tr>
        <tr>
         <td><code>bodyString</code></td>
@@ -112,6 +124,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
        </tr>
       </tbody>
      </table>
+     <p>The <a href="https://sake92.github.io/sharaf/howtos/read-request.html">read the request how-to</a> has examples for headers, cookies and raw bodies.</p>
      <p>The raw maps contain decoded names and values before typed conversion. URL-encoded parsing and error behavior are listed in <a href="https://sake92.github.io/sharaf/reference/parsing.html#query-strings-and-url-encoded-forms">Request parsing</a>.</p>
      <p>Query and form target types are products such as case classes or named tuples. Parsing and validation failures are mapped by the server's <code>ExceptionMapper</code>.</p>
      <table>

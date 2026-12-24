@@ -76,7 +76,7 @@ pac4jConfig.addMatcher(<span class="hljs-string">"publicRoutes"</span>, publicRo
  .withLogoutPath(<span class="hljs-string">"/logout"</span>)
  .withDefaultLogoutUrl(<span class="hljs-string">"/"</span>)
 
-<span class="hljs-keyword">val</span> handler = <span class="hljs-type">Pac4jSecurityHandler</span>(security, <span class="hljs-type">SharafHandler</span>.routes(routes))
+<span class="hljs-keyword">val</span> handler = <span class="hljs-type">Pac4jSecurityHandler</span>(security, <span class="hljs-type">SharafHandler</span>.exceptions(<span class="hljs-type">SharafHandler</span>.routes(routes)))
 </code></pre>
      <p>Do not exclude a broad application branch merely to make a route work. Add an explicit public endpoint instead. <code>DefaultMatchers.SECURITYHEADERS</code> enables pac4j's security-header matcher; add a Content Security Policy and the HTTPS-specific headers at the proxy as described in the defaults page.</p>
      <h2 id="choose-one-authentication-flow">Choose one authentication flow<a href="#choose-one-authentication-flow" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>

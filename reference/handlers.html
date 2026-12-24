@@ -49,7 +49,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="request-handlers">Request handlers<a href="#request-handlers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p>A <code>SharafHandler</code> takes a <code>RequestContext</code> and returns a <code>Response[?]</code>. The companion object provides these factories.</p>
+     <p>A <code>SharafHandler</code> takes a <code>RequestContext</code> and returns a <code>Response[?]</code>. The companion object provides these factories. See <a href="https://sake92.github.io/sharaf/howtos/custom-handler.html">custom handlers</a> for writing your own, and for the order to combine them in.</p>
      <table>
       <thead>
        <tr>
@@ -60,7 +60,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <tbody>
        <tr>
         <td><code>routes(routes, notFoundHandler)</code></td>
-        <td>Dispatches matching application routes and delegates unmatched requests to the fallback.</td>
+        <td>Dispatches matching application routes and delegates unmatched requests to the fallback. After 0.26.0, <code>HEAD</code> is answered by the matching <code>GET</code> route, and a path that exists only for other methods gets <code>405 Method Not Allowed</code> with an <code>Allow</code> header; put it inside <code>exceptions</code>, which makes that response.</td>
        </tr>
        <tr>
         <td><code>files(directoryPath, notFoundHandler, directoryListing)</code></td>

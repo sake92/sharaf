@@ -150,7 +150,7 @@ scala <span class="hljs-built_in">test</span> 02_roles.scala 02_roles.test.scala
         <span class="hljs-type">Response</span>.withBody(<span class="hljs-string">"Must never be returned"</span>)
       }
     }
-    authenticated(<span class="hljs-type">SharafHandler</span>.routes(routes))
+    authenticated(<span class="hljs-type">SharafHandler</span>.exceptions(<span class="hljs-type">SharafHandler</span>.routes(routes)))
 
   <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">server</span></span>(port: <span class="hljs-type">Int</span> = <span class="hljs-number">8181</span>): <span class="hljs-type">PotatehSharafServer</span> =
     <span class="hljs-type">PotatehSharafServer</span>(handler(), <span class="hljs-string">"localhost"</span>, port)
