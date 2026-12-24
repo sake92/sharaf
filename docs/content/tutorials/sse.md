@@ -6,76 +6,135 @@ description: Sharaf Server Sent Events
 
 # {{ page.title }}
 
-[HTMX](https://htmx.org/) is an incredibly simple, HTML-first library.
-Instead of going through HTML->JS->JSON-API loop/mess, you can go directly HTML->HTML-API.  
-Basically you just return HTML snippets that get included where you want in your page.
+With Server-Sent Events (SSE) the server pushes messages to the browser over one long HTTP response: notifications,
+progress, live numbers. The browser side is built in, as `EventSource`.
 
-You can lots of examples in [examples/htmx]({{site.data.project.gh.sourcesUrl}}/examples/htmx) folder.
-
----
-
-Let's make a simple page that sends 5 SSE events and then a "stop" message.  
 Use Potateh or Undertow for this: the http4s and snunit adapters send a response only when it is complete, so events
-would not arrive one by one.  
-This example requires JDK 21 or newer for virtual threads. Create a file `sse.sc` and paste this code into it:
+would not arrive one by one.
 
+Let's make a page that receives 5 events, one per second. This example requires JDK 21 or newer for virtual threads.
+Create a file `sse.sc` and paste this code into it:
+
+<!-- example:start examples/scala-cli/sse.sc -->
 ```scala
 //> using scala 3.9.0
-//> using dep ba.sake::sharaf-potateh:{{site.data.project.artifact.version}}
+//> using dep ba.sake::sharaf-potateh:0.26.0
 
 import ba.sake.sharaf.{*, given}
 import ba.sake.sharaf.potateh.PotatehSharafServer
 
-val routes = Routes {
+val routes = Routes:
   case GET -> Path() =>
-    Response.withBody(
-      html"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-        <script src="https://unpkg.com/htmx.org@2.0.4"></script>
-        <script src="https://unpkg.com/htmx-ext-sse@2.2.4/dist/sse.min.js" ></script>
-        </head>
-        <body hx-ext="sse">
-        <div>
-            <h1>Hello Sharaf SSE!</h1>
-            <div sse-connect="/sse-events" sse-swap="message" sse-close="stop" hx-target="this" hx-swap="beforeend settle:1s"></div>
-        </div>
-        </body>
-        </html>
-    """
-    )
+    Response.withBody(IndexView)
+
   case GET -> Path("sse-events") =>
-    val sseSender = SseSender()
-    Thread.ofVirtual().start(() => {
-      for i <- 1 to 5 do
-        sseSender.send(
-          ServerSentEvent.Message(
-            data = html"""<div>event${i}</div>""".toString
-          )
-        )
+    @volatile var connected = true
+    val sender = SseSender()
+      .onComplete(() => println("All events sent"))
+      .onError { e =>
+        connected = false
+        println(s"Browser disconnected: ${e.getMessage}")
+      }
+    Thread.ofVirtual().start { () =>
+      var i = 1
+      while connected && i <= 5 do
+        sender.send(ServerSentEvent.Message(data = s"event $i"))
         Thread.sleep(1_000)
-      sseSender.send(ServerSentEvent.Done())
-    })
-    Response.withBody(sseSender)
-}
+        i += 1
+      sender.send(ServerSentEvent.Done())
+    }
+    Response.withBody(sender)
 
 PotatehSharafServer(routes, host = "localhost", port = 8181).start()
-println(s"Server started at http://localhost:8181")
+
+println("Server started at http://localhost:8181")
+
+def IndexView =
+  html"""
+    <!DOCTYPE html>
+    <html>
+    <body>
+      <h1>Hello Sharaf SSE!</h1>
+      <ul id="events"></ul>
+      <script>
+        const source = new EventSource("/sse-events");
+        source.onmessage = (event) => {
+          const item = document.createElement("li");
+          item.textContent = event.data;
+          document.getElementById("events").append(item);
+        };
+        source.addEventListener("stop", () => source.close());
+      </script>
+    </body>
+    </html>
+  """
 ```
+<!-- example:end -->
 
 and run it like this:
 ```sh
-scala sse.sc 
+scala sse.sc
 ```
 
-Go to [http://localhost:8181](http://localhost:8181)  
-to see how it works.
+Go to [http://localhost:8181](http://localhost:8181) to see how it works.
 
----
-In this example we have used HTMX for the frontend.  
-It has a nice functionality where it stops on a "stop" message.  
-Otherwise the browser would constantly try to reconnect.
+## How does it work?
 
-Of course, the sending of events is usually much more complicated.  
-The coordination of threads and which events to send to which browser is on you to implement.
+The route returns an `SseSender` right away, and the response stays open. Events are sent from another thread, with
+`sender.send(...)`:
+
+| Event | What it does |
+| --- | --- |
+| `ServerSentEvent.Message(data)` | Sends data to the browser. It can also have an `id`, an `event` name and a `retry` time in milliseconds |
+| `ServerSentEvent.Done()` | Sends an event named `stop` and ends the response |
+| `ServerSentEvent.Comment(text)` | Is ignored by the browser |
+
+When a response ends, the browser connects again and everything starts over. That is why the page closes the
+`EventSource` when it gets the `stop` event.
+
+## What if the browser disconnects?
+
+`send` only puts the event in a queue, so it does not fail when the browser is gone. `onError` tells you that. Use it to
+stop the thread that sends events, or it keeps running and filling the queue.
+
+`onComplete` is called after `Done` is sent. For each response only one of the two is called, so release resources in
+both.
+
+A closed connection is noticed only when something is written to it, so Sharaf sends a comment as a ping every second.
+Change that with `withPingInterval`:
+
+```scala
+import scala.concurrent.duration.*
+
+SseSender().withPingInterval(15.seconds)
+```
+
+`onComplete`, `onError` and `withPingInterval` return a new `SseSender`, so pass the last one to `Response.withBody`.
+
+## How to send an event to all browsers?
+
+Keep the senders of the connected browsers, and remove each one when it disconnects:
+
+```scala
+import java.util.concurrent.ConcurrentHashMap
+
+val senders = ConcurrentHashMap.newKeySet[SseSender]()
+
+def broadcast(text: String): Unit =
+  senders.forEach(_.send(ServerSentEvent.Message(data = text)))
+
+val routes = Routes:
+  case GET -> Path("notifications") =>
+    val sender = SseSender()
+    senders.add(sender)
+    Response.withBody(sender.onError(_ => senders.remove(sender)))
+```
+
+This works for one instance of your application. With more of them, each instance knows only its own browsers, so share
+the events through something like Redis or PostgreSQL `LISTEN/NOTIFY`.
+
+## How to use it with htmx?
+
+The [htmx SSE extension](https://htmx.org/extensions/sse/) puts HTML from events into the page, without JavaScript of
+your own. Send HTML as the data: `ServerSentEvent.Message(data = html"<div>event ${i}</div>".toString)`. See the
+[htmx example]({{site.data.project.gh.sourcesUrl}}/examples/htmx/htmx_sse.sc).
