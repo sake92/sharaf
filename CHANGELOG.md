@@ -7,6 +7,7 @@
 - HEAD is answered by the matching GET route (was `404`)
 
 ### New
+- `JsonStreamResponse.array` and `.lines` send many JSON values one at a time, as a JSON array or NDJSON
 - `MethodNotAllowedException.withAllowedMethods`, sent as the `Allow` header by `ExceptionMapper.default` and `json`
 
 ### Fixes

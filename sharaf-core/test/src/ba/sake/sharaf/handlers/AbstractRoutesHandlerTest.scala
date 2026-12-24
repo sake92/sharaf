@@ -4,7 +4,6 @@ import java.io.{ByteArrayInputStream, InputStream}
 import java.nio.file.Files
 import java.util.concurrent.{CountDownLatch, TimeUnit}
 import java.util.concurrent.atomic.AtomicInteger
-import sttp.client4.quick.*
 import sttp.model.{HeaderNames, Method, StatusCode}
 import ba.sake.querson.QueryStringRW
 import ba.sake.tupson.*
@@ -141,6 +140,26 @@ abstract class AbstractRoutesHandlerTest extends munit.FunSuite with ServerFixtu
         assertNotEquals(res.header(HeaderNames.ContentLength), Some("0"))
         assert(stopped.await(2, TimeUnit.SECONDS), "the sender was not stopped")
       }
+    }
+  }
+
+  test("HEAD closes the values of a JSON stream without reading them") {
+    val closed = CountDownLatch(1)
+    val reads = AtomicInteger(0)
+    val streaming = Routes { case GET -> Path("json") =>
+      val values = new Iterator[Int] with AutoCloseable {
+        override def hasNext: Boolean = reads.get() < 3
+        override def next(): Int = reads.incrementAndGet()
+        override def close(): Unit = closed.countDown()
+      }
+      Response.withBody(JsonStreamResponse.array(values))
+    }
+    withHandler(SharafHandler.routes(streaming)) { base =>
+      val res = send(Method.HEAD, s"$base/json")
+      assertEquals(res.code, StatusCode.Ok)
+      assertEquals(res.header(HeaderNames.ContentType), Some("application/json; charset=utf-8"))
+      assert(closed.await(2, TimeUnit.SECONDS), "the values were not closed")
+      assertEquals(reads.get(), 0)
     }
   }
 

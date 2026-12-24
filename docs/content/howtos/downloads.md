@@ -62,7 +62,8 @@ It depends on what you have:
 | A file | Its `Path`, as above |
 | An `InputStream` | The `InputStream`; Sharaf closes it |
 | Code that writes to an `OutputStream` | A `geny.Writable`, which gets the response's `OutputStream` |
-| A large value with a `JsonRW` | The value; its JSON is written straight to the response |
+| Many values with a `JsonRW` | A [`JsonStreamResponse`](#how-to-stream-many-json-values) |
+| One large value with a `JsonRW` | The value; its JSON is written straight to the response |
 
 A `String` or `Array[Byte]` is already in memory as a whole.
 
@@ -85,5 +86,32 @@ throws, the client can get an incomplete response, because the status may alread
 
 Undertow and Potateh send the response while it is written. The http4s and snunit adapters collect it in memory first,
 so avoid very large responses there.
+
+## How to stream many JSON values?
+
+Use `JsonStreamResponse` (added after 0.26.0) with an `Iterator` or any other collection. The values are read and
+written one at a time, so they never have to be in memory together:
+
+```scala
+case GET -> Path("cars") =>
+  Response.withBody(JsonStreamResponse.array(cars))
+
+case GET -> Path("cars.ndjson") =>
+  Response.withBody(JsonStreamResponse.lines(cars))
+```
+
+| Format | Body | Content type |
+| --- | --- | --- |
+| `array` | `[{"id":1},{"id":2}]` | `application/json` |
+| `lines` | `{"id":1}` and `{"id":2}`, each on its own line | `application/x-ndjson` |
+
+Use `array` for clients that expect ordinary JSON, and `lines` (NDJSON, also called JSON Lines) for large exports that
+the client reads line by line. Values are sent in chunks, not one by one, so this is not for live updates.
+
+The values are read after your route returns. An iterator over database rows then fails if its connection is already
+closed, so let the iterator own the connection: if it is `AutoCloseable`, Sharaf closes it when the response is written
+or fails. If reading a value fails, the client gets an incomplete response, because the status is already sent.
+
+A short list does not need this. Return it as it is: `Response.withBody(cars)`.
 
 To push messages to the browser as they happen, use [server-sent events](/tutorials/sse.html).

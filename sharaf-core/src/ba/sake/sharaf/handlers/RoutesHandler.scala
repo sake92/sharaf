@@ -34,6 +34,9 @@ class RoutesHandler(routes: Routes, notFoundHandler: SharafHandler) extends Shar
     case Some(stream: InputStream) =>
       stream.close()
       headersOnly(response)
+    case Some(json: JsonStreamResponse) =>
+      json.close()
+      headersOnly(response)
     case Some(sender: SseSender) =>
       sender.invokeOnError(IOException("A HEAD request does not read events"))
       headersOnly(response)
