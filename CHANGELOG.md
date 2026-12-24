@@ -9,6 +9,10 @@
 ### New
 - `MethodNotAllowedException.withAllowedMethods`, sent as the `Allow` header by `ExceptionMapper.default` and `json`
 
+### Fixes
+- a HEAD route that returns an `InputStream` or `SseSender` releases it: Potateh never closed it, and on Undertow and
+  http4s an event stream kept the request running
+
 ## 0.26.0
 
 ### Breaking

@@ -23,11 +23,10 @@ class RoutesHandler(routes: Routes, notFoundHandler: SharafHandler) extends Shar
     val method = context.params.method
     val definition = routes.definition
     val matched = definition.lift(context.params)
-    val response =
-      if matched.isEmpty && method == HttpMethod.HEAD then
-        definition.lift((method = HttpMethod.GET, path = context.params.path)).map(releaseStream)
-      else matched
-    response.getOrElse(handleUnmatched(context))
+    if method == HttpMethod.HEAD then {
+      val answered = matched.orElse(definition.lift((method = HttpMethod.GET, path = context.params.path)))
+      releaseStream(answered.getOrElse(handleUnmatched(context)))
+    } else matched.getOrElse(handleUnmatched(context))
   }
 
   /** Servers do not all write, and so close, the body of a HEAD response. An event stream would also never end. */

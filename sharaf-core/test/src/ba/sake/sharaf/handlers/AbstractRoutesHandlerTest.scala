@@ -104,31 +104,43 @@ abstract class AbstractRoutesHandlerTest extends munit.FunSuite with ServerFixtu
     }
   }
 
-  test("HEAD closes a streamed body") {
-    val closed = CountDownLatch(1)
-    val streaming = Routes { case GET -> Path("stream") =>
-      val body: InputStream = new ByteArrayInputStream("abc".getBytes) {
-        override def close(): Unit = closed.countDown()
+  for (name, path) <- Seq("GET route" -> "get", "HEAD route" -> "head", "route for both" -> "both") do {
+    test(s"HEAD closes a streamed body from a $name") {
+      val closed = CountDownLatch(1)
+      def stream = Response
+        .withBody[InputStream](new ByteArrayInputStream("abc".getBytes) {
+          override def close(): Unit = closed.countDown()
+        })
+        .settingHeader(HeaderNames.ContentLength, "3")
+      val streaming = Routes {
+        case GET -> Path("get")           => stream
+        case HEAD -> Path("head")         => stream
+        case (GET | HEAD) -> Path("both") => stream
       }
-      Response.withBody(body)
+      withHandler(SharafHandler.routes(streaming)) { base =>
+        val res = send(Method.HEAD, s"$base/$path")
+        assertEquals(res.code, StatusCode.Ok)
+        assertEquals(res.header(HeaderNames.ContentLength), Some("3"))
+        assertEquals(res.header(HeaderNames.ContentType), Some("application/octet-stream"))
+        assert(closed.await(2, TimeUnit.SECONDS), "the stream was not closed")
+      }
     }
-    withHandler(SharafHandler.routes(streaming)) { base =>
-      assertEquals(send(Method.HEAD, s"$base/stream").code, StatusCode.Ok)
-      assert(closed.await(2, TimeUnit.SECONDS), "the stream was not closed")
-    }
-  }
 
-  test("HEAD stops an event stream and returns its headers") {
-    val stopped = CountDownLatch(1)
-    val events = Routes { case GET -> Path("events") =>
-      Response.withBody(SseSender().onError(_ => stopped.countDown()))
-    }
-    withHandler(SharafHandler.routes(events)) { base =>
-      val res = send(Method.HEAD, s"$base/events")
-      assertEquals(res.code, StatusCode.Ok)
-      assertEquals(res.header(HeaderNames.ContentType), Some("text/event-stream"))
-      assertNotEquals(res.header(HeaderNames.ContentLength), Some("0"))
-      assert(stopped.await(2, TimeUnit.SECONDS), "the sender was not stopped")
+    test(s"HEAD stops an event stream from a $name and returns its headers") {
+      val stopped = CountDownLatch(1)
+      def sender = Response.withBody(SseSender().onError(_ => stopped.countDown()))
+      val events = Routes {
+        case GET -> Path("get")           => sender
+        case HEAD -> Path("head")         => sender
+        case (GET | HEAD) -> Path("both") => sender
+      }
+      withHandler(SharafHandler.routes(events)) { base =>
+        val res = send(Method.HEAD, s"$base/$path")
+        assertEquals(res.code, StatusCode.Ok)
+        assertEquals(res.header(HeaderNames.ContentType), Some("text/event-stream"))
+        assertNotEquals(res.header(HeaderNames.ContentLength), Some("0"))
+        assert(stopped.await(2, TimeUnit.SECONDS), "the sender was not stopped")
+      }
     }
   }
 
