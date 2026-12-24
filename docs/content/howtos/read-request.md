@@ -63,3 +63,32 @@ case PUT -> Path("backups", param[UUID](id)) =>
 It can be read once, and not together with `bodyString`, `bodyJson` or `bodyForm`. It has no
 [size limit](/reference/request.html#body-size-limits), so set one yourself if clients are not trusted.
 For files sent from an HTML form, see [upload a file](/howtos/upload-file.html).
+
+## How to import many JSON values?
+
+`bodyJson[Seq[Car]]` loads the whole body into memory, and is limited to 8 MB. For more, read the values one at a time
+with [Tupson's streaming](https://sake92.github.io/tupson/tutorials/streaming.html):
+
+```scala
+import ba.sake.tupson.*
+import ba.sake.sharaf.exceptions.BadRequestException
+
+case POST -> Path("cars", "import") =>
+  val cars = Request.current.bodyInputStream.parseJsonLines[Car]
+  var count = 0
+  try
+    cars.grouped(500).foreach { batch =>
+      insertCars(batch)
+      count += batch.size
+    }
+  catch case e: TupsonException => throw BadRequestException(e.getMessage)
+  Response.withBody((imported = count))
+```
+
+- `parseJsonLines` reads one value per line (NDJSON), and `parseJsonArray` reads a JSON array.
+- Catch `TupsonException` as above. You parse the stream yourself here, so Sharaf does not know that the request is to
+  blame, and would answer with a `500`. The message tells which value is wrong: `$[3].id: expected Int, got "x"`.
+- The values before a wrong one are already inserted. Use one database transaction to import all or nothing.
+- The snunit adapter gets the whole body in memory from its server first, so this saves less there.
+
+For the other direction, see [stream many JSON values](/howtos/downloads.html#how-to-stream-many-json-values).

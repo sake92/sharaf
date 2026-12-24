@@ -93,7 +93,8 @@ case class ProductSearch(q: String, @flatten paging: Paging) derives QueryString
 ```
 `?q=abc&page=2` -> `ProductSearch("abc", Paging(2, 20))`
 
-See [flattening](https://github.com/sake92/querson#flattening).
+See [flattening](https://github.com/sake92/querson#flattening), and
+[paging and filtering](/howtos/paging.html) for a complete example.
 
 ## How to keep unknown query parameters?
 
