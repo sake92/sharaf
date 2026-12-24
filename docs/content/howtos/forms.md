@@ -88,3 +88,31 @@ case class OrderForm(item: String, payment: Payment) derives FormDataRW
 The result is `OrderForm("book", Payment.Transfer("BA39"))`. Only the inputs of the selected case are read.
 
 See [sum types](https://github.com/sake92/formson#sum-types).
+
+## How to bind a custom form field?
+
+Map an existing instance. `emap` can reject a value with a message:
+```scala
+import ba.sake.formson.*
+
+case class Email(value: String)
+object Email:
+  given FormDataRW[Email] = FormDataRW[String].emap { s =>
+    Either.cond(s.contains('@'), Email(s), "must contain @")
+  }(_.value)
+```
+
+Use `bimap` when no check is needed, or when the conversion throws for an invalid value:
+```scala
+given FormDataRW[java.util.Currency] =
+  FormDataRW[String].bimap(java.util.Currency.getInstance)(_.getCurrencyCode)
+```
+
+Then you can use it:
+```scala
+case class ContactForm(email: Email) derives FormDataRW
+```
+The value `abc` is answered with `400 Bad Request`, and the error `email: must contain @, got "abc"`.
+With `bodyFormState` the message is in `errorsOf("email")` instead.
+
+See [custom types](https://github.com/sake92/formson#custom-types).

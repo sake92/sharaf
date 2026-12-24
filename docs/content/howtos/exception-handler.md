@@ -30,3 +30,5 @@ server.start()
 The `ExceptionMapper` is a partial function from an exception to `Response`.  
 Here we need to chain our custom exception mapper before the default one.
 
+To return an error from a route, see [error responses](/howtos/error-responses.html).
+

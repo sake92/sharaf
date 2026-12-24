@@ -15,6 +15,7 @@ Responses include `X-Content-Type-Options: nosniff` by default. Override it with
 | Member | Effect |
 | --- | --- |
 | `Response.withBody(value)` | Creates a response using a `ResponseWritable` for the value's type |
+| `Response.withBodyOpt(option, name)` | Like `withBody` for `Some`; throws `NotFoundException(name)` for `None` |
 | `Response.withStatus(status)` | Creates a response with the given status |
 | `.withStatus(status)` | Replaces the status |
 | `.settingHeader(name, value)` | Sets a response header |

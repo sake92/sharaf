@@ -91,3 +91,5 @@ curl --request POST \
 # get cars by brand
 curl http://localhost:8181/cars/Mercedes
 ```
+
+The [JSON how-to](/howtos/json.html) covers optional fields, enums, custom types and errors.

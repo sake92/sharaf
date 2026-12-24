@@ -153,3 +153,5 @@ jobs:
           ./scripts/compile-scala-cli-examples.sh examples/htmx
       - name: Test authorization examples over HTTP
         run: scala-cli test examples/scala-cli/authorization --server=false
+      - name: Test the tests tutorial example
+        run: scala-cli test examples/scala-cli/testing --server=false

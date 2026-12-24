@@ -12,9 +12,12 @@ Route handlers have a contextual `Request`; `Request.current` retrieves it.
 | --- | --- |
 | `headers` | `Map[HttpString, Seq[String]]` |
 | `cookies` | `Seq[Cookie]` |
+| `rawPath` | Path as the client sent it: percent-encoded, with any trailing `/`, without the query |
+| `queryStringRaw` | Query string as the client sent it, without `?`; `None` when there is none |
 | `queryParamsRaw` | Raw query parameter map |
 | `queryParams[T]` | Parsed value; requires `QueryStringRW[T]` |
 | `queryParamsValidated[T]` | Parsed and validated value; also requires `Validator[T]` |
+| `bodyInputStream` | Request body as a stream; can be read once, instead of the other body members |
 | `bodyString` | Request body as a string |
 | `bodyJsonRaw` | JSON syntax tree (`ba.sake.tupson.Json`) |
 | `bodyJson[T]` | Parsed JSON; requires `JsonRW[T]` |
@@ -23,6 +26,8 @@ Route handlers have a contextual `Request`; `Request.current` retrieves it.
 | `bodyForm[T]` | Parsed form data; requires `FormDataRW[T]` |
 | `bodyFormValidated[T]` | Parsed and validated form data; also requires `Validator[T]` |
 | `bodyFormState[T]` | A `FormState[T]` with the submitted values and per-field errors, for showing an HTML form again; does not throw for invalid input |
+
+The [read the request how-to](/howtos/read-request.html) has examples for headers, cookies and raw bodies.
 
 The raw maps contain decoded names and values before typed conversion. URL-encoded
 parsing and error behavior are listed in [Request parsing](/reference/parsing.html#query-strings-and-url-encoded-forms).

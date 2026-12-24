@@ -126,31 +126,30 @@ See [sum types](https://github.com/sake92/querson#sum-types).
 
 ## How to bind a custom query parameter?
 
-When you want to handle a custom *scalar* value in query params,
-you need to implement a `QueryStringRW[T]` instance manually:
+Map an existing instance. `emap` can reject a value with a message:
 ```scala
 import ba.sake.querson.*
 
-given QueryStringRW[MyType] with {
-  override def write(path: String, value: MyType): QueryStringData =
-    QueryStringRW[String].write(path, value.toString)
+case class Email(value: String)
+object Email:
+  given QueryStringRW[Email] = QueryStringRW[String].emap { s =>
+    Either.cond(s.contains('@'), Email(s), "must contain @")
+  }(_.value)
+```
 
-  override def parse(path: String, qsData: QueryStringData): MyType =
-    val str = QueryStringRW[String].parse(path, qsData)
-    Try(MyType.fromString(str)).toOption.getOrElse(typeError(path, "MyType", str))
-}
-
-private def typeError(path: String, tpe: String, value: Any): Nothing =
-  throw ParsingException(ParseError(path, s"invalid \$tpe", Some(value)))
+Use `bimap` when no check is needed, or when the conversion throws for an invalid value:
+```scala
+given QueryStringRW[java.util.Currency] =
+  QueryStringRW[String].bimap(java.util.Currency.getInstance)(_.getCurrencyCode)
 ```
 
 Then you can use it:
 ```scala
-case class MyQueryParams(
-  myType: MyType
-) derives QueryStringRW
+case class UserSearch(email: Email) derives QueryStringRW
 ```
+`?email=abc` is answered with `400 Bad Request`, and the error `email: must contain @, got "abc"`.
+
+See [custom types](https://github.com/sake92/querson#custom-types).
 
 ---
 Note that Sharaf can automatically derive an instance for singleton enums.
-
