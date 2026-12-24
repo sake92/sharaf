@@ -15,6 +15,8 @@ You can lots of examples in [examples/htmx]({{site.data.project.gh.sourcesUrl}}/
 ---
 
 Let's make a simple page that sends 5 SSE events and then a "stop" message.  
+Use Potateh or Undertow for this: the http4s and snunit adapters send a response only when it is complete, so events
+would not arrive one by one.  
 This example requires JDK 21 or newer for virtual threads. Create a file `sse.sc` and paste this code into it:
 
 ```scala

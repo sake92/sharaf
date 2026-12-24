@@ -6,7 +6,7 @@ description: Sharaf handler factories, defaults, and composition
 
 # {{ page.title }}
 
-A `SharafHandler` takes a `RequestContext` and returns a `Response[?]`. The companion object provides these factories.
+A `SharafHandler` takes a `RequestContext` and returns a `Response[?]`. The companion object provides these factories. See [custom handlers](/howtos/custom-handler.html) for writing your own, and for the order to combine them in.
 
 | Factory | Behavior |
 | --- | --- |
