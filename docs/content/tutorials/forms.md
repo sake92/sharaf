@@ -139,3 +139,5 @@ the request ends. Requests that do not read flash, such as an htmx poll, leave i
 so the next page the user sees shows it.
 
 The [request reference](/reference/request.html) lists the supported form parsing types.
+The [forms how-to](/howtos/forms.html) covers comma-separated values, shared fields, unknown fields and enums.
+Parsing is done by [Formson](https://github.com/sake92/formson), which you can also use on its own.

@@ -6,6 +6,8 @@ description: Sharaf How To Query Parameters
 
 # {{ page.title }}
 
+Sharaf parses query parameters with [Querson](https://github.com/sake92/querson).
+Its README covers all supported types, error messages and writing options.
 
 ## How to bind query parameter as an enum?
   
@@ -52,6 +54,21 @@ Let's consider a few possible requests with these query params:
 - `?seq[]=123&seq[]=456` -> `seq` will be `Seq(123, 456)`
 - `?seq[1]=123&seq[0]=456` -> `seq` will be `Seq(456, 123)` (note it is sorted here)
 
+## How to bind a comma-separated query parameter?
+
+Annotate the sequence with `@delimited` to read it from one value, split on a separator:
+```scala
+import ba.sake.querson.*
+
+case class TagSearch(@delimited(",") tags: Seq[String]) derives QueryStringRW
+```
+
+- `?tags=scala,web` -> `tags` will be `Seq("scala", "web")`
+- `?tags=scala,web&tags=native` -> `tags` will be `Seq("scala", "web", "native")`
+
+It works for `Seq`, `List`, `Vector` and `Set` fields. Empty items are skipped, and fields without the annotation are
+not split. See [delimited sequences](https://github.com/sake92/querson#delimited-sequences).
+
 ## How to bind composite query parameter?
 
 You can make a common query params class and use it in multiple top-level query params, or standalone:
@@ -65,6 +82,47 @@ Sharaf is quite lenient when parsing the query parameters, so all these combinat
 - `?q=abc&p[page]=0&p[size]=10` -> brackets style
 - `?q=abc&p[page]=0&p.size=10` -> mixed style (dont)
 
+## How to share query parameters without a prefix?
+
+Annotate a nested case class with `@flatten` to read its fields as if they were declared in the enclosing class:
+```scala
+import ba.sake.querson.*
+
+case class Paging(page: Int = 1, size: Int = 20) derives QueryStringRW
+case class ProductSearch(q: String, @flatten paging: Paging) derives QueryStringRW
+```
+`?q=abc&page=2` -> `ProductSearch("abc", Paging(2, 20))`
+
+See [flattening](https://github.com/sake92/querson#flattening).
+
+## How to keep unknown query parameters?
+
+Query parameters that no field reads are ignored. Collect them with an `@other` field:
+```scala
+import ba.sake.querson.*
+
+case class Listing(q: String, @other rest: Map[String, Seq[String]]) derives QueryStringRW
+```
+`?q=abc&utm_source=mail` -> `Listing("abc", Map("utm_source" -> Seq("mail")))`
+
+See [other params](https://github.com/sake92/querson#other-params).
+
+## How to bind an enum whose cases have fields?
+
+The case name is read from the `@type` key. Rename the key with `@discriminator`:
+```scala
+import ba.sake.querson.*
+
+@discriminator("kind")
+enum PriceFilter derives QueryStringRW:
+  case Range(min: Int, max: Int = 100)
+  case Exact(value: Int)
+
+case class PriceSearch(price: PriceFilter) derives QueryStringRW
+```
+`?price.kind=Range&price.min=10` -> `PriceSearch(PriceFilter.Range(10, 100))`
+
+See [sum types](https://github.com/sake92/querson#sum-types).
 
 ## How to bind a custom query parameter?
 

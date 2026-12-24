@@ -12,10 +12,10 @@ The Undertow adapter uses [Undertow](https://undertow.io/), so applications can 
 
 Sharaf brings together several libraries that can also be used independently:
 
-- [querson]({{site.data.project.gh.sourcesUrl}}/querson) for query parameters
+- [querson](https://github.com/sake92/querson) for query parameters
 - [tupson](https://github.com/sake92/tupson) for JSON
-- [formson]({{site.data.project.gh.sourcesUrl}}/formson) for forms
-- [validson]({{site.data.project.gh.sourcesUrl}}/validson) for validation
+- [formson](https://github.com/sake92/formson) for forms
+- [validson](https://github.com/sake92/validson) for validation
 - [sttp](https://sttp.softwaremill.com/en/latest/) for HTTP client requests
 - [Typesafe Config](https://github.com/lightbend/config) for configuration
 

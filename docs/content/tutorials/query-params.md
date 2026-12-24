@@ -66,6 +66,8 @@ params = SearchParams(what,10)
 ```
 
 The [request reference](/reference/request.html) lists the supported query parsing types.
+The [query parameters how-to](/howtos/query-params.html) covers sequences, comma-separated values, shared fields and enums.
+Parsing is done by [Querson](https://github.com/sake92/querson), which you can also use on its own.
 
 A `TypedPath` can carry the query too: `root / "typed" ? query[SearchParams]` parses it in the route pattern, and
 `.url(SearchParams("scala", 10))` builds `/typed?q=scala&perPage=10`. Define `SearchParams` outside the routes then.

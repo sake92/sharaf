@@ -47,6 +47,8 @@ howtos:
     url: "/howtos/query-params.html"
   - label: "Iron Query Parameters"
     url: "/howtos/iron-query-params.html"
+  - label: "Forms"
+    url: "/howtos/forms.html"
   - label: "Redirect"
     url: "/howtos/redirect.html"
   - label: "Response Body"
