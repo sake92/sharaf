@@ -120,6 +120,30 @@ class MyController2 extends SharafController:
 val allRoutes = Routes.merge(Seq(new MyController1().routes, new MyController2().routes))
 ```
 
+## How are wrong methods answered?
+
+With the routes `GET /cars` and `POST /cars`:
+
+- `PUT /cars` gets `405 Method Not Allowed` with the header `Allow: GET, POST, HEAD`
+- `HEAD /cars` is answered by the `GET` route, without the body
+- `PUT /unknown` gets `404 Not Found`
+
+This works after 0.26.0; earlier versions answer all three as an unknown path.
+
+To find the allowed methods, Sharaf evaluates the patterns and guards of your routes again with other methods, but does
+not run the routes. Keep guards fast and free of side effects. A catch-all route such as `case GET -> _` matches every
+path, so with it `POST /unknown` is a `405` too.
+
+The `405` is a `MethodNotAllowedException`, so your `ExceptionMapper` can change it. If you build the handler yourself,
+wrap the routes with `SharafHandler.exceptions`:
+
+```scala
+val handler = SharafHandler.exceptions(SharafHandler.routes(routes), ExceptionMapper.json)
+PotatehSharafServer(handler, host = "localhost", port = 8181).start()
+```
+
+If your routes are split, combine them with [`Routes.merge`](#how-to-split-routes), so all their methods are known.
+
 ## How to build links that cannot break?
 
 Write a route's path once, as a `TypedPath`, and use it both in the routes and to build links. When the path changes,

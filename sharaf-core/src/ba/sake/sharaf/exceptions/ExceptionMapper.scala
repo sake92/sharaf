@@ -1,6 +1,6 @@
 package ba.sake.sharaf.exceptions
 
-import sttp.model.StatusCode
+import sttp.model.{HeaderNames, StatusCode}
 import ba.sake.tupson
 import ba.sake.formson
 import ba.sake.querson
@@ -37,7 +37,7 @@ object ExceptionMapper {
     case e: RejectedException =>
       Response.withBody(e.getMessage).withStatus(StatusCode.Forbidden)
     case e: MethodNotAllowedException =>
-      Response.withBody(e.getMessage).withStatus(StatusCode.MethodNotAllowed)
+      settingAllow(Response.withBody(e.getMessage).withStatus(StatusCode.MethodNotAllowed), e)
     case se: SharafException =>
       Option(se.getCause) match
         case Some(cause) =>
@@ -83,7 +83,7 @@ object ExceptionMapper {
       Response.withBody(problemDetails).withStatus(StatusCode.Forbidden)
     case e: MethodNotAllowedException =>
       val problemDetails = ProblemDetails(StatusCode.MethodNotAllowed.code, "Method Not Allowed", e.getMessage)
-      Response.withBody(problemDetails).withStatus(StatusCode.MethodNotAllowed)
+      settingAllow(Response.withBody(problemDetails).withStatus(StatusCode.MethodNotAllowed), e)
     case se: SharafException =>
       Option(se.getCause) match
         case Some(cause) =>
@@ -140,5 +140,9 @@ object ExceptionMapper {
         .withBody(ProblemDetails(StatusCode.InternalServerError.code, "Server error", ""))
         .withStatus(StatusCode.InternalServerError)
   }
+
+  private def settingAllow[T](response: Response[T], e: MethodNotAllowedException): Response[T] =
+    if e.allowedMethods.isEmpty then response
+    else response.settingHeader(HeaderNames.Allow, e.allowedMethods.map(_.name).mkString(", "))
 
 }

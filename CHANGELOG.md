@@ -1,3 +1,14 @@
+## Unreleased
+
+### Breaking
+- a path that exists only for other methods is a `405 Method Not Allowed` with an `Allow` header (was `404`). With a
+  catch-all like `case GET -> _`, that is every path. Handlers built with `SharafHandler.routes` must be inside
+  `SharafHandler.exceptions`, or the 405 becomes a server error
+- HEAD is answered by the matching GET route (was `404`)
+
+### New
+- `MethodNotAllowedException.withAllowedMethods`, sent as the `Allow` header by `ExceptionMapper.default` and `json`
+
 ## 0.26.0
 
 ### Breaking

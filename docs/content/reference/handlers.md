@@ -10,7 +10,7 @@ A `SharafHandler` takes a `RequestContext` and returns a `Response[?]`. The comp
 
 | Factory | Behavior |
 | --- | --- |
-| `routes(routes, notFoundHandler)` | Dispatches matching application routes and delegates unmatched requests to the fallback. |
+| `routes(routes, notFoundHandler)` | Dispatches matching application routes and delegates unmatched requests to the fallback. After 0.26.0, `HEAD` is answered by the matching `GET` route, and a path that exists only for other methods gets `405 Method Not Allowed` with an `Allow` header; put it inside `exceptions`, which makes that response. |
 | `files(directoryPath, notFoundHandler, directoryListing)` | Serves GET and HEAD from an existing filesystem directory and delegates missing files to the fallback. A directory serves its `index.html`, after redirecting to a trailing `/`. Directory listing is off by default. Honors single byte `Range` requests (with `If-Range`) on GET; `FilesHandler(..., enableRangeRequests = false)` turns them off. |
 | `classpathResources(rootPath, notFoundHandler)` | Serves packaged resources and delegates misses to the fallback. |
 | `exceptions(next, exceptionMapper)` | Maps exceptions from the wrapped handler using `ExceptionMapper.default` unless a mapper is supplied. |

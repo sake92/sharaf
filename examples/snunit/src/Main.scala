@@ -11,7 +11,7 @@ import ba.sake.sharaf.snunit.*
   }
   val server = _root_.snunit.SyncServerBuilder
     .setRequestHandler(
-      SharafRequestHandler(SharafHandler.routes(routes))
+      SharafRequestHandler(SharafHandler.exceptions(SharafHandler.routes(routes)))
     )
     .build()
   server.listen()

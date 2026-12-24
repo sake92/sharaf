@@ -60,7 +60,7 @@ class UserPassFormModule(port: Int):
   private val appRoutes = new AppRoutes(callbackUrl)
 
   val server = UndertowSharafServer(
-    Pac4jSecurityHandler(securityConfig, SharafHandler.routes(appRoutes.routes)),
+    Pac4jSecurityHandler(securityConfig, SharafHandler.exceptions(SharafHandler.routes(appRoutes.routes))),
     "localhost",
     port,
     None

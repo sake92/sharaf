@@ -37,8 +37,10 @@ The [routes how-to](/howtos/routes.html) covers enum, regex, and custom path par
 
 - One trailing slash is ignored: `Path("cars")` matches `/cars` and `/cars/`. `Request.current.rawPath` keeps it.
 - Segments are percent-decoded, and are case-sensitive.
-- `HEAD` is not answered by `GET` routes. Match both with `case (GET | HEAD) -> Path("cars")`; the body is not sent for
-  `HEAD`. Static file handlers support `HEAD`.
-- A request with a method that no route handles gets `404 Not Found`, not `405 Method Not Allowed`.
+- `HEAD` is answered by the matching `GET` route, without the body, unless you define a `HEAD` route.
+- A path that exists only for other methods gets `405 Method Not Allowed` with an `Allow` header. See
+  [how wrong methods are answered](/howtos/routes.html#how-are-wrong-methods-answered).
+- Up to 0.26.0, `HEAD` and wrong methods were unmatched, like an unknown path. There, match `HEAD` with
+  `case (GET | HEAD) -> Path("cars")`.
 - `OPTIONS` preflight requests are answered when [CORS](/howtos/cors.html) is configured.
 - A request that matches no route goes to the server's [`notFoundHandler`](/howtos/not-found.html).

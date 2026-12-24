@@ -42,7 +42,7 @@ val security = Pac4jSecurityConfig(
  .withLogoutPath("/logout")
  .withDefaultLogoutUrl("/")
 
-val handler = Pac4jSecurityHandler(security, SharafHandler.routes(routes))
+val handler = Pac4jSecurityHandler(security, SharafHandler.exceptions(SharafHandler.routes(routes)))
 ```
 
 Do not exclude a broad application branch merely to make a route work. Add an explicit public endpoint instead.

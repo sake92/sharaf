@@ -68,7 +68,7 @@ class JwtModule(port: Int):
   }
 
   val server = UndertowSharafServer(
-    Pac4jSecurityHandler(securityConfig, SharafHandler.routes(appRoutes)),
+    Pac4jSecurityHandler(securityConfig, SharafHandler.exceptions(SharafHandler.routes(appRoutes))),
     "localhost",
     port,
     None

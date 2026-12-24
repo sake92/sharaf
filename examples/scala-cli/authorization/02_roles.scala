@@ -67,7 +67,7 @@ object RolesExample:
         Response.withBody("Must never be returned")
       }
     }
-    authenticated(SharafHandler.routes(routes))
+    authenticated(SharafHandler.exceptions(SharafHandler.routes(routes)))
 
   def server(port: Int = 8181): PotatehSharafServer =
     PotatehSharafServer(handler(), "localhost", port)

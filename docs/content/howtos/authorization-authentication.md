@@ -124,7 +124,7 @@ object AuthenticationExample:
       case GET -> Path("public", "help") => Response.withBody("Public help")
       case GET -> Path("members")        => Response.withBody("Members only")
     }
-    authenticated(SharafHandler.routes(routes))
+    authenticated(SharafHandler.exceptions(SharafHandler.routes(routes)))
 
   def server(port: Int = 8181): PotatehSharafServer =
     PotatehSharafServer(handler(), "localhost", port)

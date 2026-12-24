@@ -27,7 +27,7 @@ The default gzip level is 6. Applications that prefer lower CPU use over smaller
 
 ```scala
 val settings = GzipSettings.default.withLevel(1)
-val handler = SharafHandler.gzip(SharafHandler.routes(routes), settings)
+val handler = SharafHandler.gzip(SharafHandler.exceptions(SharafHandler.routes(routes)), settings)
 ```
 
 ## Brotli
@@ -44,7 +44,7 @@ clients that do not accept it:
 import ba.sake.sharaf.brotli.Brotli
 
 val settings = CompressionSettings.default.withEncoders(Brotli.encoder(), ContentEncoder.gzip())
-val handler = SharafHandler.compression(SharafHandler.routes(routes), settings)
+val handler = SharafHandler.compression(SharafHandler.exceptions(SharafHandler.routes(routes)), settings)
 ```
 
 The default quality is 4. In `BrotliBenchmark` on JSON, it costs about as much CPU as gzip level 6 at 8 KB and half

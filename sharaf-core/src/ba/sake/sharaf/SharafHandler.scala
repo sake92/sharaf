@@ -13,6 +13,10 @@ object SharafHandler:
   val DefaultNotFoundHandler: SharafHandler =
     _ => Response.withStatus(StatusCode.NotFound).withBody("Not Found")
 
+  /** Dispatches requests to `routess`, and unmatched ones to `notFoundHandler`. HEAD is answered by the matching GET
+    * route. A path that exists only for other methods is a 405 with an `Allow` header; put this inside [[exceptions]],
+    * which makes that response. See [[ba.sake.sharaf.handlers.RoutesHandler]].
+    */
   def routes(
       routess: Routes,
       notFoundHandler: SharafHandler = DefaultNotFoundHandler

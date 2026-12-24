@@ -42,7 +42,7 @@ val settings = SecurityHeadersSettings.default
   .withStrictTransportSecurity(Some("max-age=63072000; includeSubDomains"))
   .withPermissionsPolicy(Some("camera=(), microphone=(), geolocation=()"))
 
-val handler = SharafHandler.securityHeaders(SharafHandler.routes(routes), settings)
+val handler = SharafHandler.securityHeaders(SharafHandler.exceptions(SharafHandler.routes(routes)), settings)
 ```
 
 The default Content Security Policy blocks inline scripts and styles, and scripts from a CDN. Serve scripts from

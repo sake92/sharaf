@@ -1,5 +1,7 @@
 package ba.sake.sharaf.exceptions
 
+import ba.sake.sharaf.HttpMethod
+
 // Plain classes, not case classes: a new field can be added with an auxiliary constructor
 // without breaking code compiled against the old one.
 
@@ -10,8 +12,21 @@ final class NotFoundException(val resource: String) extends SharafException(s"${
 final class RejectedException(val msg: String, val internalMsg: String = "", val cause: Exception = null)
     extends SharafException(msg, cause)
 
-final class MethodNotAllowedException(val msg: String, val internalMsg: String = "", val cause: Exception = null)
-    extends SharafException(msg, cause)
+/** @param allowedMethods
+  *   the methods that the path supports, sent in the `Allow` header; empty when they are not known
+  */
+final class MethodNotAllowedException private (
+    val msg: String,
+    val internalMsg: String,
+    val cause: Exception,
+    val allowedMethods: Seq[HttpMethod]
+) extends SharafException(msg, cause) {
+  def this(msg: String, internalMsg: String = "", cause: Exception = null) =
+    this(msg, internalMsg, cause, Seq.empty)
+
+  def withAllowedMethods(allowedMethods: Seq[HttpMethod]): MethodNotAllowedException =
+    new MethodNotAllowedException(msg, internalMsg, cause, allowedMethods)
+}
 
 final class RequestHandlingException(val cause: Exception) extends SharafException("Request handling error", cause)
 

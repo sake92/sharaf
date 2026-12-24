@@ -13,7 +13,7 @@ class AppModule(port: Int, clients: Clients) {
   private val appRoutes = AppRoutes()
 
   val server = UndertowSharafServer(
-    Pac4jSecurityHandler(securityConfig.securityConfig, SharafHandler.routes(appRoutes.routes)),
+    Pac4jSecurityHandler(securityConfig.securityConfig, SharafHandler.exceptions(SharafHandler.routes(appRoutes.routes))),
     "localhost",
     port,
     None

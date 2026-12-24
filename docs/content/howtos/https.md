@@ -70,7 +70,7 @@ val serve: IO[Unit] = EmberServerBuilder
   .withHost(host"localhost")
   .withPort(port"8443")
   .withTLS(Http4sTls.context[IO](tls))
-  .withHttpApp(SharafHttpApp(SharafHandler.routes(routes)))
+  .withHttpApp(SharafHttpApp(SharafHandler.exceptions(SharafHandler.routes(routes))))
   .build
   .use(_ => IO.never[Unit])
 ```
