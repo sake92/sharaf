@@ -84,6 +84,23 @@ trait Request {
     try bodyJson[T].validateOrThrow
     catch case e: ValidsonException => throw RequestHandlingException(e)
 
+  /** Reads newline-delimited JSON (NDJSON) lazily, one value per `next()`, so a large body is never in memory at once.
+    *
+    * Invalid JSON throws a [[RequestHandlingException]] when the iterator reaches it, after the values before it were
+    * returned. It reads [[bodyInputStream]]: consume it once, within this request. [[bodyLimits]] do not apply.
+    */
+  final def bodyJsonLines[T: JsonRW]: Iterator[T] = {
+    val values = bodyInputStream.parseJsonLines[T]
+    new Iterator[T] {
+      override def hasNext: Boolean = orBadRequest(values.hasNext)
+      override def next(): T = orBadRequest(values.next())
+
+      private inline def orBadRequest[A](inline read: A): A =
+        try read
+        catch case e: TupsonException => throw RequestHandlingException(e)
+    }
+  }
+
   private[sharaf] def readMultipartForm(contentType: String): FormDataMap =
     throw UnsupportedMediaTypeException("Expected application/x-www-form-urlencoded or multipart/form-data")
 

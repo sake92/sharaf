@@ -21,6 +21,8 @@ abstract class AbstractErrorHandlerTest extends munit.FunSuite with ServerFixtur
     case POST -> Path("json") =>
       val body = Request.current.bodyJsonValidated[TestJson]
       Response.withBody(body)
+    case POST -> Path("json-lines") =>
+      Response.withBody(Request.current.bodyJsonLines[TestJson].map(_.name).mkString(","))
     case GET -> Path("fail") => throw new IllegalArgumentException("private application error")
     case GET -> Path() =>
       Response.withBody("OK")
@@ -65,6 +67,16 @@ abstract class AbstractErrorHandlerTest extends munit.FunSuite with ServerFixtur
       text = "Validation errors: [ValidationError($.name,must be >= 3,)]",
       problem = ProblemDetails(422, "Validation errors")
         .withInvalidArguments(Seq(ProblemDetails.ArgumentProblem("$.name", "must be >= 3", Some(""))))
+    ),
+    (
+      name = "JSON lines parsing",
+      method = Method.POST,
+      path = "json-lines",
+      body = "{\"name\":\"first\"}\n{}\n",
+      status = StatusCode.BadRequest,
+      text = "$[1].name: missing",
+      problem = ProblemDetails(400, "JSON parsing errors")
+        .withInvalidArguments(Seq(ProblemDetails.ArgumentProblem("$[1].name", "missing", None)))
     ),
     (
       name = "URL-encoded form parsing",

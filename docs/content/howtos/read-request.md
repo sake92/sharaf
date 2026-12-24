@@ -66,29 +66,27 @@ For files sent from an HTML form, see [upload a file](/howtos/upload-file.html).
 
 ## How to import many JSON values?
 
-`bodyJson[Seq[Car]]` loads the whole body into memory, and is limited to 8 MB. For more, read the values one at a time
-with [Tupson's streaming](https://sake92.github.io/tupson/tutorials/streaming.html):
+`bodyJson[Seq[Car]]` loads the whole body into memory, and is limited to 8 MB. For more, send one value per line
+(NDJSON) and read them one at a time with `bodyJsonLines` (added after 0.26.0):
 
 ```scala
-import ba.sake.tupson.*
-import ba.sake.sharaf.exceptions.BadRequestException
-
 case POST -> Path("cars", "import") =>
-  val cars = Request.current.bodyInputStream.parseJsonLines[Car]
   var count = 0
-  try
-    cars.grouped(500).foreach { batch =>
-      insertCars(batch)
-      count += batch.size
-    }
-  catch case e: TupsonException => throw BadRequestException(e.getMessage)
+  Request.current.bodyJsonLines[Car].grouped(500).foreach { batch =>
+    insertCars(batch)
+    count += batch.size
+  }
   Response.withBody((imported = count))
 ```
 
-- `parseJsonLines` reads one value per line (NDJSON), and `parseJsonArray` reads a JSON array.
-- Catch `TupsonException` as above. You parse the stream yourself here, so Sharaf does not know that the request is to
-  blame, and would answer with a `500`. The message tells which value is wrong: `$[3].id: expected Int, got "x"`.
+- A wrong value is a `400 Bad Request` that tells which one it is, counted from 0: `$[3].id: expected Int, got "x"`.
 - The values before a wrong one are already inserted. Use one database transaction to import all or nothing.
+- The body can be read once, and has no [size limit](/reference/request.html#body-size-limits).
 - The snunit adapter gets the whole body in memory from its server first, so this saves less there.
+
+For a large JSON array, or on 0.26.0 and older, use
+[Tupson's streaming](https://sake92.github.io/tupson/tutorials/streaming.html) on `bodyInputStream`:
+`parseJsonArray[Car]` or `parseJsonLines[Car]`. Catch its `TupsonException` and throw a `BadRequestException`, or a wrong
+value is a `500`.
 
 For the other direction, see [stream many JSON values](/howtos/downloads.html#how-to-stream-many-json-values).

@@ -22,6 +22,7 @@ Route handlers have a contextual `Request`; `Request.current` retrieves it.
 | `bodyJsonRaw` | JSON syntax tree (`ba.sake.tupson.Json`) |
 | `bodyJson[T]` | Parsed JSON; requires `JsonRW[T]` |
 | `bodyJsonValidated[T]` | Parsed and validated JSON; also requires `Validator[T]` |
+| `bodyJsonLines[T]` | Lazy `Iterator[T]` over newline-delimited JSON; can be read once; requires `JsonRW[T]` (added after 0.26.0) |
 | `bodyFormRaw` | Raw form data map |
 | `bodyForm[T]` | Parsed form data; requires `FormDataRW[T]` |
 | `bodyFormValidated[T]` | Parsed and validated form data; also requires `Validator[T]` |
@@ -49,14 +50,14 @@ The body readers stop at a size limit and answer `413 Payload Too Large`, before
 
 | Limit | Applies to | Default |
 | --- | --- | --- |
-| `maxBodyBytes` | `bodyString`, `bodyJson…` | 8 MB |
+| `maxBodyBytes` | `bodyString`, `bodyJson`, `bodyJsonRaw`, `bodyJsonValidated` | 8 MB |
 | `maxFormBytes` | URL-encoded forms | 1 MB |
 | `maxMultipartBytes` | whole multipart forms | 32 MB |
 | `maxFileBytes` | each uploaded file | 16 MB |
 
 A query string or URL-encoded form with more than `maxQueryParams` or `maxFormParams` params (1000 each, repeated names included) is rejected with `400 Bad Request`.
 
-`bodyInputStream` is not limited. Change the limits on the server; the server's own limit is raised to match:
+`bodyInputStream` and `bodyJsonLines` are not limited. Change the limits on the server; the server's own limit is raised to match:
 
 ```scala
 val limits = BodyLimits.default.withMaxFileBytes(100L * 1024 * 1024).withMaxMultipartBytes(110L * 1024 * 1024)
