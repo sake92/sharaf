@@ -6,14 +6,13 @@ description: Sharaf Tutorial JSON
 
 # {{ page.title }}
 
-
-## Model definition
-
 Let's make a simple JSON API in scala-cli.  
 Create a file `json_api.sc` and paste this code into it:
+
+<!-- example:start examples/scala-cli/json_api.sc -->
 ```scala
 //> using scala 3.9.0
-//> using dep {{site.data.project.artifact.org}}::{{site.data.project.artifact.name}}:{{site.data.project.artifact.version}}
+//> using dep ba.sake::sharaf-potateh:0.26.0
 
 import ba.sake.tupson.JsonRW
 import ba.sake.sharaf.*
@@ -27,18 +26,8 @@ object CarsDb {
   def findByBrand(brand: String): Seq[Car] = db.filter(_.brand == brand)
   def add(car: Car): Unit = db = db.appended(car)
 }
-```
 
-Here we defined a `Car` model, which `derives JsonRW`, so we can use the JSON support from Sharaf.
-
-We also use a `var db: Seq[Car]` to store our data.  
-(don't do this for real projects)
-
-
-## Routes definition
-Next step is to define a few routes for getting and adding cars:
-```scala
-val routes = Routes:  
+val routes = Routes:
   case GET -> Path("cars") =>
     Response.withBody(CarsDb.findAll())
 
@@ -50,24 +39,12 @@ val routes = Routes:
     val reqBody = Request.current.bodyJson[Car]
     CarsDb.add(reqBody)
     Response.withBody(reqBody)
-```
 
-The first route returns all data in the database.  
-
-The second route does some filtering on the database.  
-
-The third route binds the JSON body from the HTTP request.  
-Then we add it to the database.
-
-
-## Running the server
-
-Finally, start up the server:
-```scala
 PotatehSharafServer(routes, host = "localhost", port = 8181, exceptionMapper = ExceptionMapper.json).start()
 
 println("Server started at http://localhost:8181")
 ```
+<!-- example:end -->
 
 and run it like this:
 ```sh
@@ -91,5 +68,13 @@ curl --request POST \
 # get cars by brand
 curl http://localhost:8181/cars/Mercedes
 ```
+
+## How does it work?
+
+- `Car` has `derives JsonRW`, so Sharaf can read it from JSON and write it as JSON.
+- `CarsDb` keeps the data in a `var`. Don't do this in real projects.
+- `GET /cars` returns all cars, and `GET /cars/{brand}` only the cars of one brand.
+- `POST /cars` reads the JSON body of the request with `bodyJson[Car]`, and adds the car.
+- `ExceptionMapper.json` returns errors as JSON too, for example when the body is not a valid car.
 
 The [JSON how-to](/howtos/json.html) covers optional fields, enums, custom types and errors.
