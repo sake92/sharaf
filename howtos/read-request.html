@@ -85,27 +85,22 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
 </code></pre>
      <p>It can be read once, and not together with <code>bodyString</code>, <code>bodyJson</code> or <code>bodyForm</code>. It has no <a href="https://sake92.github.io/sharaf/reference/request.html#body-size-limits">size limit</a>, so set one yourself if clients are not trusted. For files sent from an HTML form, see <a href="https://sake92.github.io/sharaf/howtos/upload-file.html">upload a file</a>.</p>
      <h2 id="how-to-import-many-json-values">How to import many JSON values?<a href="#how-to-import-many-json-values" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p><code>bodyJson[Seq[Car]]</code> loads the whole body into memory, and is limited to 8 MB. For more, read the values one at a time with <a href="https://sake92.github.io/tupson/tutorials/streaming.html">Tupson's streaming</a>:</p>
-     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.tupson.*
-<span class="hljs-keyword">import</span> ba.sake.sharaf.exceptions.<span class="hljs-type">BadRequestException</span>
-
-<span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"cars"</span>, <span class="hljs-string">"import"</span>) =&gt;
-  <span class="hljs-keyword">val</span> cars = <span class="hljs-type">Request</span>.current.bodyInputStream.parseJsonLines[<span class="hljs-type">Car</span>]
+     <p><code>bodyJson[Seq[Car]]</code> loads the whole body into memory, and is limited to 8 MB. For more, send one value per line (NDJSON) and read them one at a time with <code>bodyJsonLines</code> (added after 0.26.0):</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-type">POST</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"cars"</span>, <span class="hljs-string">"import"</span>) =&gt;
   <span class="hljs-keyword">var</span> count = <span class="hljs-number">0</span>
-  <span class="hljs-keyword">try</span>
-    cars.grouped(<span class="hljs-number">500</span>).foreach { batch =&gt;
-      insertCars(batch)
-      count += batch.size
-    }
-  <span class="hljs-keyword">catch</span> <span class="hljs-keyword">case</span> e: <span class="hljs-type">TupsonException</span> =&gt; <span class="hljs-keyword">throw</span> <span class="hljs-type">BadRequestException</span>(e.getMessage)
+  <span class="hljs-type">Request</span>.current.bodyJsonLines[<span class="hljs-type">Car</span>].grouped(<span class="hljs-number">500</span>).foreach { batch =&gt;
+    insertCars(batch)
+    count += batch.size
+  }
   <span class="hljs-type">Response</span>.withBody((imported = count))
 </code></pre>
      <ul>
-      <li><code>parseJsonLines</code> reads one value per line (NDJSON), and <code>parseJsonArray</code> reads a JSON array.</li>
-      <li>Catch <code>TupsonException</code> as above. You parse the stream yourself here, so Sharaf does not know that the request is to blame, and would answer with a <code>500</code>. The message tells which value is wrong: <code>$[3].id: expected Int, got "x"</code>.</li>
+      <li>A wrong value is a <code>400 Bad Request</code> that tells which one it is, counted from 0: <code>$[3].id: expected Int, got "x"</code>.</li>
       <li>The values before a wrong one are already inserted. Use one database transaction to import all or nothing.</li>
+      <li>The body can be read once, and has no <a href="https://sake92.github.io/sharaf/reference/request.html#body-size-limits">size limit</a>.</li>
       <li>The snunit adapter gets the whole body in memory from its server first, so this saves less there.</li>
      </ul>
+     <p>For a large JSON array, or on 0.26.0 and older, use <a href="https://sake92.github.io/tupson/tutorials/streaming.html">Tupson's streaming</a> on <code>bodyInputStream</code>: <code>parseJsonArray[Car]</code> or <code>parseJsonLines[Car]</code>. Catch its <code>TupsonException</code> and throw a <code>BadRequestException</code>, or a wrong value is a <code>500</code>.</p>
      <p>For the other direction, see <a href="https://sake92.github.io/sharaf/howtos/downloads.html#how-to-stream-many-json-values">stream many JSON values</a>.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/howtos/routes.html">⬅️ Routes</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/howtos/not-found.html">NotFound ➡️</a>

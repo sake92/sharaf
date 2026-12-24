@@ -49,10 +49,10 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="json">JSON<a href="#json" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <h2 id="model-definition">Model definition<a href="#model-definition" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Let's make a simple JSON API in scala-cli.
       <br>
       Create a file <code>json_api.sc</code> and paste this code into it:</p>
+     <!-- example:start examples/scala-cli/json_api.sc -->
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
 <span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.26.0</span>
 
@@ -68,14 +68,8 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
   <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">findByBrand</span></span>(brand: <span class="hljs-type">String</span>): <span class="hljs-type">Seq</span>[<span class="hljs-type">Car</span>] = db.filter(_.brand == brand)
   <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">add</span></span>(car: <span class="hljs-type">Car</span>): <span class="hljs-type">Unit</span> = db = db.appended(car)
 }
-</code></pre>
-     <p>Here we defined a <code>Car</code> model, which <code>derives JsonRW</code>, so we can use the JSON support from Sharaf.</p>
-     <p>We also use a <code>var db: Seq[Car]</code> to store our data.
-      <br>
-      (don't do this for real projects)</p>
-     <h2 id="routes-definition">Routes definition<a href="#routes-definition" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Next step is to define a few routes for getting and adding cars:</p>
-     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:  
+
+<span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:
   <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"cars"</span>) =&gt;
     <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">CarsDb</span>.findAll())
 
@@ -87,18 +81,12 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <span class="hljs-keyword">val</span> reqBody = <span class="hljs-type">Request</span>.current.bodyJson[<span class="hljs-type">Car</span>]
     <span class="hljs-type">CarsDb</span>.add(reqBody)
     <span class="hljs-type">Response</span>.withBody(reqBody)
-</code></pre>
-     <p>The first route returns all data in the database.</p>
-     <p>The second route does some filtering on the database.</p>
-     <p>The third route binds the JSON body from the HTTP request.
-      <br>
-      Then we add it to the database.</p>
-     <h2 id="running-the-server">Running the server<a href="#running-the-server" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>Finally, start up the server:</p>
-     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-type">PotatehSharafServer</span>(routes, host = <span class="hljs-string">"localhost"</span>, port = <span class="hljs-number">8181</span>, exceptionMapper = <span class="hljs-type">ExceptionMapper</span>.json).start()
+
+<span class="hljs-type">PotatehSharafServer</span>(routes, host = <span class="hljs-string">"localhost"</span>, port = <span class="hljs-number">8181</span>, exceptionMapper = <span class="hljs-type">ExceptionMapper</span>.json).start()
 
 println(<span class="hljs-string">"Server started at http://localhost:8181"</span>)
 </code></pre>
+     <!-- example:end -->
      <p>and run it like this:</p>
      <pre><code class="language-sh hljs language-bash" data-highlighted="yes">scala json_api.sc 
 </code></pre>
@@ -118,6 +106,14 @@ curl --request POST \
 <span class="hljs-comment"># get cars by brand</span>
 curl http://localhost:8181/cars/Mercedes
 </code></pre>
+     <h2 id="how-does-it-work">How does it work?<a href="#how-does-it-work" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <ul>
+      <li><code>Car</code> has <code>derives JsonRW</code>, so Sharaf can read it from JSON and write it as JSON.</li>
+      <li><code>CarsDb</code> keeps the data in a <code>var</code>. Don't do this in real projects.</li>
+      <li><code>GET /cars</code> returns all cars, and <code>GET /cars/{brand}</code> only the cars of one brand.</li>
+      <li><code>POST /cars</code> reads the JSON body of the request with <code>bodyJson[Car]</code>, and adds the car.</li>
+      <li><code>ExceptionMapper.json</code> returns errors as JSON too, for example when the body is not a valid car.</li>
+     </ul>
      <p>The <a href="https://sake92.github.io/sharaf/howtos/json.html">JSON how-to</a> covers optional fields, enums, custom types and errors.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/forms.html">⬅️ Forms</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/tutorials/validation.html">Validation ➡️</a>
@@ -130,9 +126,7 @@ curl http://localhost:8181/cars/Mercedes
        <ul>
         <li><a href="#json">JSON</a>
          <ul>
-          <li><a href="#model-definition">Model definition</a></li>
-          <li><a href="#routes-definition">Routes definition</a></li>
-          <li><a href="#running-the-server">Running the server</a></li>
+          <li><a href="#how-does-it-work">How does it work?</a></li>
          </ul></li>
        </ul>
       </nav>

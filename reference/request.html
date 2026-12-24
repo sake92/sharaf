@@ -107,6 +107,10 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
         <td>Parsed and validated JSON; also requires <code>Validator[T]</code></td>
        </tr>
        <tr>
+        <td><code>bodyJsonLines[T]</code></td>
+        <td>Lazy <code>Iterator[T]</code> over newline-delimited JSON; can be read once; requires <code>JsonRW[T]</code> (added after 0.26.0)</td>
+       </tr>
+       <tr>
         <td><code>bodyFormRaw</code></td>
         <td>Raw form data map</td>
        </tr>
@@ -167,7 +171,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       <tbody>
        <tr>
         <td><code>maxBodyBytes</code></td>
-        <td><code>bodyString</code>, <code>bodyJson…</code></td>
+        <td><code>bodyString</code>, <code>bodyJson</code>, <code>bodyJsonRaw</code>, <code>bodyJsonValidated</code></td>
         <td>8 MB</td>
        </tr>
        <tr>
@@ -188,7 +192,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
       </tbody>
      </table>
      <p>A query string or URL-encoded form with more than <code>maxQueryParams</code> or <code>maxFormParams</code> params (1000 each, repeated names included) is rejected with <code>400 Bad Request</code>.</p>
-     <p><code>bodyInputStream</code> is not limited. Change the limits on the server; the server's own limit is raised to match:</p>
+     <p><code>bodyInputStream</code> and <code>bodyJsonLines</code> are not limited. Change the limits on the server; the server's own limit is raised to match:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> limits = <span class="hljs-type">BodyLimits</span>.<span class="hljs-keyword">default</span>.withMaxFileBytes(<span class="hljs-number">100</span>L * <span class="hljs-number">1024</span> * <span class="hljs-number">1024</span>).withMaxMultipartBytes(<span class="hljs-number">110</span>L * <span class="hljs-number">1024</span> * <span class="hljs-number">1024</span>)
 <span class="hljs-type">UndertowSharafServer</span>(routes, bodyLimits = limits)    <span class="hljs-comment">// or PotatehSharafServer(routes, bodyLimits = limits)</span>
 </code></pre>

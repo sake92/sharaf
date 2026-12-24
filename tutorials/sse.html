@@ -49,74 +49,119 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
    <div>
     <div class="content">
      <h1 id="server-sent-events">Server Sent Events<a href="#server-sent-events" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
-     <p><a href="https://htmx.org/">HTMX</a> is an incredibly simple, HTML-first library. Instead of going through HTML-&gt;JS-&gt;JSON-API loop/mess, you can go directly HTML-&gt;HTML-API.
-      <br>
-      Basically you just return HTML snippets that get included where you want in your page.</p>
-     <p>You can lots of examples in <a href="https://github.com/sake92/sharaf/tree/main/examples/htmx">examples/htmx</a> folder.</p>
-     <hr>
-     <p>Let's make a simple page that sends 5 SSE events and then a "stop" message.
-      <br>
-      Use Potateh or Undertow for this: the http4s and snunit adapters send a response only when it is complete, so events would not arrive one by one.
-      <br>
-      This example requires JDK 21 or newer for virtual threads. Create a file <code>sse.sc</code> and paste this code into it:</p>
+     <p>With Server-Sent Events (SSE) the server pushes messages to the browser over one long HTTP response: notifications, progress, live numbers. The browser side is built in, as <code>EventSource</code>.</p>
+     <p>Use Potateh or Undertow for this: the http4s and snunit adapters send a response only when it is complete, so events would not arrive one by one.</p>
+     <p>Let's make a page that receives 5 events, one per second. This example requires JDK 21 or newer for virtual threads. Create a file <code>sse.sc</code> and paste this code into it:</p>
+     <!-- example:start examples/scala-cli/sse.sc -->
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
 <span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.26.0</span>
 
 <span class="hljs-keyword">import</span> ba.sake.sharaf.{*, <span class="hljs-keyword">given</span>}
 <span class="hljs-keyword">import</span> ba.sake.sharaf.potateh.<span class="hljs-type">PotatehSharafServer</span>
 
-<span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span> {
+<span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:
   <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>() =&gt;
-    <span class="hljs-type">Response</span>.withBody(
-      <span class="hljs-string">html""</span><span class="hljs-string">"
-        &lt;!DOCTYPE html&gt;
-        &lt;html&gt;
-        &lt;head&gt;
-        &lt;script src="</span>https:<span class="hljs-comment">//unpkg.com/htmx.org@2.0.4"&gt;&lt;/script&gt;</span>
-        &lt;script src=<span class="hljs-string">"https://unpkg.com/htmx-ext-sse@2.2.4/dist/sse.min.js"</span> &gt;&lt;/script&gt;
-        &lt;/head&gt;
-        &lt;body hx-ext=<span class="hljs-string">"sse"</span>&gt;
-        &lt;div&gt;
-            &lt;h1&gt;<span class="hljs-type">Hello</span> <span class="hljs-type">Sharaf</span> <span class="hljs-type">SSE</span>!&lt;/h1&gt;
-            &lt;div sse-connect=<span class="hljs-string">"/sse-events"</span> sse-swap=<span class="hljs-string">"message"</span> sse-close=<span class="hljs-string">"stop"</span> hx-target=<span class="hljs-string">"this"</span> hx-swap=<span class="hljs-string">"beforeend settle:1s"</span>&gt;&lt;/div&gt;
-        &lt;/div&gt;
-        &lt;/body&gt;
-        &lt;/html&gt;
-    <span class="hljs-string">"""
-    )
-  case GET -&gt; Path("sse-events") =&gt;
-    val sseSender = SseSender()
-    Thread.ofVirtual().start(() =&gt; {
-      for i &lt;- 1 to 5 do
-        sseSender.send(
-          ServerSentEvent.Message(
-            data = html"""</span>&lt;div&gt;event${i}&lt;/div&gt;<span class="hljs-string">""".toString
-          )
-        )
-        Thread.sleep(1_000)
-      sseSender.send(ServerSentEvent.Done())
-    })
-    Response.withBody(sseSender)
-}
+    <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">IndexView</span>)
 
-PotatehSharafServer(routes, host = "localhost", port = 8181).start()
-println(s"Server started at http://localhost:8181")
-</span></code></pre>
-     <p>and run it like this:</p>
-     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">scala sse.sc 
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"sse-events"</span>) =&gt;
+    <span class="hljs-meta">@volatile</span> <span class="hljs-keyword">var</span> connected = <span class="hljs-literal">true</span>
+    <span class="hljs-keyword">val</span> sender = <span class="hljs-type">SseSender</span>()
+      .onComplete(() =&gt; println(<span class="hljs-string">"All events sent"</span>))
+      .onError { e =&gt;
+        connected = <span class="hljs-literal">false</span>
+        println(<span class="hljs-string">s"Browser disconnected: <span class="hljs-subst">${e.getMessage}</span>"</span>)
+      }
+    <span class="hljs-type">Thread</span>.ofVirtual().start { () =&gt;
+      <span class="hljs-keyword">var</span> i = <span class="hljs-number">1</span>
+      <span class="hljs-keyword">while</span> connected &amp;&amp; i &lt;= <span class="hljs-number">5</span> <span class="hljs-keyword">do</span>
+        sender.send(<span class="hljs-type">ServerSentEvent</span>.<span class="hljs-type">Message</span>(data = <span class="hljs-string">s"event <span class="hljs-subst">$i</span>"</span>))
+        <span class="hljs-type">Thread</span>.sleep(<span class="hljs-number">1</span>_000)
+        i += <span class="hljs-number">1</span>
+      sender.send(<span class="hljs-type">ServerSentEvent</span>.<span class="hljs-type">Done</span>())
+    }
+    <span class="hljs-type">Response</span>.withBody(sender)
+
+<span class="hljs-type">PotatehSharafServer</span>(routes, host = <span class="hljs-string">"localhost"</span>, port = <span class="hljs-number">8181</span>).start()
+
+println(<span class="hljs-string">"Server started at http://localhost:8181"</span>)
+
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">IndexView</span> </span>=
+  <span class="hljs-string">html""</span><span class="hljs-string">"
+    &lt;!DOCTYPE html&gt;
+    &lt;html&gt;
+    &lt;body&gt;
+      &lt;h1&gt;Hello Sharaf SSE!&lt;/h1&gt;
+      &lt;ul id="</span><span class="hljs-string">events"&gt;&lt;/ul&gt;
+      &lt;script&gt;
+        const source = new EventSource("</span>/sse-<span class="hljs-string">events");
+        source.onmessage = (event) =&gt; {
+          const item = document.createElement("</span><span class="hljs-string">li");
+          item.textContent = event.data;
+          document.getElementById("</span><span class="hljs-string">events").append(item);
+        };
+        source.addEventListener("</span><span class="hljs-string">stop", () =&gt; source.close());
+      &lt;/script&gt;
+    &lt;/body&gt;
+    &lt;/html&gt;
+  "</span><span class="hljs-string">""</span>
 </code></pre>
-     <p>Go to <a href="http://localhost:8181">http://localhost:8181</a>
-      <br>
-      to see how it works.</p>
-     <hr>
-     <p>In this example we have used HTMX for the frontend.
-      <br>
-      It has a nice functionality where it stops on a "stop" message.
-      <br>
-      Otherwise the browser would constantly try to reconnect.</p>
-     <p>Of course, the sending of events is usually much more complicated.
-      <br>
-      The coordination of threads and which events to send to which browser is on you to implement.</p>
+     <!-- example:end -->
+     <p>and run it like this:</p>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">scala sse.sc
+</code></pre>
+     <p>Go to <a href="http://localhost:8181">http://localhost:8181</a> to see how it works.</p>
+     <h2 id="how-does-it-work">How does it work?<a href="#how-does-it-work" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>The route returns an <code>SseSender</code> right away, and the response stays open. Events are sent from another thread, with <code>sender.send(...)</code>:</p>
+     <table>
+      <thead>
+       <tr>
+        <th>Event</th>
+        <th>What it does</th>
+       </tr>
+      </thead>
+      <tbody>
+       <tr>
+        <td><code>ServerSentEvent.Message(data)</code></td>
+        <td>Sends data to the browser. It can also have an <code>id</code>, an <code>event</code> name and a <code>retry</code> time in milliseconds</td>
+       </tr>
+       <tr>
+        <td><code>ServerSentEvent.Done()</code></td>
+        <td>Sends an event named <code>stop</code> and ends the response</td>
+       </tr>
+       <tr>
+        <td><code>ServerSentEvent.Comment(text)</code></td>
+        <td>Is ignored by the browser</td>
+       </tr>
+      </tbody>
+     </table>
+     <p>When a response ends, the browser connects again and everything starts over. That is why the page closes the <code>EventSource</code> when it gets the <code>stop</code> event.</p>
+     <h2 id="what-if-the-browser-disconnects">What if the browser disconnects?<a href="#what-if-the-browser-disconnects" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p><code>send</code> only puts the event in a queue, so it does not fail when the browser is gone. <code>onError</code> tells you that. Use it to stop the thread that sends events, or it keeps running and filling the queue.</p>
+     <p><code>onComplete</code> is called after <code>Done</code> is sent. For each response only one of the two is called, so release resources in both.</p>
+     <p>A closed connection is noticed only when something is written to it, so Sharaf sends a comment as a ping every second. Change that with <code>withPingInterval</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> scala.concurrent.duration.*
+
+<span class="hljs-type">SseSender</span>().withPingInterval(<span class="hljs-number">15.</span>seconds)
+</code></pre>
+     <p><code>onComplete</code>, <code>onError</code> and <code>withPingInterval</code> return a new <code>SseSender</code>, so pass the last one to <code>Response.withBody</code>.</p>
+     <h2 id="how-to-send-an-event-to-all-browsers">How to send an event to all browsers?<a href="#how-to-send-an-event-to-all-browsers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Keep the senders of the connected browsers, and remove each one when it disconnects:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.util.concurrent.<span class="hljs-type">ConcurrentHashMap</span>
+
+<span class="hljs-keyword">val</span> senders = <span class="hljs-type">ConcurrentHashMap</span>.newKeySet[<span class="hljs-type">SseSender</span>]()
+
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">broadcast</span></span>(text: <span class="hljs-type">String</span>): <span class="hljs-type">Unit</span> =
+  senders.forEach(_.send(<span class="hljs-type">ServerSentEvent</span>.<span class="hljs-type">Message</span>(data = text)))
+
+<span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"notifications"</span>) =&gt;
+    <span class="hljs-keyword">val</span> sender = <span class="hljs-type">SseSender</span>()
+    senders.add(sender)
+    <span class="hljs-type">Response</span>.withBody(sender.onError(_ =&gt; senders.remove(sender)))
+</code></pre>
+     <p>This works for one instance of your application. With more of them, each instance knows only its own browsers, so share the events through something like Redis or PostgreSQL <code>LISTEN/NOTIFY</code>.</p>
+     <h2 id="how-to-use-it-with-htmx">How to use it with htmx?<a href="#how-to-use-it-with-htmx" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>The <a href="https://htmx.org/extensions/sse/">htmx SSE extension</a> puts HTML from events into the page, without JavaScript of your own. Send HTML as the data: <code>ServerSentEvent.Message(data = html"&lt;div&gt;event ${i}&lt;/div&gt;".toString)</code>. See the <a href="https://github.com/sake92/sharaf/tree/main/examples/htmx/htmx_sse.sc">htmx example</a>.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/htmx.html">⬅️ HTMX</a> <span></span> <span></span>
      </div>
@@ -126,7 +171,13 @@ println(s"Server started at http://localhost:8181")
       <summary>On this page</summary>
       <nav aria-label="Table of contents">
        <ul>
-        <li><a href="#server-sent-events">Server Sent Events</a></li>
+        <li><a href="#server-sent-events">Server Sent Events</a>
+         <ul>
+          <li><a href="#how-does-it-work">How does it work?</a></li>
+          <li><a href="#what-if-the-browser-disconnects">What if the browser disconnects?</a></li>
+          <li><a href="#how-to-send-an-event-to-all-browsers">How to send an event to all browsers?</a></li>
+          <li><a href="#how-to-use-it-with-htmx">How to use it with htmx?</a></li>
+         </ul></li>
        </ul>
       </nav>
      </details>
