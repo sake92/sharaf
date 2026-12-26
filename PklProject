@@ -1,0 +1,7 @@
+amends "pkl:Project"
+
+dependencies {
+  ["deder"] { uri = "package://sake92.github.io/deder/pkl/config@0.28.0" }
+  ["microbench"] { uri = "package://sake92.github.io/deder-plugins/pkl/microbench@0.9.0" }
+  ["mima"] { uri = "package://sake92.github.io/deder-plugins/pkl/mima@0.9.0" }
+}
