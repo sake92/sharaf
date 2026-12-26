@@ -1,7 +1,7 @@
-amends "https://sake92.github.io/deder/config/early-access/DederProject.pkl"
+amends "@deder/DederProject.pkl"
 
-import "https://sake92.github.io/deder-plugins/config/deder-microbench/early-access/MicrobenchPlugin.pkl" as Microbench
-import "https://sake92.github.io/deder-plugins/config/deder-mima/early-access/MimaPlugin.pkl" as MiMa
+import "@microbench/MicrobenchPlugin.pkl" as Microbench
+import "@mima/MimaPlugin.pkl" as MiMa
 
 import "examples.pkl" as Examples
 
@@ -28,7 +28,7 @@ local const versions = new {
   mockOauth2Server = "6.0.3"
   jquery = "4.0.0"
   microbench = "1.0.1"
-  dederPlugins = "0.7.1-SNAPSHOT"
+  dederPlugins = "0.9.0"
   // The last release: the baseline for MiMa. Bump after each release.
   sharafPrevious = "0.26.0"
 }
