@@ -34,10 +34,10 @@ def ShowFormPage(form: FormState[CreateCustomerForm]) = {
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <link rel="stylesheet" href="/styles/classless.css">
-        <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.8/dist/htmx.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/htmx-ext-sse@2.2.4"></script>
+        <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.2/dist/htmx.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/htmx.org@4.0.2/dist/ext/hx-sse.min.js"></script>
     </head>
-    <body hx-ext="sse">
+    <body>
         <div>${message}</div>
         <form action="/form-submit" method="POST" enctype="multipart/form-data">
             ${nameInput}
@@ -47,7 +47,7 @@ def ShowFormPage(form: FormState[CreateCustomerForm]) = {
             </label>
             <input type="submit" value="Submit">
         </form>
-        <div sse-connect="/sse-events" sse-swap="message" sse-close="stop" hx-target="this" hx-swap="beforeend"></div>
+        <div hx-sse:connect="/sse-events" hx-sse:close="stop" hx-swap="beforeend"></div>
     </body>
     </html>
   """

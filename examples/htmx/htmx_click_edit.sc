@@ -1,7 +1,7 @@
 //> using scala 3.9.0
 //> using dep ba.sake::sharaf-potateh:0.26.0
 
-// https://htmx.org/examples/click-to-edit/
+// https://four.htmx.org/patterns/edit-in-place/
 
 
 import ba.sake.sharaf.{*, given}
@@ -15,6 +15,8 @@ val routes = Routes:
     Response.redirect("/contact/1")
   case GET -> Path("contact", param[Int](id)) =>
     Response.withBody(views.ContactViewPage(currentValue))
+  case GET -> Path("contact", param[Int](id), "view") =>
+    Response.withBody(views.contactView(currentValue))
   case GET -> Path("contact", param[Int](id), "edit") =>
     Response.withBody(views.contactEdit(currentValue))
   case PUT -> Path("contact", param[Int](id)) =>
@@ -41,7 +43,7 @@ object views {
 
   def contactView(formData: ContactForm) =
     html"""
-    <div hx-target="this" hx-swap="outerHTML">
+    <div hx-target:inherited="this" hx-swap:inherited="outerHTML">
         <h2>Contact Details</h2>
         <div><label>First Name</label>: ${formData.firstName}</div>
         <div><label>Last Name</label>: ${formData.lastName}</div>
@@ -52,7 +54,7 @@ object views {
 
   def contactEdit(formData: ContactForm) =
     html"""
-    <form hx-put="/contact/1" hx-target="this" hx-swap="outerHTML">
+    <form hx-put="/contact/1" hx-target:inherited="this" hx-swap:inherited="outerHTML">
         <div>
             <label>First Name</label>
             <input type="text" name="firstName" value="${formData.firstName}">
@@ -66,7 +68,7 @@ object views {
             <input type="email" name="email" value="${formData.email}">
         </div>
         <button type="submit">Submit</button>
-        <button hx-get="/contact/1">Cancel</button>
+        <button hx-get="/contact/1/view">Cancel</button>
     </form>
     """
 
@@ -75,7 +77,7 @@ object views {
     <!DOCTYPE html>
     <html>
     <head>
-        <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2"></script>
         <style>
         ${inlineStyle}
         </style>

@@ -9,6 +9,8 @@
 ### New
 - `Request.bodyJsonLines[T]` reads newline-delimited JSON lazily; invalid values are a `400`
 - `JsonStreamResponse.array` and `.lines` send many JSON values one at a time, as a JSON array or NDJSON
+- htmx 4 support: `Request.isHtmxPartial` tells whether to send a fragment or the full page, and there are `HX-Source` and
+  `HX-Request-Type` constants. `htmxTarget`, `htmxTriggerId` and `htmxPrompt` return the same values for htmx 2 and 4
 - `MethodNotAllowedException.withAllowedMethods`, sent as the `Allow` header by `ExceptionMapper.default` and `json`
 
 ### Fixes

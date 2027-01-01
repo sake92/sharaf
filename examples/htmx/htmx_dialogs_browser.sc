@@ -1,7 +1,10 @@
 //> using scala 3.9.0
 //> using dep ba.sake::sharaf-potateh:0.26.0
 
-// https://htmx.org/examples/dialogs/
+// https://four.htmx.org/patterns/dialogs/
+
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 
 import ba.sake.sharaf.{*, given}
 import ba.sake.sharaf.potateh.PotatehSharafServer
@@ -11,7 +14,9 @@ val routes = Routes:
   case GET -> Path() =>
     Response.withBody(views.IndexView)
   case POST -> Path("submit") =>
-    val submittedData = Request.current.headers(RequestHeaders.Prompt).head
+    // hx-prompt sends the answer URI-encoded, where "+" is a literal plus
+    val prompt = Request.current.headers(RequestHeaders.Prompt).head
+    val submittedData = URLDecoder.decode(prompt.replace("+", "%2B"), StandardCharsets.UTF_8)
     Response.withBody(
       html"""
         <div>
@@ -30,7 +35,8 @@ object views {
     <!DOCTYPE html>
     <html>
     <head>
-        <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2"></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2/dist/ext/hx-prompt.min.js"></script>
     </head>
     <body>
         <div>

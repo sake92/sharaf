@@ -23,10 +23,10 @@ def IndexView =
     <!DOCTYPE html>
     <html>
     <head>
-      <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+      <script src="https://unpkg.com/htmx.org@4.0.2"></script>
     </head>
     <body>
-        <div id="tabs" hx-get="/tab1" hx-trigger="load delay:100ms" hx-target="#tabs" hx-swap="innerHTML">
+        <div id="tabs" hx-get="/tab1" hx-trigger="load delay:100ms" hx-target:inherited="#tabs">
         </div>
     </body>
     </html>

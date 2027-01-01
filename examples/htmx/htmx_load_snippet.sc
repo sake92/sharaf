@@ -25,7 +25,7 @@ def IndexView =
     <!DOCTYPE html>
     <html>
     <head>
-      <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+      <script src="https://unpkg.com/htmx.org@4.0.2"></script>
     </head>
     <body>
       <button hx-post="/html-snippet" hx-swap="outerHTML">Click here!</button>

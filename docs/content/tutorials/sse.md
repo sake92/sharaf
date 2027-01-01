@@ -135,6 +135,9 @@ the events through something like Redis or PostgreSQL `LISTEN/NOTIFY`.
 
 ## How to use it with htmx?
 
-The [htmx SSE extension](https://htmx.org/extensions/sse/) puts HTML from events into the page, without JavaScript of
-your own. Send HTML as the data: `ServerSentEvent.Message(data = html"<div>event ${i}</div>".toString)`. See the
+The [htmx SSE extension](https://four.htmx.org/extensions/hx-sse/) puts HTML from events into the page, without JavaScript of
+your own. Send HTML as the data: `ServerSentEvent.Message(data = html"<div>event ${i}</div>".toString)`. Connect an element with
+`hx-sse:connect="/sse-events"`, and add `hx-sse:close="stop"` so that `ServerSentEvent.Done()` closes the connection;
+without it, htmx reconnects. Messages with an `event` name are not put into the page, htmx triggers a DOM event with
+that name instead. See the
 [htmx example]({{site.data.project.gh.sourcesUrl}}/examples/htmx/htmx_sse.sc).

@@ -1,7 +1,7 @@
 //> using scala 3.9.0
 //> using dep ba.sake::sharaf-potateh:0.26.0
 
-// https://htmx.org/examples/bulk-update/
+// https://four.htmx.org/patterns/bulk-actions/
 
 
 import ba.sake.sharaf.{*, given}
@@ -34,7 +34,7 @@ object views {
     html"""
     <div>
         <h1>Bulk Updating example</h1>
-        <div hx-include="#checked-contacts" hx-target="#tbody">
+        <div hx-include:inherited="#checked-contacts" hx-target:inherited="#tbody">
             <button hx-put="/activate">Activate</button>
             <button hx-put="/deactivate">Deactivate</button>
         </div>
@@ -56,14 +56,17 @@ object views {
     </div>
     """,
     inlineStyle = """
-     .htmx-settling tr.deactivate td {
-        background: lightcoral;
+      tr.deactivate td {
+        animation: deactivated 1.2s;
       }
-      .htmx-settling tr.activate td {
-        background: darkseagreen;
+      tr.activate td {
+        animation: activated 1.2s;
       }
-      tr td {
-        transition: all 1.2s;
+      @keyframes deactivated {
+        from { background: lightcoral; }
+      }
+      @keyframes activated {
+        from { background: darkseagreen; }
       }
     """
   )
@@ -88,7 +91,7 @@ object views {
     <!DOCTYPE html>
     <html>
     <head>
-        <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2"></script>
         <style>
         ${inlineStyle}
         </style>

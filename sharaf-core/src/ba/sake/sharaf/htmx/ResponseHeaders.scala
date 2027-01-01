@@ -33,10 +33,10 @@ object ResponseHeaders {
   /** allows you to trigger client-side events */
   val Trigger = HttpString("HX-Trigger")
 
-  /** allows you to trigger client-side events after the settle step */
+  /** allows you to trigger client-side events after the settle step. Ignored by htmx 4, use [[Trigger]] */
   val TriggerAfterSettle = HttpString("HX-Trigger-After-Settle")
 
-  /** allows you to trigger client-side events after the swap step */
+  /** allows you to trigger client-side events after the swap step. Ignored by htmx 4, use [[Trigger]] */
   val TriggerAfterSwap = HttpString("HX-Trigger-After-Swap")
 
 }

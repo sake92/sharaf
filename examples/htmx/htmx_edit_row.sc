@@ -1,7 +1,7 @@
 //> using scala 3.9.0
 //> using dep ba.sake::sharaf-potateh:0.26.0
 
-// https://htmx.org/examples/edit-row/
+// https://four.htmx.org/patterns/edit-in-place/
 
 
 import ba.sake.formson.FormDataRW
@@ -58,7 +58,7 @@ object views {
                     <th></th>
                 </tr>
             </thead>
-            <tbody hx-target="closest tr" hx-swap="outerHTML">
+            <tbody hx-target:inherited="closest tr" hx-swap:inherited="outerHTML">
                 ${contacts.map(viewContactRow)}
             </tbody>
         </table>
@@ -108,7 +108,7 @@ object views {
     <!DOCTYPE html>
     <html>
     <head>
-        <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2"></script>
         <style>
         ${inlineStyle}
         </style>

@@ -1,7 +1,7 @@
 //> using scala 3.9.0
 //> using dep ba.sake::sharaf-potateh:0.26.0
 
-// https://htmx.org/examples/lazy-load/
+// https://four.htmx.org/patterns/lazy-load/
 
 import ba.sake.sharaf.{*, given}
 import ba.sake.sharaf.potateh.PotatehSharafServer
@@ -11,10 +11,15 @@ val routes = Routes:
     Response.withBody(views.IndexView)
   case GET -> Path("graph") =>
     Thread.sleep(1000) // simulate slow, stonks
-    val graph = html""" <img src="/img/tokyo.png" """
+    val graph = html""" <img src="/img/tokyo.png"> """
     Response.withBody(graph)
 
-PotatehSharafServer(routes, host = "localhost", port = 8181).start()
+PotatehSharafServer(
+  routes,
+  host = "localhost",
+  port = 8181,
+  notFoundHandler = SharafHandler.classpathResources("public")
+).start()
 
 println("Server started at http://localhost:8181")
 
@@ -24,14 +29,16 @@ object views {
     <!DOCTYPE html>
     <html>
     <head>
-        <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2"></script>
         <style>
-        .htmx-settling img {
-            opacity: 0;
-        }
         img {
             transition: opacity 300ms ease-in;
             width: 400px;
+        }
+        @starting-style {
+            img {
+                opacity: 0;
+            }
         }
         </style>
     </head>

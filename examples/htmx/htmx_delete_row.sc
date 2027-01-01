@@ -1,7 +1,7 @@
 //> using scala 3.9.0
 //> using dep ba.sake::sharaf-potateh:0.26.0
 
-// https://htmx.org/examples/delete-row/
+// https://four.htmx.org/patterns/delete-in-place/
 
 import ba.sake.sharaf.{*, given}
 import ba.sake.sharaf.potateh.PotatehSharafServer
@@ -32,7 +32,7 @@ object views {
     <!DOCTYPE html>
     <html>
     <head>
-        <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2"></script>
         <style>
         tr.htmx-swapping td {
             opacity: 0;
@@ -51,7 +51,7 @@ object views {
                         <th></th>
                     </tr>
                 </thead>
-                <tbody hx-confirm="Are you sure?" hx-target="closest tr" hx-swap="outerHTML swap:1s">
+                <tbody hx-confirm:inherited="Are you sure?" hx-target:inherited="closest tr" hx-swap:inherited="outerHTML swap:1s">
                     ${contactsRows(contacts)}
                 </tbody>
             </table>

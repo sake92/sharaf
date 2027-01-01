@@ -1,7 +1,7 @@
 //> using scala 3.9.0
 //> using dep ba.sake::sharaf-potateh:0.26.0
 
-// https://htmx.org/examples/progress-bar/
+// https://four.htmx.org/patterns/progress-bar/
 
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.Executors
@@ -46,7 +46,7 @@ def IndexView =
     <!DOCTYPE html>
     <html>
     <head>
-      <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+      <script src="https://unpkg.com/htmx.org@4.0.2"></script>
       <style>
       .progress {
             height: 20px;
@@ -74,7 +74,7 @@ def IndexView =
         </style>
     </head>
     <body>
-        <div hx-target="this" hx-swap="outerHTML">
+        <div hx-target:inherited="this" hx-swap:inherited="outerHTML">
             <h3>Start Progress</h3>
             <button hx-post="/start">Start Job</button>
         </div>
@@ -85,7 +85,7 @@ def IndexView =
 def progressBarWrapper(currentPercentage: Int) =
   val completed = currentPercentage >= 100
   html"""
-  <div hx-get="/job" hx-trigger="done" hx-target="this" hx-swap="outerHTML">
+  <div hx-get="/job" hx-trigger="done" hx-target:inherited="this" hx-swap:inherited="outerHTML">
         <h3 role="status" id="pblabel" tabindex="-1">
         ${if completed then "Completed" else "Running"}
         </h3>
@@ -102,7 +102,7 @@ def progressBar(currentPercentage: Int) =
     <div hx-get="/job/progress"
        ${Option.unless(completed)(html""" hx-trigger="every 600ms" """)}
        hx-target="this"
-       hx-swap="innerHTML">
+       hx-swap="outerMorph">
         <div class="progress"
             role="progressbar"
             aria-valuemin="0"

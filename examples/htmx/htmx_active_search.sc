@@ -1,7 +1,7 @@
 //> using scala 3.9.0
 //> using dep ba.sake::sharaf-potateh:0.26.0
 
-// https://htmx.org/examples/active-search/
+// https://four.htmx.org/patterns/active-search/
 
 import ba.sake.formson.FormDataRW
 import ba.sake.sharaf.{*, given}
@@ -17,7 +17,12 @@ val routes = Routes:
     val contactsSlice = allContacts.filter(_.matches(formData.search))
     Response.withBody(views.contactsRows(contactsSlice))
 
-PotatehSharafServer(routes, host = "localhost", port = 8181).start()
+PotatehSharafServer(
+  routes,
+  host = "localhost",
+  port = 8181,
+  notFoundHandler = SharafHandler.classpathResources("public")
+).start()
 
 println("Server started at http://localhost:8181")
 
@@ -28,7 +33,7 @@ object views {
     <!DOCTYPE html>
     <html>
     <head>
-      <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+      <script src="https://unpkg.com/htmx.org@4.0.2"></script>
     </head>
     <body>
       <div class="htmx-indicator" >

@@ -4,14 +4,15 @@ import ba.sake.sharaf.HttpString
 
 /** CSRF tokens for HTML forms and htmx requests, checked by [[ba.sake.sharaf.SharafHandler.csrf]].
   *
-  * Put the token in every form that changes state, and send it as a header from htmx:
+  * Put the token in every form that changes state, and send it as a header from htmx (`hx-headers` without `:inherited` in
+  * htmx 2):
   * {{{
   * <form method="POST" action="/customers">
   *   <input type="hidden" name="_csrf" value="${Csrf.token}">
   *   ...
   * </form>
   *
-  * <body hx-headers='{"X-CSRF-Token": "${Csrf.token}"}'>
+  * <body hx-headers:inherited='{"X-CSRF-Token": "${Csrf.token}"}'>
   * }}}
   *
   * The token is stored in the session, together with the session ID it was issued for, so regenerating the session

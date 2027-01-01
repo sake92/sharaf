@@ -1,5 +1,5 @@
 
-Example implementations of https://htmx.org/examples/
+htmx 4 example implementations of https://four.htmx.org/patterns/
 
 Run any of these from this folder:
 ```sh

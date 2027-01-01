@@ -1,7 +1,7 @@
 //> using scala 3.9.0
 //> using dep ba.sake::sharaf-potateh:0.26.0
 
-// https://htmx.org/examples/click-to-load/
+// https://four.htmx.org/patterns/click-to-load/
 
 import java.util.UUID
 
@@ -24,7 +24,12 @@ val routes = Routes:
     val contactsSlice = allContacts.slice(qp.page * PageSize, qp.page * PageSize + PageSize)
     Response.withBody(views.contactsRowsWithButton(contactsSlice, qp.page))
 
-PotatehSharafServer(routes, host = "localhost", port = 8181).start()
+PotatehSharafServer(
+  routes,
+  host = "localhost",
+  port = 8181,
+  notFoundHandler = SharafHandler.classpathResources("public")
+).start()
 
 println("Server started at http://localhost:8181")
 
@@ -83,7 +88,7 @@ object views {
     <!DOCTYPE html>
     <html>
     <head>
-        <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2"></script>
         <style>
         ${inlineStyle}
         </style>

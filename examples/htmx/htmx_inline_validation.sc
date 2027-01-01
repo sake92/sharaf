@@ -1,7 +1,7 @@
 //> using scala 3.9.0
 //> using dep ba.sake::sharaf-potateh:0.26.0
 
-// https://htmx.org/examples/inline-validation/
+// https://four.htmx.org/patterns/active-validation/
 
 import ba.sake.sharaf.{*, given}
 import ba.sake.sharaf.potateh.PotatehSharafServer
@@ -19,7 +19,12 @@ val routes = Routes:
     val formData = Request.current.bodyForm[ContactForm]
     Response.withBody(views.contactForm(formData))
 
-PotatehSharafServer(routes, host = "localhost", port = 8181).start()
+PotatehSharafServer(
+  routes,
+  host = "localhost",
+  port = 8181,
+  notFoundHandler = SharafHandler.classpathResources("public")
+).start()
 
 println(s"Server started at http://localhost:8181")
 
@@ -67,7 +72,7 @@ object views {
   def emailField(fieldValue: String, isError: Boolean) =
     val cls = if (isError) "error" else ""
     html"""
-    <div hx-target="this" hx-swap="outerHTML" class="${cls}">
+    <div hx-target:inherited="this" hx-swap:inherited="outerHTML" class="${cls}">
         <label>Email Address
             <input name="email" value="${fieldValue}" hx-post="/contact/email" hx-indicator="#ind">
             <img id="ind" src="/img/bars.svg" class="htmx-indicator">
@@ -84,7 +89,7 @@ object views {
     <!DOCTYPE html>
     <html>
     <head>
-        <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2"></script>
         <style>
         ${inlineStyle}
         </style>

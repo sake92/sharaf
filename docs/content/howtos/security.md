@@ -148,7 +148,7 @@ Put the token in every form as a hidden `_csrf` field, and send it from htmx in 
 
 ```scala
 html"""
-  <body hx-headers='{"X-CSRF-Token": "${Csrf.token}"}'>
+  <body hx-headers:inherited='{"X-CSRF-Token": "${Csrf.token}"}'>
     <form method="POST" action="/customers">
       <input type="hidden" name="_csrf" value="${Csrf.token}">
       ...
@@ -156,6 +156,8 @@ html"""
   </body>
 """
 ```
+
+htmx 4 passes an attribute on to child elements only with `:inherited`; in htmx 2, write plain `hx-headers`.
 
 The token is compared in constant time and belongs to one session ID: regenerating the session after login issues a new
 one. A token lasts as long as its session, so the session's idle and absolute timeouts also bound the token; it is

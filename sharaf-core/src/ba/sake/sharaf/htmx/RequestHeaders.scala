@@ -13,19 +13,27 @@ object RequestHeaders {
   /** "true" if the request is for history restoration after a miss in the local history cache */
   val HistoryRestoreRequest = HttpString("HX-History-Restore-Request")
 
-  /** the user response to an hx-prompt */
+  /** the user response to an hx-prompt. In htmx 4 it needs the `hx-prompt` extension, and it is URI-encoded */
   val Prompt = HttpString("HX-Prompt")
 
   /** always "true" */
   val Request = HttpString("HX-Request")
 
-  /** the id of the target element if it exists */
+  /** htmx 4: "partial" if the response is swapped into a part of the page, "full" if htmx expects the whole page: the
+    * target is `<body>` (e.g. hx-boost and history restoration) or hx-select is used
+    */
+  val RequestType = HttpString("HX-Request-Type")
+
+  /** htmx 4: the triggered element, as `tag#id`, or `tag` if it has no id */
+  val Source = HttpString("HX-Source")
+
+  /** the target element: its id in htmx 2, `tag#id` (or `tag` if it has no id) in htmx 4 */
   val Target = HttpString("HX-Target")
 
-  /** the name of the triggered element if it exists */
+  /** the name of the triggered element if it exists. Not sent by htmx 4 */
   val TriggerName = HttpString("HX-Trigger-Name")
 
-  /** the id of the triggered element if it exists */
+  /** the id of the triggered element if it exists. Not sent by htmx 4, see [[Source]] */
   val Trigger = HttpString("HX-Trigger")
 
 }

@@ -11,22 +11,24 @@ val routes = Routes {
         <!DOCTYPE html>
         <html>
         <head>
-        <script src="https://unpkg.com/htmx.org@2.0.4"></script>
-        <script src="https://unpkg.com/htmx-ext-sse@2.2.4/dist/sse.min.js" ></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2"></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2/dist/ext/hx-sse.min.js"></script>
         <style>
-        .fade-me-in.htmx-added {
-            opacity: 0;
-        }
         .fade-me-in {
             opacity: 1;
             transition: opacity 1s ease-out;
         }
+        @starting-style {
+            .fade-me-in {
+                opacity: 0;
+            }
+        }
         </style>          
         </head>
-        <body hx-ext="sse">
+        <body>
         <div>
             <h1>Hello HTMX + SSE!</h1>
-            <div sse-connect="/sse-events" sse-swap="message" sse-close="stop" hx-target="this" hx-swap="beforeend settle:1s"></div>
+            <div hx-sse:connect="/sse-events" hx-sse:close="stop" hx-swap="beforeend"></div>
         </div>
         </body>
         </html>

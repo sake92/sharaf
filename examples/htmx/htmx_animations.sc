@@ -62,11 +62,11 @@ object views {
   )
 
   def ColorThrobSnippet(color: String) =
-    // id must stay same!
+    // outerMorph updates the existing element, so its CSS transition runs
     html"""
     <div id="color-demo"
         hx-get="/colors"
-        hx-swap="outerHTML"
+        hx-swap="outerMorph"
         hx-trigger="every 1s"
         class="smooth"
         style="color:${color}">
@@ -92,19 +92,21 @@ object views {
   val theButton = html"""
   <button id="fade-me-in"
     hx-post="/fade_in_demo"
-    hx-swap="outerHTML settle:1s"
+    hx-swap="outerHTML"
   >Fade Me In</button>
   """
 
   def FadeInOnAdditionView = createPage(
     theButton,
     inlineStyle = """
-      #fade-me-in.htmx-added {
-        opacity: 0;
-      }
       #fade-me-in {
         opacity: 1;
         transition: opacity 1s ease-out;
+      }
+      @starting-style {
+        #fade-me-in {
+          opacity: 0;
+        }
       }
     """
   )
@@ -132,7 +134,7 @@ object views {
     <!DOCTYPE html>
     <html>
     <head>
-        <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+        <script src="https://unpkg.com/htmx.org@4.0.2"></script>
         <style>
         ${inlineStyle}
         </style>

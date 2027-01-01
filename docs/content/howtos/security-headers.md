@@ -46,8 +46,8 @@ val handler = SharafHandler.securityHeaders(SharafHandler.exceptions(SharafHandl
 ```
 
 The default Content Security Policy blocks inline scripts and styles, and scripts from a CDN. Serve scripts from
-your own origin, or list the CDN in `script-src` as above. htmx adds an inline `<style>` for its request indicators:
-set `htmx.config.includeIndicatorStyles = false` (for example with
+your own origin, or list the CDN in `script-src` as above. htmx 4 works with the
+default `style-src`. htmx 2 adds an inline `<style>` for its request indicators: set `htmx.config.includeIndicatorStyles = false` (for example with
 `<meta name="htmx-config" content='{"includeIndicatorStyles":false}'>`) and style `.htmx-indicator` yourself, or
 allow it with `htmx.config.inlineStyleNonce`.
 
