@@ -37,7 +37,8 @@ PotatehSharafServer(routes, host = "localhost", port = 8181).start()
 - [Security headers](https://sake92.github.io/sharaf/howtos/security-headers.html), [access logs](https://sake92.github.io/sharaf/howtos/logging.html) with request IDs,
   and [gzip/brotli compression](https://sake92.github.io/sharaf/howtos/response-compression.html)
 - [Static files](https://sake92.github.io/sharaf/tutorials/static-files.html) with range requests, ETags and precompressed files
-- [Server-sent events](https://sake92.github.io/sharaf/tutorials/sse.html), [SQL](https://sake92.github.io/sharaf/tutorials/sql.html) and
+- [Server-sent events](https://sake92.github.io/sharaf/tutorials/sse.html),
+  [WebSockets](https://sake92.github.io/sharaf/tutorials/websockets.html), [SQL](https://sake92.github.io/sharaf/tutorials/sql.html) and
   [testing](https://sake92.github.io/sharaf/tutorials/tests.html) guides
 
 ## OpenAPI-first APIs

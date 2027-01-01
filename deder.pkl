@@ -12,7 +12,7 @@ local const versions = new {
   scalaJavaTime = "2.7.0"
   munit = "1.3.6"
   tupson = "0.37.0"
-  potateh = "0.7.0"
+  potateh = "0.7.1-SNAPSHOT"
   scribe = "3.19.1"
   // validson, querson and formson live in their own repos (github.com/sake92/<name>)
   validson = "0.24.0"

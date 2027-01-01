@@ -88,6 +88,21 @@ object Response {
   def withBody[T: ResponseWritable](body: T): Response[T] =
     default.withBody(body)
 
+  /** Upgrades the connection to a WebSocket; `handle` runs after this response is sent, until it returns or throws. The
+    * session, flash and request ID are not available in it, so read them before.
+    *
+    * Browser requests from other origins are rejected, see [[WebSocketSettings.withAllowedOrigins]].
+    */
+  def webSocket(handle: WebSocket => Unit)(using Request): Response[WebSocketUpgrade] =
+    webSocket(WebSocketSettings.default)(handle)
+
+  def webSocket(settings: WebSocketSettings)(handle: WebSocket => Unit)(using
+      request: Request
+  ): Response[WebSocketUpgrade] = {
+    WebSocketUpgrade.checkOrigin(request, settings)
+    default.withStatus(StatusCode.SwitchingProtocols).withBody(new WebSocketUpgrade(settings, handle))
+  }
+
   def withBodyOpt[T2: ResponseWritable](body: Option[T2], name: String): Response[T2] = body match
     case Some(value) => withBody(value)
     case None        => throw exceptions.NotFoundException(name)
