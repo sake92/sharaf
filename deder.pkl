@@ -28,7 +28,7 @@ local const versions = new {
   mockOauth2Server = "6.0.3"
   jquery = "4.0.0"
   microbench = "1.0.1"
-  dederPlugins = "0.9.0"
+  dederPlugins = "0.10.0"
   // The last release: the baseline for MiMa. Bump after each release.
   sharafPrevious = "0.26.0"
 }

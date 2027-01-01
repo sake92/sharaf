@@ -3,23 +3,23 @@
   "resolvedDependencies": {
     "package://sake92.github.io/deder/pkl/config@0": {
       "type": "remote",
-      "uri": "projectpackage://sake92.github.io/deder/pkl/config@0.28.0",
+      "uri": "projectpackage://sake92.github.io/deder/pkl/config@0.29.0",
       "checksums": {
-        "sha256": "c3ff6d7690e14bb13f070247d32e54f16f9151090318eac7d5583a8e9b8e88b1"
+        "sha256": "3088ea2e2477d7074e8c02815137405e101bfc08e146d5a0d49dd440d53f11a4"
       }
     },
     "package://sake92.github.io/deder-plugins/pkl/microbench@0": {
       "type": "remote",
-      "uri": "projectpackage://sake92.github.io/deder-plugins/pkl/microbench@0.9.0",
+      "uri": "projectpackage://sake92.github.io/deder-plugins/pkl/microbench@0.10.0",
       "checksums": {
-        "sha256": "d059a2cefb370b92fe7d6a6fb26ae0230df833fe444875cedebbb342ec1b6a02"
+        "sha256": "565d17aca229ef1f51a38fa40063bf374aaf3717f313c82a029b48ecd02c426a"
       }
     },
     "package://sake92.github.io/deder-plugins/pkl/mima@0": {
       "type": "remote",
-      "uri": "projectpackage://sake92.github.io/deder-plugins/pkl/mima@0.9.0",
+      "uri": "projectpackage://sake92.github.io/deder-plugins/pkl/mima@0.10.0",
       "checksums": {
-        "sha256": "d40eccff7a5060ebe9a8626d14d1feba1e7c9e19508cbc90ef5f6486d4b43292"
+        "sha256": "4b933ea993ff5c7c7854a6d58f41831e551bcc5645472ee4d4720e7c9e192315"
       }
     }
   }
