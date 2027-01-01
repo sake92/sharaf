@@ -41,3 +41,6 @@ final class UnsupportedMethodException(val method: String) extends SharafExcepti
 
 /** A bounded request parser rejected an oversized body or part. */
 final class PayloadTooLargeException(val msg: String) extends SharafException(msg)
+
+/** A message could not be sent because the WebSocket is closed or its connection broke. */
+final class WebSocketClosedException(cause: Exception = null) extends SharafException("WebSocket is closed", cause)

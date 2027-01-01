@@ -40,6 +40,8 @@ tutorials:
     url: "/tutorials/htmx.html"
   - label: "Server Sent Events"
     url: "/tutorials/sse.html"
+  - label: "WebSockets"
+    url: "/tutorials/websockets.html"
 howtos:
   - label: "Routes"
     url: "/howtos/routes.html"

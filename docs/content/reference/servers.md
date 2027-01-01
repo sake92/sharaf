@@ -34,7 +34,8 @@ Local size, startup, and memory figures are listed in the [native footprint refe
 
 Potateh is the default integration used in the introductory examples.
 
-Potateh serves HTTP/1 and does not support protocol upgrades such as WebSockets. It manages connection and response
+Potateh serves HTTP/1 and supports [WebSockets](/tutorials/websockets.html); the other servers answer a WebSocket route
+with a server error. Potateh manages connection and response
 framing; an application response cannot request `Connection: close`. Unlike the Undertow routes convenience method,
 Potateh does not automatically serve classpath resources or WebJars. Configure a resource handler as shown in the
 [static files tutorial](/tutorials/static-files.html).

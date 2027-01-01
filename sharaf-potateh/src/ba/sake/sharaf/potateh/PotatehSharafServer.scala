@@ -96,7 +96,11 @@ object PotatehSharafServer {
           case Right(value) => handler.handle(value)
           case Left(error)  => bootstrapMapper.applyOrElse(error, (unmapped: Throwable) => throw unmapped)
         }
-        PotatehConversions.toResponse(response, underlying.method)
+        val converted = PotatehConversions.toResponse(response, underlying.method)
+        response.body match {
+          case Some(upgrade: WebSocketUpgrade) => PotatehWebSocket.upgrade(underlying, upgrade, converted.headers)
+          case _                               => converted
+        }
       }
     }
     Server.start(config)(handle)

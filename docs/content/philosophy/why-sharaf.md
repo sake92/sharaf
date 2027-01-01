@@ -8,7 +8,7 @@ description: The ideas behind Sharaf and its name
 
 Simplicity and ease of use are Sharaf's main focus.
 
-The Undertow adapter uses [Undertow](https://undertow.io/), so applications can also use Undertow libraries such as [pac4j](https://github.com/pac4j/undertow-pac4j) and its lower-level APIs for features such as WebSockets. Sharaf also has other [server adapters](/reference/servers.html).
+The Undertow adapter uses [Undertow](https://undertow.io/), so applications can also use Undertow libraries such as [pac4j](https://github.com/pac4j/undertow-pac4j) and its lower-level APIs. Sharaf also has other [server adapters](/reference/servers.html).
 
 Sharaf brings together several libraries that can also be used independently:
 
