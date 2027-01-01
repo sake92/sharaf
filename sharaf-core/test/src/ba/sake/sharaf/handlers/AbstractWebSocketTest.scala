@@ -5,6 +5,7 @@ import java.net.{Socket, URI}
 import java.nio.charset.StandardCharsets.{ISO_8859_1, UTF_8}
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.{CountDownLatch, TimeUnit}
+import scala.concurrent.duration.*
 import ba.sake.sharaf.*
 import ba.sake.sharaf.exceptions.WebSocketClosedException
 
@@ -13,6 +14,8 @@ abstract class AbstractWebSocketTest extends munit.FunSuite with ServerFixture {
 
   private val closedOnSend = CountDownLatch(1)
   private val stuckSendAborted = CountDownLatch(1)
+  private val silentDropped = CountDownLatch(1)
+  private val clientLeft = CountDownLatch(1)
 
   private val routes = Routes {
     case GET -> Path("echo", name) =>
@@ -57,6 +60,31 @@ abstract class AbstractWebSocketTest extends munit.FunSuite with ServerFixture {
             sent.incrementAndGet()
           }
         catch { case _: WebSocketClosedException => if ws.receive().isEmpty then stuckSendAborted.countDown() }
+      }
+    case GET -> Path("slow") =>
+      Response.webSocket { ws =>
+        Thread.sleep(300)
+        ws.foreach {
+          case WebSocketMessage.Text(text) => ws.send(text)
+          case WebSocketMessage.Binary(_)  => ()
+        }
+      }
+    case GET -> Path("senders") =>
+      Response.webSocket { ws =>
+        val senders = (0 until 4).map(id => Thread(() => (0 until 200).foreach(i => ws.send(s"$id:$i"))))
+        senders.foreach(_.start())
+        senders.foreach(_.join())
+      }
+    case GET -> Path("pinged") =>
+      Response.webSocket(WebSocketSettings.default.withPingInterval(300.millis)) { ws =>
+        ws.foreach(_ => ())
+        silentDropped.countDown()
+      }
+    case GET -> Path("left") =>
+      Response.webSocket { ws =>
+        ws.send("ready")
+        ws.foreach(_ => ())
+        clientLeft.countDown()
       }
     case GET -> Path("small") =>
       Response.webSocket(WebSocketSettings.default.withMaxMessageBytes(5))(_.foreach(_ => ()))
@@ -106,6 +134,40 @@ abstract class AbstractWebSocketTest extends munit.FunSuite with ServerFixture {
 
   test("abort frees a send that is stuck on a client that does not read") {
     connect("/abort")(_ => assert(stuckSendAborted.await(10, TimeUnit.SECONDS)))
+  }
+
+  test("keeps the order of many messages that arrive faster than they are handled") {
+    connect("/slow") { client =>
+      val texts = (1 to 500).map(i => s"message $i")
+      texts.foreach(text => client.write(0x1, text.getBytes(UTF_8)))
+      assertEquals(texts.map(_ => client.readText()), texts)
+    }
+  }
+
+  test("several threads can send") {
+    connect("/senders") { client =>
+      val received = Seq.fill(800)(client.readText().split(':').map(_.toInt))
+      val perSender = received.groupMap(_(0))(_(1))
+      assertEquals(perSender, (0 until 4).map(id => id -> (0 until 200)).toMap[Int, Seq[Int]])
+      assertEquals(client.readCloseCode(), 1000)
+    }
+  }
+
+  test("a silent client is pinged, and dropped when it does not answer") {
+    connect("/pinged") { client =>
+      (1 to 2).foreach { _ =>
+        val ping = client.read()
+        assertEquals(ping.opcode, 0x9)
+        client.write(0xa, ping.payload)
+      }
+      assertEquals(client.read().opcode, 0x9)
+      assert(silentDropped.await(5, TimeUnit.SECONDS))
+    }
+  }
+
+  test("receiving ends when the client disappears") {
+    connect("/left")(client => assertEquals(client.readText(), "ready"))
+    assert(clientLeft.await(5, TimeUnit.SECONDS))
   }
 
   test("only the server's own and allowed origins can connect") {

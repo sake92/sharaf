@@ -8,6 +8,12 @@ import ba.sake.sharaf.*
 object ResponseUtils {
 
   def writeResponse(response: Response[?], exchange: HttpServerExchange): Unit = {
+    setHeaders(response, exchange)
+    exchange.setStatusCode(response.status.code)
+    response.body.foreach(b => response.rw.write(b, exchange.getOutputStream))
+  }
+
+  private[undertow] def setHeaders(response: Response[?], exchange: HttpServerExchange): Unit = {
     val bodyContentHeaders = response.body.toSeq.flatMap(response.rw.headers)
     response.headerUpdates.resolve(bodyContentHeaders).foreach {
       case HeaderUpdate.Set(name, values) =>
@@ -21,9 +27,6 @@ object ResponseUtils {
     response.cookieUpdates.updates.foreach { cookie =>
       exchange.setResponseCookie(undertow.CookieUtils.toUndertow(cookie))
     }
-
-    exchange.setStatusCode(response.status.code)
-    response.body.foreach(b => response.rw.write(b, exchange.getOutputStream))
   }
 
 }

@@ -9,7 +9,7 @@ description: Sharaf WebSockets
 With a WebSocket the browser and the server send messages to each other over one connection: chat, collaborative
 editing, games. When only the server sends, [server-sent events](/tutorials/sse.html) are simpler.
 
-WebSockets work on Potateh, on the JVM and Scala Native.
+WebSockets work on Potateh, on the JVM and Scala Native, and on Undertow.
 
 ```scala
 case GET -> Path("echo", name) =>
@@ -48,8 +48,8 @@ case GET -> Path("chat") =>
   Response.webSocket { ws => ws.send(s"Hello $user") }
 ```
 
-Each WebSocket keeps its thread and its place in Potateh's `maxConnections`. For many of them raise that limit, and use
-virtual threads on the JVM with `ServerConfig.withExecutor`.
+On Undertow each function runs on its own virtual thread. On Potateh a WebSocket keeps its thread and its place in
+`maxConnections`. For many of them raise that limit, and use virtual threads on the JVM with `ServerConfig.withExecutor`.
 
 ## Who can connect?
 

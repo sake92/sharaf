@@ -11,7 +11,7 @@
 - `JsonStreamResponse.array` and `.lines` send many JSON values one at a time, as a JSON array or NDJSON
 - htmx 4 support: `Request.isHtmxPartial` tells whether to send a fragment or the full page, and there are `HX-Source` and
   `HX-Request-Type` constants. `htmxTarget`, `htmxTriggerId` and `htmxPrompt` return the same values for htmx 2 and 4
-- WebSockets on Potateh: `Response.webSocket { ws => ... }` with blocking `receive` and `send`. Browsers can connect only
+- WebSockets on Potateh and Undertow: `Response.webSocket { ws => ... }` with blocking `receive` and `send`. Browsers can connect only
   from the same origin, unless `WebSocketSettings.withAllowedOrigins` says otherwise
 - `MethodNotAllowedException.withAllowedMethods`, sent as the `Allow` header by `ExceptionMapper.default` and `json`
 
