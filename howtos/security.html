@@ -119,7 +119,7 @@ pac4jConfig.addMatcher(<span class="hljs-string">"publicRoutes"</span>, publicRo
 </code></pre>
      <p>Put the token in every form as a hidden <code>_csrf</code> field, and send it from htmx in the <code>X-CSRF-Token</code> header:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">html""</span><span class="hljs-string">"
-  &lt;body hx-headers='{"</span><span class="hljs-type">X</span>-<span class="hljs-type">CSRF</span>-<span class="hljs-type">Token</span><span class="hljs-string">": "</span>${<span class="hljs-type">Csrf</span>.token}<span class="hljs-string">"}'&gt;
+  &lt;body hx-headers:inherited='{"</span><span class="hljs-type">X</span>-<span class="hljs-type">CSRF</span>-<span class="hljs-type">Token</span><span class="hljs-string">": "</span>${<span class="hljs-type">Csrf</span>.token}<span class="hljs-string">"}'&gt;
     &lt;form method="</span><span class="hljs-type">POST</span><span class="hljs-string">" action="</span>/<span class="hljs-string">customers"&gt;
       &lt;input type="</span><span class="hljs-string">hidden" name="</span>_<span class="hljs-string">csrf" value="</span>${<span class="hljs-type">Csrf</span>.token}<span class="hljs-string">"&gt;
       ...
@@ -127,6 +127,7 @@ pac4jConfig.addMatcher(<span class="hljs-string">"publicRoutes"</span>, publicRo
   &lt;/body&gt;
 "</span><span class="hljs-string">""</span>
 </code></pre>
+     <p>htmx 4 passes an attribute on to child elements only with <code>:inherited</code>; in htmx 2, write plain <code>hx-headers</code>.</p>
      <p>The token is compared in constant time and belongs to one session ID: regenerating the session after login issues a new one. A token lasts as long as its session, so the session's idle and absolute timeouts also bound the token; it is not rotated on every request, which keeps the Back button, several tabs and htmx working. Do not rely on <code>SameSite</code> alone. Use <code>exempt</code> for a bearer-token API, whose credentials the browser does not send automatically.</p>
      <p>Wrap the application with <code>SharafHandler.securityHeaders</code> for a restrictive Content Security Policy, HSTS, <code>Referrer-Policy</code> and related headers, and avoid inline scripts where practical. Tune the policy for your application and add a <code>Permissions-Policy</code>; see <a href="https://sake92.github.io/sharaf/howtos/security-headers.html">security headers</a>.</p>
      <h2 id="deploy-behind-a-trusted-proxy">Deploy behind a trusted proxy<a href="#deploy-behind-a-trusted-proxy" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>

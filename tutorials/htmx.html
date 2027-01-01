@@ -52,7 +52,9 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
      <p><a href="https://htmx.org/">HTMX</a> is an incredibly simple, HTML-first library. Instead of going through HTML-&gt;JS-&gt;JSON-API loop/mess, you can go directly HTML-&gt;HTML-API.
       <br>
       Basically you just return HTML snippets that get included where you want in your page.</p>
-     <p>You can lots of examples in <a href="https://github.com/sake92/sharaf/tree/main/examples/htmx">examples/htmx</a> folder.</p>
+     <p>You can find lots of examples in <a href="https://github.com/sake92/sharaf/tree/main/examples/htmx">examples/htmx</a> folder.
+      <br>
+      They use htmx 4. If you are coming from htmx 2, see <a href="#upgrading-from-htmx-2">Upgrading from htmx 2</a> below.</p>
      <hr>
      <p>Let's make a simple page that triggers a POST request to fetch a HTML snippet.
       <br>
@@ -85,7 +87,7 @@ println(<span class="hljs-string">s"Server started at http://localhost:8181"</sp
     &lt;!DOCTYPE html&gt;
     &lt;html&gt;
     &lt;head&gt;
-      &lt;script src="</span>https:<span class="hljs-comment">//unpkg.com/htmx.org@2.0.4"&gt;&lt;/script&gt;</span>
+      &lt;script src="</span>https:<span class="hljs-comment">//unpkg.com/htmx.org@4.0.2"&gt;&lt;/script&gt;</span>
     &lt;/head&gt;
     &lt;body&gt;
       &lt;button hx-post=<span class="hljs-string">"/html-snippet"</span> hx-swap=<span class="hljs-string">"outerHTML"</span>&gt;<span class="hljs-type">Click</span> here!&lt;/button&gt;
@@ -101,15 +103,52 @@ println(<span class="hljs-string">s"Server started at http://localhost:8181"</sp
       <br>
       to see how it works.</p>
      <h2 id="fragment-or-full-page-from-the-same-url">Fragment or full page from the same URL<a href="#fragment-or-full-page-from-the-same-url" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>A URL can return just a fragment for htmx requests and the full page otherwise, e.g. for a link that works with and without htmx. <code>Request.current.isHtmx</code> tells them apart:</p>
+     <p>A URL can return just a fragment for htmx requests and the full page otherwise, e.g. for a link that works with and without htmx. <code>Request.current.isHtmxPartial</code> tells them apart:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> ba.sake.sharaf.htmx.*
 
 <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"customers"</span>) =&gt;
   <span class="hljs-keyword">val</span> customers = customerRepo.findAll()
-  <span class="hljs-keyword">val</span> body = <span class="hljs-keyword">if</span> <span class="hljs-type">Request</span>.current.isHtmx <span class="hljs-keyword">then</span> <span class="hljs-type">CustomerRows</span>(customers) <span class="hljs-keyword">else</span> <span class="hljs-type">CustomersPage</span>(customers)
-  <span class="hljs-type">Response</span>.withBody(body).settingHeader(<span class="hljs-string">"Vary"</span>, <span class="hljs-string">"HX-Request"</span>)
+  <span class="hljs-keyword">val</span> body = <span class="hljs-keyword">if</span> <span class="hljs-type">Request</span>.current.isHtmxPartial <span class="hljs-keyword">then</span> <span class="hljs-type">CustomerRows</span>(customers) <span class="hljs-keyword">else</span> <span class="hljs-type">CustomersPage</span>(customers)
+  <span class="hljs-type">Response</span>.withBody(body).settingHeader(<span class="hljs-string">"Vary"</span>, <span class="hljs-string">"HX-Request, HX-Request-Type"</span>)
 </code></pre>
-     <p>Send <code>Vary: HX-Request</code> with such responses. Without it, the browser can cache the fragment under the page's URL and show the fragment alone, without the page around it, when the user goes back. Use <code>Request.current.isHtmxBoosted</code> for links and forms with <code>hx-boost</code>, and <code>htmxTarget</code> to see which element the response will be swapped into.</p>
+     <p>Do not use <code>isHtmx</code> for this. Links with <code>hx-boost</code> are htmx requests too, but they replace the whole <code>&lt;body&gt;</code>, so they need the full page. htmx 4 marks such requests with <code>HX-Request-Type: full</code>.</p>
+     <p>Send the <code>Vary</code> header with such responses. Without it, the browser can cache the fragment under the page's URL and show the fragment alone, without the page around it. Use <code>htmxTarget</code> to get the id of the element the response will be swapped into.</p>
+     <h2 id="show-validation-errors">Show validation errors<a href="#show-validation-errors" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>htmx 4 swaps error responses too, except <code>204</code> and <code>304</code>. So you can answer an invalid form with a <code>422</code> and HTML, and choose its place with <code>hx-status</code>:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">html""</span><span class="hljs-string">"
+  &lt;form hx-post="</span>/<span class="hljs-string">contacts" hx-swap="</span>outerHTML<span class="hljs-string">" hx-status:422="</span>target:#error swap:innerHTML<span class="hljs-string">"&gt;
+    &lt;input name="</span><span class="hljs-string">email"&gt;
+    &lt;div id="</span><span class="hljs-string">error"&gt;&lt;/div&gt;
+  &lt;/form&gt;
+"</span><span class="hljs-string">""</span>
+</code></pre>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-type">Response</span>.withBody(<span class="hljs-string">html"That email is already taken"</span>).withStatus(<span class="hljs-type">StatusCode</span>.<span class="hljs-type">UnprocessableEntity</span>)
+</code></pre>
+     <p>This also means that an unexpected <code>500</code> page or JSON error is put into the target. Add <code>hx-status:5xx="swap:none"</code> to an element to prevent it, or set <code>noSwap</code> for the whole page:</p>
+     <pre><code class="language-html hljs language-xml" data-highlighted="yes"><span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">name</span>=<span class="hljs-string">"htmx-config"</span> <span class="hljs-attr">content</span>=<span class="hljs-string">'{"noSwap": [204, 304, "5xx"]}'</span>&gt;</span>
+</code></pre>
+     <h2 id="update-several-places-at-once">Update several places at once<a href="#update-several-places-at-once" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Wrap extra fragments in <code>&lt;hx-partial&gt;</code>, each with its own target. The rest of the response goes to the usual target:</p>
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-string">html""</span><span class="hljs-string">"
+  ${contactForm}
+  &lt;hx-partial hx-target="</span>#<span class="hljs-string">contacts" hx-swap="</span><span class="hljs-string">beforeend"&gt;&lt;li&gt;<span class="hljs-subst">${email}</span>&lt;/li&gt;&lt;/hx-partial&gt;
+  &lt;hx-partial hx-target="</span>#<span class="hljs-string">count"&gt;<span class="hljs-subst">${count}</span>&lt;/hx-partial&gt;
+"</span><span class="hljs-string">""</span>
+</code></pre>
+     <p>See the <a href="https://github.com/sake92/sharaf/tree/main/examples/htmx/htmx_form_status_partials.sc">full example</a> for both.</p>
+     <h2 id="upgrading-from-htmx-2">Upgrading from htmx 2<a href="#upgrading-from-htmx-2" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
+     <p>Sharaf's helpers work with both versions. These changes affect most applications:</p>
+     <ul>
+      <li>attributes on a parent element apply to its children only with <code>:inherited</code>, e.g. <code>hx-target:inherited="this"</code>. Check <code>hx-headers</code> with a <a href="https://sake92.github.io/sharaf/howtos/security.html">CSRF token</a> first, its requests get rejected without it</li>
+      <li>error responses are swapped, see above</li>
+      <li>the Back button always requests the page from the server, there is no local history cache. So a URL that you push into the history must return the full page when it is opened directly</li>
+      <li>extensions come with htmx, in <code>dist/ext/</code>, and <code>hx-ext</code> is gone. <code>hx-prompt</code> is now an extension</li>
+      <li><code>HX-Trigger-Name</code> is not sent, so <code>htmxTriggerName</code> is always empty</li>
+      <li><code>HX-Trigger-After-Swap</code> and <code>HX-Trigger-After-Settle</code> are ignored, use <code>HX-Trigger</code></li>
+      <li><code>.htmx-added</code> and <code>.htmx-settling</code> often no longer start CSS transitions. Use <a href="https://developer.mozilla.org/en-US/docs/Web/CSS/@starting-style"><code>@starting-style</code></a> for new elements, or <code>hx-swap="outerMorph"</code> to update an element in place</li>
+      <li>there are no upload progress events</li>
+     </ul>
+     <p>The <a href="https://four.htmx.org/docs/whats-new-in-htmx-4/">htmx 4 changes</a> page has the full list.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/tests.html">⬅️ Tests</a> <span></span> <a role="button" href="https://sake92.github.io/sharaf/tutorials/sse.html">Server Sent Events ➡️</a>
      </div>
@@ -122,6 +161,9 @@ println(<span class="hljs-string">s"Server started at http://localhost:8181"</sp
         <li><a href="#htmx">HTMX</a>
          <ul>
           <li><a href="#fragment-or-full-page-from-the-same-url">Fragment or full page from the same URL</a></li>
+          <li><a href="#show-validation-errors">Show validation errors</a></li>
+          <li><a href="#update-several-places-at-once">Update several places at once</a></li>
+          <li><a href="#upgrading-from-htmx-2">Upgrading from htmx 2</a></li>
          </ul></li>
        </ul>
       </nav>

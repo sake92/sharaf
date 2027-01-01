@@ -161,7 +161,7 @@ println(<span class="hljs-string">"Server started at http://localhost:8181"</spa
 </code></pre>
      <p>This works for one instance of your application. With more of them, each instance knows only its own browsers, so share the events through something like Redis or PostgreSQL <code>LISTEN/NOTIFY</code>.</p>
      <h2 id="how-to-use-it-with-htmx">How to use it with htmx?<a href="#how-to-use-it-with-htmx" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p>The <a href="https://htmx.org/extensions/sse/">htmx SSE extension</a> puts HTML from events into the page, without JavaScript of your own. Send HTML as the data: <code>ServerSentEvent.Message(data = html"&lt;div&gt;event ${i}&lt;/div&gt;".toString)</code>. See the <a href="https://github.com/sake92/sharaf/tree/main/examples/htmx/htmx_sse.sc">htmx example</a>.</p>
+     <p>The <a href="https://four.htmx.org/extensions/hx-sse/">htmx SSE extension</a> puts HTML from events into the page, without JavaScript of your own. Send HTML as the data: <code>ServerSentEvent.Message(data = html"&lt;div&gt;event ${i}&lt;/div&gt;".toString)</code>. Connect an element with <code>hx-sse:connect="/sse-events"</code>, and add <code>hx-sse:close="stop"</code> so that <code>ServerSentEvent.Done()</code> closes the connection; without it, htmx reconnects. Messages with an <code>event</code> name are not put into the page, htmx triggers a DOM event with that name instead. See the <a href="https://github.com/sake92/sharaf/tree/main/examples/htmx/htmx_sse.sc">htmx example</a>.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/htmx.html">⬅️ HTMX</a> <span></span> <span></span>
      </div>
