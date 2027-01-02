@@ -9,8 +9,8 @@ import ba.sake.sharaf.exceptions.WebSocketClosedException
 import ba.sake.sharaf.potateh.PotatehSharafServer
 import ba.sake.tupson.{JsonRW, toJson}
 
-// What browsers receive: a new line in the chat, and who is in the room now
-case class ChatEvent(text: String, people: Seq[String]) derives JsonRW
+// What browsers receive: a new line in the chat, when it happened (epoch millis), and who is in the room now
+case class ChatEvent(time: Long, text: String, people: Seq[String]) derives JsonRW
 
 // The outbox holds messages waiting to be sent to this person
 class Person(val name: String, val outbox: ArrayBlockingQueue[String])
@@ -30,7 +30,7 @@ object Room:
 
   // Drops anyone who is 100 messages behind, so a slow connection cannot hold up the others
   def broadcast(text: String): Unit = synchronized {
-    val event = ChatEvent(text, people.values.map(_.name).toSeq).toJson()
+    val event = ChatEvent(System.currentTimeMillis(), text, people.values.map(_.name).toSeq).toJson()
     people.foreach((ws, person) => if !person.outbox.offer(event) then ws.abort())
   }
 
@@ -90,9 +90,10 @@ def ChatView =
           join.querySelector("fieldset").disabled = joined;
           send.querySelector("fieldset").disabled = !joined;
         };
-        const show = (text) => {
+        const show = (time, text) => {
           const item = document.createElement("li");
-          item.textContent = text;
+          // en-GB is hh:mm:ss, in the time zone of the browser
+          item.textContent = new Date(time).toLocaleTimeString("en-GB") + " " + text;
           document.getElementById("messages").prepend(item);
         };
         join.onsubmit = (event) => {
@@ -105,12 +106,12 @@ def ChatView =
           };
           ws.onmessage = (event) => {
             const chatEvent = JSON.parse(event.data);
-            show(chatEvent.text);
+            show(chatEvent.time, chatEvent.text);
             people.textContent = chatEvent.people.join(", ");
           };
           ws.onclose = () => {
             setJoined(false);
-            show("Disconnected");
+            show(Date.now(), "Disconnected");
             people.textContent = "join to see";
           };
           send.onsubmit = (event) => {
