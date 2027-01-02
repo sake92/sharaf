@@ -50,7 +50,7 @@ for (const link of document.querySelectorAll('body > header > nav > div > a')) {
     <div class="content">
      <h1 id="websockets">WebSockets<a href="#websockets" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h1>
      <p>With a WebSocket the browser and the server send messages to each other over one connection: chat, collaborative editing, games. When only the server sends, <a href="https://sake92.github.io/sharaf/tutorials/sse.html">server-sent events</a> are simpler.</p>
-     <p>WebSockets work on Potateh, on the JVM and Scala Native.</p>
+     <p>WebSockets work on Potateh, on the JVM and Scala Native, and on Undertow.</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"echo"</span>, name) =&gt;
   <span class="hljs-type">Response</span>.webSocket { ws =&gt;
     ws.send(<span class="hljs-string">s"Hello <span class="hljs-subst">$name</span>"</span>)
@@ -73,7 +73,7 @@ ws.<span class="hljs-property">onopen</span> = <span class="hljs-function">() =&
   <span class="hljs-keyword">val</span> user = <span class="hljs-type">Session</span>.current.get[<span class="hljs-type">String</span>](<span class="hljs-string">"user"</span>)
   <span class="hljs-type">Response</span>.webSocket { ws =&gt; ws.send(<span class="hljs-string">s"Hello <span class="hljs-subst">$user</span>"</span>) }
 </code></pre>
-     <p>Each WebSocket keeps its thread and its place in Potateh's <code>maxConnections</code>. For many of them raise that limit, and use virtual threads on the JVM with <code>ServerConfig.withExecutor</code>.</p>
+     <p>On Undertow each function runs on its own virtual thread. On Potateh a WebSocket keeps its thread and its place in <code>maxConnections</code>. For many of them raise that limit, and use virtual threads on the JVM with <code>ServerConfig.withExecutor</code>.</p>
      <h2 id="who-can-connect">Who can connect?<a href="#who-can-connect" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
      <p>Any website can open a WebSocket to your server, and the browser sends your user's cookies with it. Sharaf therefore rejects browsers from other origins with a <code>403</code>. Allow more origins, or change other limits, with settings:</p>
      <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">val</span> settings = <span class="hljs-type">WebSocketSettings</span>.<span class="hljs-keyword">default</span>
