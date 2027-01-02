@@ -84,34 +84,144 @@ ws.<span class="hljs-property">onopen</span> = <span class="hljs-function">() =&
 </code></pre>
      <p>The origin is compared with the <code>Host</code> header. If a reverse proxy changes that header, list your public origin too.</p>
      <h2 id="how-to-send-a-message-to-all-browsers">How to send a message to all browsers?<a href="#how-to-send-a-message-to-all-browsers" class="flatmark-anchor" aria-label="Anchor"> 🔗</a></h2>
-     <p><code>send</code> waits for a browser that reads slowly. Give each one a queue and a thread that sends from it, so that it cannot hold up the others. <code>abort</code> drops a browser that is too far behind; <code>close</code> would wait for the blocked <code>send</code>.</p>
-     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-keyword">import</span> java.util.concurrent.{<span class="hljs-type">ArrayBlockingQueue</span>, <span class="hljs-type">ConcurrentHashMap</span>}
+     <p>Let's make a chatroom. This example requires JDK 21 or newer for virtual threads, and a snapshot version of Sharaf. Create a file <code>websocket_chat.sc</code> and paste this code into it:</p>
+     <!-- example:start examples/scala-cli/websocket_chat.sc -->
+     <pre><code class="language-scala hljs" data-highlighted="yes"><span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">scala</span> <span class="hljs-string">3.9.0</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">repository</span> <span class="hljs-string">https://central.sonatype.com/repository/maven-snapshots/</span>
+<span class="hljs-comment">//&gt;</span> <span class="hljs-keyword">using</span> <span class="hljs-type">dep</span> <span class="hljs-string">ba.sake::sharaf-potateh:0.26.1-SNAPSHOT</span>
 
-<span class="hljs-keyword">val</span> clients = <span class="hljs-type">ConcurrentHashMap</span>[<span class="hljs-type">WebSocket</span>, <span class="hljs-type">ArrayBlockingQueue</span>[<span class="hljs-type">String</span>]]()
+<span class="hljs-keyword">import</span> java.util.concurrent.<span class="hljs-type">ArrayBlockingQueue</span>
+<span class="hljs-keyword">import</span> scala.collection.mutable
+<span class="hljs-keyword">import</span> ba.sake.sharaf.*
+<span class="hljs-keyword">import</span> ba.sake.sharaf.exceptions.<span class="hljs-type">WebSocketClosedException</span>
+<span class="hljs-keyword">import</span> ba.sake.sharaf.potateh.<span class="hljs-type">PotatehSharafServer</span>
+<span class="hljs-keyword">import</span> ba.sake.tupson.{<span class="hljs-type">JsonRW</span>, toJson}
 
-<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">broadcast</span></span>(text: <span class="hljs-type">String</span>): <span class="hljs-type">Unit</span> =
-  clients.forEach((ws, queue) =&gt; <span class="hljs-keyword">if</span> !queue.offer(text) <span class="hljs-keyword">then</span> ws.abort())
+<span class="hljs-comment">// What browsers receive: a new line in the chat, when it happened (epoch millis), and who is in the room now</span>
+<span class="hljs-keyword">case</span> <span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">ChatEvent</span>(<span class="hljs-params">time: <span class="hljs-type">Long</span>, text: <span class="hljs-type">String</span>, people: <span class="hljs-type">Seq</span>[<span class="hljs-type">String</span>]</span>) <span class="hljs-title">derives</span> <span class="hljs-title">JsonRW</span></span>
+
+<span class="hljs-comment">// The outbox holds messages waiting to be sent to this person</span>
+<span class="hljs-class"><span class="hljs-keyword">class</span> <span class="hljs-title">Person</span>(<span class="hljs-params">val name: <span class="hljs-type">String</span>, val outbox: <span class="hljs-type">ArrayBlockingQueue</span>[<span class="hljs-type">String</span>]</span>)</span>
+
+<span class="hljs-comment">// One lock for everything, so that all browsers see the same order of events</span>
+<span class="hljs-class"><span class="hljs-keyword">object</span> <span class="hljs-title">Room</span></span>:
+  <span class="hljs-keyword">private</span> <span class="hljs-keyword">val</span> people = mutable.<span class="hljs-type">LinkedHashMap</span>[<span class="hljs-type">WebSocket</span>, <span class="hljs-type">Person</span>]()
+
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">join</span></span>(ws: <span class="hljs-type">WebSocket</span>, person: <span class="hljs-type">Person</span>): <span class="hljs-type">Unit</span> = synchronized {
+    people.put(ws, person)
+    broadcast(<span class="hljs-string">s"<span class="hljs-subst">${person.name}</span> joined"</span>)
+  }
+
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">leave</span></span>(ws: <span class="hljs-type">WebSocket</span>): <span class="hljs-type">Unit</span> = synchronized {
+    people.remove(ws).foreach(person =&gt; broadcast(<span class="hljs-string">s"<span class="hljs-subst">${person.name}</span> left"</span>))
+  }
+
+  <span class="hljs-comment">// Drops anyone who is 100 messages behind, so a slow connection cannot hold up the others</span>
+  <span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">broadcast</span></span>(text: <span class="hljs-type">String</span>): <span class="hljs-type">Unit</span> = synchronized {
+    <span class="hljs-keyword">val</span> event = <span class="hljs-type">ChatEvent</span>(<span class="hljs-type">System</span>.currentTimeMillis(), text, people.values.map(_.name).toSeq).toJson()
+    people.foreach((ws, person) =&gt; <span class="hljs-keyword">if</span> !person.outbox.offer(event) <span class="hljs-keyword">then</span> ws.abort())
+  }
 
 <span class="hljs-keyword">val</span> routes = <span class="hljs-type">Routes</span>:
+  <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>() =&gt;
+    <span class="hljs-type">Response</span>.withBody(<span class="hljs-type">ChatView</span>)
+
   <span class="hljs-keyword">case</span> <span class="hljs-type">GET</span> -&gt; <span class="hljs-type">Path</span>(<span class="hljs-string">"chat"</span>, name) =&gt;
     <span class="hljs-type">Response</span>.webSocket { ws =&gt;
-      <span class="hljs-keyword">val</span> queue = <span class="hljs-type">ArrayBlockingQueue</span>[<span class="hljs-type">String</span>](<span class="hljs-number">100</span>)
+      <span class="hljs-keyword">val</span> person = <span class="hljs-type">Person</span>(name, <span class="hljs-type">ArrayBlockingQueue</span>[<span class="hljs-type">String</span>](<span class="hljs-number">100</span>))
       <span class="hljs-keyword">val</span> sender = <span class="hljs-type">Thread</span>.ofVirtual().start { () =&gt;
-        <span class="hljs-keyword">try</span> <span class="hljs-keyword">while</span> <span class="hljs-literal">true</span> <span class="hljs-keyword">do</span> ws.send(queue.take())
-        <span class="hljs-keyword">catch</span> { <span class="hljs-keyword">case</span> _: (<span class="hljs-type">InterruptedException</span> | <span class="hljs-type">WebSocketClosedException</span>) =&gt; () }
+        <span class="hljs-keyword">try</span> <span class="hljs-keyword">while</span> <span class="hljs-literal">true</span> <span class="hljs-keyword">do</span> ws.send(person.outbox.take())
+        <span class="hljs-keyword">catch</span> <span class="hljs-keyword">case</span> _: (<span class="hljs-type">InterruptedException</span> | <span class="hljs-type">WebSocketClosedException</span>) =&gt; ()
       }
-      clients.put(ws, queue)
       <span class="hljs-keyword">try</span>
+        <span class="hljs-type">Room</span>.join(ws, person)
         ws.foreach {
-          <span class="hljs-keyword">case</span> <span class="hljs-type">WebSocketMessage</span>.<span class="hljs-type">Text</span>(text) =&gt; broadcast(<span class="hljs-string">s"<span class="hljs-subst">$name</span>: <span class="hljs-subst">$text</span>"</span>)
+          <span class="hljs-keyword">case</span> <span class="hljs-type">WebSocketMessage</span>.<span class="hljs-type">Text</span>(text) =&gt; <span class="hljs-type">Room</span>.broadcast(<span class="hljs-string">s"<span class="hljs-subst">$name</span>: <span class="hljs-subst">$text</span>"</span>)
           <span class="hljs-keyword">case</span> <span class="hljs-type">WebSocketMessage</span>.<span class="hljs-type">Binary</span>(_)  =&gt; ()
         }
       <span class="hljs-keyword">finally</span>
-        clients.remove(ws)
+        <span class="hljs-type">Room</span>.leave(ws)
         sender.interrupt()
     }
+
+<span class="hljs-type">PotatehSharafServer</span>(routes, host = <span class="hljs-string">"localhost"</span>, port = <span class="hljs-number">8181</span>).start()
+
+println(<span class="hljs-string">"Server started at http://localhost:8181"</span>)
+
+<span class="hljs-function"><span class="hljs-keyword">def</span> <span class="hljs-title">ChatView</span> </span>=
+  <span class="hljs-string">html""</span><span class="hljs-string">"
+    &lt;!DOCTYPE html&gt;
+    &lt;html&gt;
+    &lt;body&gt;
+      &lt;h1&gt;Sharaf chatroom&lt;/h1&gt;
+      &lt;form id="</span><span class="hljs-string">join"&gt;
+        &lt;fieldset&gt;
+          &lt;legend&gt;1. Join&lt;/legend&gt;
+          &lt;input name="</span><span class="hljs-string">name" placeholder="</span><span class="hljs-type">Your</span> <span class="hljs-string">name" required autofocus&gt;
+          &lt;button&gt;Join&lt;/button&gt;
+        &lt;/fieldset&gt;
+      &lt;/form&gt;
+      &lt;form id="</span><span class="hljs-string">send"&gt;
+        &lt;fieldset disabled&gt;
+          &lt;legend&gt;2. Chat&lt;/legend&gt;
+          &lt;input name="</span><span class="hljs-string">text" placeholder="</span><span class="hljs-type">Message</span><span class="hljs-string">" required autocomplete="</span><span class="hljs-string">off"&gt;
+          &lt;button&gt;Send&lt;/button&gt;
+        &lt;/fieldset&gt;
+      &lt;/form&gt;
+      &lt;p&gt;In the room: &lt;b id="</span><span class="hljs-string">people"&gt;join to see&lt;/b&gt;&lt;/p&gt;
+      &lt;ul id="</span><span class="hljs-string">messages"&gt;&lt;/ul&gt;
+      &lt;script&gt;
+        const join = document.getElementById("</span><span class="hljs-string">join");
+        const send = document.getElementById("</span><span class="hljs-string">send");
+        const people = document.getElementById("</span><span class="hljs-string">people");
+        const setJoined = (joined) =&gt; {
+          join.querySelector("</span><span class="hljs-string">fieldset").disabled = joined;
+          send.querySelector("</span><span class="hljs-string">fieldset").disabled = !joined;
+        };
+        const show = (time, text) =&gt; {
+          const item = document.createElement("</span><span class="hljs-string">li");
+          // en-GB is hh:mm:ss, in the time zone of the browser
+          item.textContent = new Date(time).toLocaleTimeString("</span>en-<span class="hljs-type">GB</span><span class="hljs-string">") + "</span> <span class="hljs-string">" + text;
+          document.getElementById("</span><span class="hljs-string">messages").prepend(item);
+        };
+        join.onsubmit = (event) =&gt; {
+          event.preventDefault();
+          const name = encodeURIComponent(join.elements.name.value);
+          const ws = new WebSocket("</span>ws:<span class="hljs-comment">//" + location.host + "/chat/" + name);</span>
+          ws.onopen = () =&gt; {
+            setJoined(<span class="hljs-literal">true</span>);
+            send.elements.text.focus();
+          };
+          ws.onmessage = (event) =&gt; {
+            const chatEvent = <span class="hljs-type">JSON</span>.parse(event.data);
+            show(chatEvent.time, chatEvent.text);
+            people.textContent = chatEvent.people.join(<span class="hljs-string">", "</span>);
+          };
+          ws.onclose = () =&gt; {
+            setJoined(<span class="hljs-literal">false</span>);
+            show(<span class="hljs-type">Date</span>.now(), <span class="hljs-string">"Disconnected"</span>);
+            people.textContent = <span class="hljs-string">"join to see"</span>;
+          };
+          send.onsubmit = (event) =&gt; {
+            event.preventDefault();
+            ws.send(send.elements.text.value);
+            send.reset();
+          };
+          <span class="hljs-comment">// otherwise the browser can keep the connection open for its back button</span>
+          window.onpagehide = () =&gt; ws.close();
+        };
+      &lt;/script&gt;
+    &lt;/body&gt;
+    &lt;/html&gt;
+  <span class="hljs-string">"""
+</span></code></pre>
+     <!-- example:end -->
+     <p>and run it like this:</p>
+     <pre><code class="language-sh hljs language-bash" data-highlighted="yes">scala websocket_chat.sc
 </code></pre>
-     <p><code>WebSocketClosedException</code> is in <code>ba.sake.sharaf.exceptions</code>. As with server-sent events, this works for one instance of your application.</p>
+     <p>Go to <a href="http://localhost:8181">http://localhost:8181</a> in two browser tabs and join with different names.</p>
+     <p><code>send</code> waits for a browser that reads slowly. That is why each person has an outbox, and a thread that sends from it: <code>broadcast</code> only puts the message in every outbox, so nobody holds up the others. <code>abort</code> drops a browser that is too far behind; <code>close</code> would wait for the blocked <code>send</code>.</p>
+     <p>As with server-sent events, this works for one instance of your application.</p>
      <div role="group">
       <a role="button" href="https://sake92.github.io/sharaf/tutorials/sse.html">⬅️ Server Sent Events</a> <span></span> <span></span>
      </div>
