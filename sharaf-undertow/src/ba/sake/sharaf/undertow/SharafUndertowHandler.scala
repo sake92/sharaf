@@ -13,6 +13,8 @@ final class SharafUndertowHandler(
     bodyLimits: BodyLimits = BodyLimits.default
 ) extends HttpHandler {
 
+  private[undertow] val webSockets = UndertowWebSockets()
+
   override def handleRequest(exchange: HttpServerExchange): Unit =
     val reqParams = fillReqParams(exchange)
     val req = new UndertowSharafRequest(exchange, bodyLimits)
@@ -21,7 +23,12 @@ final class SharafUndertowHandler(
       val res = sharafHandler.handle(requestContext)
       // The rest of an oversized body is not read: close the connection instead of draining it.
       if res.status.code == 413 then exchange.setPersistent(false)
-      ResponseUtils.writeResponse(res, exchange)
+      res.body match {
+        case Some(upgrade: WebSocketUpgrade) =>
+          ResponseUtils.setHeaders(res, exchange)
+          webSockets.upgrade(exchange, upgrade)
+        case _ => ResponseUtils.writeResponse(res, exchange)
+      }
       if !exchange.isPersistent && res.status.code == 413 then exchange.getOutputStream.flush()
     } catch {
       case e: PayloadTooLargeException =>

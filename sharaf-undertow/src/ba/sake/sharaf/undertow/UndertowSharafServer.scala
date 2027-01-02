@@ -32,7 +32,10 @@ class UndertowSharafServer private (
 
   def start(): Unit = server.start()
 
-  def stop(): Unit = server.stop()
+  def stop(): Unit = {
+    handler.webSockets.stop()
+    server.stop()
+  }
 }
 
 object UndertowSharafServer {
